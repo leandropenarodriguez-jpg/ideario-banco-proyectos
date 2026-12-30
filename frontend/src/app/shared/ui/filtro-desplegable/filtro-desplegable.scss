@@ -1,0 +1,159 @@
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+/**
+ * La ficha lleva el rótulo y el valor en dos renglones, no en uno separado por
+ * dos puntos.
+ *
+ * Con «Zona: Región Caribe» en una sola línea, el rótulo y el valor compiten por
+ * el mismo peso y la fila entera se lee como un párrafo. En dos renglones el ojo
+ * recorre primero los cuatro rótulos —que son fijos y cortos— y solo baja al
+ * valor del que le interesa. Además el ancho deja de depender de lo largo que
+ * sea el nombre del municipio elegido, así que la fila no se recompone cada vez
+ * que se cambia un filtro.
+ */
+.ficha {
+  display: grid;
+  // Un botón no se estira solo dentro de su contenedor: sin esto la ficha mide
+  // lo que mide su texto y las cuatro de la fila salen de anchos distintos.
+  width: 100%;
+  min-height: var(--area-tactil);
+  align-items: center;
+  gap: 1px;
+  padding: 5px var(--sp-3);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  grid-template-areas:
+    'icono etiqueta giro'
+    'icono resumen  giro';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+
+  &:hover {
+    border-color: var(--ink-300);
+    background: var(--ink-50);
+  }
+
+  &:focus-visible {
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+    outline: none;
+  }
+}
+
+.ficha__icono {
+  margin-right: var(--sp-2);
+  color: var(--ink-400);
+  grid-area: icono;
+}
+
+.ficha__etiqueta {
+  color: var(--ink-500);
+  font-size: 11px;
+  font-weight: 500;
+  grid-area: etiqueta;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.ficha__resumen {
+  overflow: hidden;
+  color: var(--ink-900);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  grid-area: resumen;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ficha__giro {
+  margin-left: var(--sp-2);
+  color: var(--ink-400);
+  grid-area: giro;
+  transition: transform var(--dur-1) var(--ease);
+}
+
+/**
+ * Con algo elegido la ficha se tiñe, pero muy poco: es un estado que puede estar
+ * puesto en los cuatro filtros a la vez, y cuatro bloques de color saturado en
+ * fila pesarían más que el catálogo que están filtrando.
+ */
+.ficha--activa {
+  border-color: var(--azul-300);
+  background: var(--azul-50);
+
+  .ficha__resumen {
+    color: var(--azul-800);
+  }
+
+  .ficha__icono,
+  .ficha__giro {
+    color: var(--azul-600);
+  }
+
+  &:hover {
+    border-color: var(--azul-600);
+    background: var(--azul-100);
+  }
+}
+
+/** Abierta se marca como el foco: es la que está recibiendo los gestos. */
+.ficha--abierta {
+  border-color: var(--azul-600);
+  box-shadow: 0 0 0 3px var(--azul-100);
+
+  .ficha__giro {
+    transform: rotate(180deg);
+  }
+}
+
+/**
+ * El panel flota sobre el contenido en lugar de empujarlo. Si empujara, abrir un
+ * filtro bajaría el catálogo entero y se perdería de vista justo lo que se está
+ * filtrando; y al cerrarlo volvería a subir, que es el tirón que hace perder el
+ * sitio en una lista larga.
+ */
+.panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  max-width: calc(var(--ancho-ventana) - var(--sp-6));
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-3);
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+  animation: panel-aparece var(--dur-1) var(--ease);
+}
+
+/** El último filtro de la fila crece hacia dentro; si no, se sale de la ventana. */
+.panel--fin {
+  right: 0;
+  left: auto;
+}
+
+@keyframes panel-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha,
+  .ficha__giro {
+    transition: none;
+  }
+
+  .panel {
+    animation: none;
+  }
+}

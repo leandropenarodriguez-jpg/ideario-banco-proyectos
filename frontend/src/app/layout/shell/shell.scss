@@ -1,0 +1,528 @@
+// Shell v2: sidebar blanco con borde nítido, cabecera con buscador global,
+// fondo luminoso. Azul vivo solo en selección, foco y marca.
+
+.salto {
+  position: absolute;
+  left: -9999px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  color: var(--azul-700);
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+
+  &:focus-visible {
+    left: var(--sp-3);
+    top: var(--sp-3);
+  }
+}
+
+.shell {
+  display: flex;
+  min-height: var(--alto-ventana);
+
+  /**
+   * Cuánto ocupa ahora mismo la barra lateral.
+   *
+   * <p>La publica el armazón, que es quien la manda, para que lo que se coloque
+   * por encima de la maqueta —hoy el mapa a pantalla completa— pueda arrancar
+   * donde ella acaba sin repetir la medida. Un segundo número copiado en otra
+   * hoja se queda atrás el día que esta cambie, y entonces el mapa tapa la
+   * navegación o deja una franja muerta.
+   *
+   * <p>Fuera del armazón no existe, y quien la use debe dar 0 por defecto: la
+   * cara pública no tiene barra.
+   */
+  --ancho-barra-lateral: var(--sidebar-w);
+}
+
+// ----- Sidebar --------------------------------------------------------------
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: var(--alto-ventana);
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--arena-50);
+  border-right: var(--border);
+  transition: width var(--dur-2) var(--ease);
+}
+
+// La marca la dibuja `app-marca`; aquí solo se le da su sitio en la cabecera.
+.marca {
+  flex-shrink: 0;
+  height: var(--header-h);
+  padding: 0 56px 0 var(--sp-4);
+  border-bottom: var(--border);
+  background: var(--arena-50);
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: var(--sp-4) var(--sp-3);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+// Sin versalitas (DISENO.md §6): la mayúscula sostenida hace que la barra
+// grite y compite con los propios elementos de navegación, que es lo que hay
+// que leer. El peso y el color ya separan el rótulo de sus items.
+//
+// El tono sube de --ink-400 a --ink-500 porque el primero da 3,04:1 sobre
+// papel y a 11 px eso no se lee: por debajo del 4,5:1 que pide la AA.
+.nav-grupo {
+  margin: var(--sp-4) var(--sp-3) 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-500);
+
+  &:first-child {
+    margin-top: var(--sp-1);
+  }
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--area-tactil);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-700);
+  font-size: var(--text-base);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+
+  app-icono {
+    color: var(--ink-500);
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  &:hover {
+    background: var(--ink-100);
+    color: var(--ink-900);
+    text-decoration: none;
+
+    app-icono {
+      color: var(--ink-900);
+    }
+  }
+
+  // Selección: fondo --azul-100 plano sobre superficie cálida --arena-50, sin
+  // borde, sin sombra y sin barra lateral (DISENO.md §4).
+  &.activo {
+    background: var(--azul-100);
+    color: var(--azul-800);
+    font-weight: 600;
+
+    app-icono {
+      color: var(--azul-700);
+    }
+  }
+}
+
+.salir {
+  color: var(--rojo-700);
+
+  app-icono {
+    color: var(--rojo-600);
+  }
+
+  &:hover {
+    background: var(--rojo-100);
+    color: var(--rojo-700);
+
+    app-icono {
+      color: var(--rojo-700);
+    }
+  }
+}
+
+.nav-etiqueta {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3);
+  border-top: var(--border);
+  background: var(--arena-50);
+}
+
+.version {
+  margin: var(--sp-2) 10px 2px;
+  font-size: 10px;
+  color: var(--ink-300);
+}
+
+// ----- Cuerpo ---------------------------------------------------------------
+.cuerpo-aplicacion {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cabecera-aplicacion {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  height: var(--header-h);
+  padding: 0 var(--sp-5);
+  background: var(--paper);
+  border-bottom: var(--border);
+}
+
+.cabecera-titulo {
+  min-width: 0;
+  flex-shrink: 0;
+
+  h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .kicker {
+    font-size: 10px;
+  }
+}
+
+.cabecera-busqueda {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(460px, 100%);
+  height: 40px;
+  padding: 0 var(--sp-3);
+  background: var(--ink-50);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  color: var(--ink-500);
+  cursor: text;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-100);
+  }
+
+  &:focus-within {
+    background: var(--paper);
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--ink-900);
+
+    &::placeholder {
+      color: var(--ink-400);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.cabecera-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+}
+
+.accion-icono {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-500);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-100);
+    color: var(--ink-700);
+  }
+}
+
+.punto {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rojo-600);
+  border: 1.5px solid var(--paper);
+}
+
+.divisor {
+  width: 1px;
+  height: 26px;
+  background: var(--ink-100);
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-50);
+  }
+}
+
+.usuario-datos {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.usuario-nombre {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.usuario-rol {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.contenido-principal {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--sp-5);
+}
+
+.pie {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 14px var(--sp-5);
+  border-top: var(--border);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+// ----- Sidebar compacto -----------------------------------------------------
+.shell.sidebar-compacta {
+  --ancho-barra-lateral: calc(var(--sp-8) + var(--sp-4));
+
+  .sidebar {
+    width: calc(var(--sp-8) + var(--sp-4));
+  }
+
+  .marca {
+    height: calc(var(--header-h) + 24px);
+    padding: 0;
+  }
+
+  .nav-etiqueta,
+  .nav-grupo,
+  .version {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-grupo + ul {
+    border-top: var(--border);
+    padding-top: 6px;
+    margin-top: 6px;
+  }
+
+  .sidebar-pie {
+    padding-inline: var(--sp-3);
+  }
+}
+
+// El botón se queda en 28px porque está anclado al borde de la barra y
+// agrandarlo lo descolocaría. Lo que crece es el área que recibe el toque, con
+// un pseudoelemento centrado: se pulsa como si midiera 44 y se ve como 28.
+.sidebar-toggle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  transform: translate(-50%, -50%);
+}
+.sidebar-toggle {
+  position: absolute;
+  top: calc(var(--header-h) / 2);
+  right: var(--sp-2);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink-500);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover {
+    background: var(--azul-100);
+    color: var(--azul-700);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--azul-600);
+    outline-offset: 2px;
+  }
+
+  app-icono {
+    transition: transform var(--dur-2) var(--ease);
+  }
+}
+
+.sidebar-toggle app-icono {
+  transform: rotate(180deg);
+}
+
+.shell.sidebar-compacta .sidebar-toggle app-icono {
+  transform: none;
+}
+
+.shell.sidebar-compacta .sidebar-toggle {
+  top: calc(var(--header-h) + 8px);
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+// ----- Responsive: sidebar compacto en pantallas medianas -------------------
+@media (max-width: 1024px) {
+  .sidebar {
+    width: calc(var(--sp-8) + var(--sp-4));
+  }
+
+  .marca {
+    height: calc(var(--header-h) + 24px);
+    padding: 0;
+  }
+
+  // `app-marca` esconde su propio texto cuando está dentro de `.sidebar`.
+  .nav-etiqueta,
+  .nav-grupo,
+  .nav-item .chip,
+  .version,
+  .usuario-datos,
+  .cabecera-titulo .kicker {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-grupo + ul {
+    border-top: var(--border);
+    padding-top: 6px;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .sidebar-toggle {
+    top: calc(var(--header-h) + 8px);
+    right: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (max-width: 720px) {
+  .cabecera-busqueda {
+    display: none;
+  }
+}
+
+// Etiqueta discreta de sesión de nivel superior: delineada junto al rol, nunca
+// un tema de color distinto.
+.usuario-rol .marca-superior {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  border: 1px solid var(--violeta-600);
+  border-radius: var(--radius-1);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--violeta-700);
+}

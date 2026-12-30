@@ -1,0 +1,5 @@
+<span class="autor">{{ autor() || autorAlternativo() }}</span>
+@if (ano() | anoProyecto; as anoVisible) {
+  <span class="separador" aria-hidden="true">—</span>
+  <span class="ano">{{ anoVisible }}</span>
+}

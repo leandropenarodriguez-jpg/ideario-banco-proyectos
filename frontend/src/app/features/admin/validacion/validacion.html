@@ -1,0 +1,198 @@
+<section class="validacion" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    <!-- ----- Carga: la estructura real de la cola, no un girador ----- -->
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando la bandeja de validación…</p>
+      <div class="card" aria-hidden="true">
+        <div class="skel-cabecera">
+          <app-skeleton ancho="220px" alto="18px" />
+          <app-skeleton ancho="260px" alto="32px" />
+        </div>
+        @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+          <app-skeleton alto="46px" />
+        }
+      </div>
+    }
+
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudo cargar la bandeja"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+
+    @default {
+      <div class="card validacion-card">
+        <header class="cabecera-bandeja">
+          <div class="cabecera-texto">
+            <h2>Cola de validación</h2>
+            <p class="cabecera-meta">
+              <span class="tnum">{{
+                plural(total(), 'proyecto espera', 'proyectos esperan')
+              }}</span>
+              <span class="cabecera-nota">· lo que más lleva esperando va primero</span>
+            </p>
+          </div>
+
+          <div class="filtros" role="group" aria-label="Filtrar por estado">
+            <button
+              type="button"
+              class="filtro"
+              [class.activo]="filtroActivo('enviado')"
+              [attr.aria-pressed]="filtroActivo('enviado')"
+              (click)="alternarEstado('enviado')"
+            >
+              Enviados
+            </button>
+            <button
+              type="button"
+              class="filtro"
+              [class.activo]="filtroActivo('en_revision')"
+              [attr.aria-pressed]="filtroActivo('en_revision')"
+              (click)="alternarEstado('en_revision')"
+            >
+              En revisión
+            </button>
+            <!--
+              El backend acepta además grupo, pero no se ofrece: en una pantalla
+              de triaje es demasiado fino y llegar a él pide encadenar cuatro
+              desplegables para acotar una cola de veinte filas.
+            -->
+            @if (categorias().length) {
+              <label class="filtro-select">
+                <span class="visually-hidden">Filtrar por categoría</span>
+                <select
+                  class="input"
+                  [value]="filtroCategoria() ?? ''"
+                  (change)="cambiarCategoria($any($event.target).value)"
+                >
+                  <option value="">Todas las categorías</option>
+                  @for (c of categorias(); track c.id) {
+                    <option [value]="c.id">{{ c.nombre }}</option>
+                  }
+                </select>
+              </label>
+            }
+
+            @if (facultades().length) {
+              <label class="filtro-select">
+                <span class="visually-hidden">Filtrar por facultad</span>
+                <select
+                  class="input"
+                  [value]="filtroFacultad() ?? ''"
+                  (change)="cambiarFacultad($any($event.target).value)"
+                >
+                  <option value="">Todas las facultades</option>
+                  @for (f of facultades(); track f.id) {
+                    <option [value]="f.id">{{ f.nombre }}</option>
+                  }
+                </select>
+              </label>
+            }
+
+            @if (hayFiltros()) {
+              <button type="button" class="filtro-limpiar" (click)="limpiarFiltros()">
+                <app-icono nombre="cerrar" [tamano]="13" />
+                Quitar filtros
+              </button>
+            }
+          </div>
+        </header>
+
+        @if (!filas().length) {
+          <!--
+            El vacío por filtro y la bandeja al día son cosas distintas: decirle
+            «bandeja al día» a quien acaba de acotar por facultad le haría creer
+            que no hay trabajo cuando lo que hay es un filtro puesto.
+          -->
+          @if (hayFiltros()) {
+            <app-estado-vacio
+              titulo="Ningún proyecto con esos filtros"
+              detalle="No hay proyectos esperando decisión que cumplan lo que has acotado. Quita los filtros para ver toda la cola."
+              accion="Quitar filtros"
+              icono="filtro"
+              (accionar)="limpiarFiltros()"
+            />
+          } @else {
+            <app-estado-vacio
+              titulo="Bandeja al día"
+              detalle="No hay proyectos esperando decisión. Cuando un autor envíe uno, aparecerá aquí."
+              icono="check"
+            />
+          }
+        } @else {
+          @if (fueraDePlazo()) {
+            <p
+              class="aviso-espera aviso-sistema aviso-sistema--atencion aviso-sistema--compacto"
+              role="status"
+            >
+              <app-icono nombre="reloj" [tamano]="14" />
+              {{ plural(fueraDePlazo(), 'proyecto lleva', 'proyectos llevan') }} más de una semana
+              esperando decisión.
+            </p>
+          }
+
+          <div class="cola-cabecera" aria-hidden="true">
+            <span>Proyecto</span>
+            <span>Categoría</span>
+            <span>Archivos</span>
+            <span>Estado</span>
+            <span>Espera</span>
+          </div>
+          <ul class="cola">
+            @for (fila of filas(); track fila.id) {
+              <li>
+                <a
+                  class="fila-bandeja"
+                  [routerLink]="['/admin/validacion', fila.id]"
+                  [attr.aria-label]="'Revisar ' + fila.titulo"
+                >
+                  <span class="fila-principal">
+                    <span class="fila-titulo">{{ fila.titulo }}</span>
+                    <span class="fila-sub">
+                      <app-proyecto-autoria
+                        [autor]="fila.autor"
+                        [ano]="fila.codigo"
+                        autorAlternativo="Sin autor principal"
+                      />
+                      @if (fila.grupo) {
+                        · {{ fila.grupo }}
+                      }
+                    </span>
+                  </span>
+
+                  <span class="fila-categoria">{{ fila.categoria ?? 'Sin categoría' }}</span>
+
+                  <span class="fila-adjuntos tnum" [class.vacio]="!fila.adjuntos">
+                    <app-icono nombre="documento" [tamano]="13" />
+                    {{ fila.adjuntos }}
+                  </span>
+
+                  <app-estado-badge [estado]="fila.estado" />
+
+                  <!--
+                    La espera es lo único que sube de tono aquí: un proyecto de
+                    hace tres semanas no puede leerse igual que uno de ayer. El
+                    color solo refuerza —la cifra en días porta el dato— y los
+                    matices están libres en esta pantalla porque la bandeja
+                    nunca muestra «devuelto» ni «rechazado», que son quienes los
+                    usan en el resto del sistema.
+                  -->
+                  <span [class]="'fila-espera tnum espera-' + urgencia(fila)">
+                    @if (urgencia(fila) !== 'normal') {
+                      <span class="marca-espera" aria-hidden="true"></span>
+                    }
+                    {{ espera(fila) }}
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  }
+</section>

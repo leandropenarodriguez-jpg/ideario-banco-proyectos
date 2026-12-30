@@ -1,0 +1,90 @@
+<!--
+  Una sola barra, arriba y siempre a la vista. Los tres ejes van declarados por
+  su nombre para que el alcance no haya que deducirlo: lo que hay aquí recorta
+  todo lo de abajo.
+-->
+<div class="fila">
+  <p class="rotulo" id="ejes-del-panel">Filtrar por</p>
+
+  <div class="fichas">
+    <!--
+      Apagada y con el motivo dentro. Un control que no hace nada y no dice por
+      qué es una falsa promesa; con el motivo delante es una función anunciada.
+    -->
+    <app-filtro-desplegable
+      etiqueta="Tipo"
+      icono="capas"
+      resumen="Todos"
+      [abierto]="desplegado() === 'tipo'"
+      ancho="300px"
+      (alternar)="alternar('tipo')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <p class="aviso-del-panel">{{ motivoDelTipo }}. El tipo se guarda con cada proyecto, pero el catálogo no acepta todavía ese recorte.</p>
+      <app-arbol-de-filtro [raices]="listaDeTipos()" etiquetaDeTodo="Todos los tipos" />
+    </app-filtro-desplegable>
+
+    <app-filtro-desplegable
+      etiqueta="Categoría"
+      icono="categorias"
+      [resumen]="resumenDeCategoria()"
+      [activo]="categoriaId() !== null"
+      [abierto]="desplegado() === 'categoria'"
+      ancho="300px"
+      (alternar)="alternar('categoria')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <app-arbol-de-filtro
+        [raices]="listaDeCategorias()"
+        [rutaElegida]="rutaDeCategoria()"
+        etiquetaDeTodo="Todas las categorías"
+        (elegida)="fijarCategoria($event)"
+      />
+    </app-filtro-desplegable>
+  </div>
+
+  @if (puestos()) {
+    <button type="button" class="limpiar" (click)="limpiar()">
+      <app-icono nombre="cerrar" [tamano]="13" />
+      Limpiar
+      <span class="chip tnum">{{ puestos() }}</span>
+    </button>
+  }
+</div>
+
+<!--
+  Los chips de estado, tal cual estaban en la leyenda del flujo: selección
+  múltiple que se suma con O, `role="group"` y `aria-pressed`. Lo único que
+  cambia es dónde viven y qué alcanzan.
+-->
+<ul class="estados" role="group" aria-label="Filtrar por estado del proyecto">
+  @for (chip of chips(); track chip.clave) {
+    <li>
+      <button
+        type="button"
+        class="filtro-chip"
+        [class.activo]="chip.elegido"
+        [attr.aria-pressed]="chip.elegido"
+        (click)="alternarEstado(chip.clave)"
+      >
+        <span [class]="'dot dot-' + chip.clave" aria-hidden="true"></span>
+        {{ chip.etiqueta }}
+        @if (!cargando()) {
+          <b class="tnum">{{ chip.valor }}</b>
+        }
+      </button>
+    </li>
+  }
+</ul>
+
+<!--
+  Qué está filtrado, escrito y sin abrir nada. `role="status"` porque quien no
+  ve la pantalla necesita enterarse de que el recorte cambió: el número de
+  abajo se mueve solo y sin esto no hay forma de saber por qué.
+-->
+@if (aplicado().length) {
+  <p class="aplicado" role="status">
+    <app-icono nombre="filtro" [tamano]="13" />
+    <span>{{ aplicado().join(' · ') }}</span>
+  </p>
+}

@@ -1,0 +1,75 @@
+<!--
+  La fila va sobre el fondo, no dentro de una tarjeta: la tarjeta la llevan las
+  gráficas, que es donde está el contenido.
+-->
+<div class="barra-pestanas">
+  <div
+    class="pestanas"
+    role="tablist"
+    aria-label="Páginas de análisis"
+    #pestanas
+    (keydown)="alPulsarTecla($event)"
+  >
+    @for (pagina of paginas(); track pagina.id; let i = $index) {
+      <button
+        type="button"
+        role="tab"
+        class="pestana"
+        [class.activa]="esActiva(pagina)"
+        [id]="'pestana-' + pagina.id"
+        [attr.aria-selected]="esActiva(pagina)"
+        [attr.aria-controls]="'panel-' + pagina.id"
+        [attr.tabindex]="esActiva(pagina) ? 0 : -1"
+        (click)="mostrar(i)"
+      >
+        {{ pagina.etiqueta }}
+      </button>
+    }
+  </div>
+
+  <!-- Posición escrita, no puntitos. Y el nombre, que es lo que se recuerda. -->
+  <p class="posicion">
+    <span class="tnum">{{ indice() + 1 }} de {{ total() }}</span>
+    <span class="posicion-nombre">{{ etiquetaActiva() }}</span>
+  </p>
+</div>
+
+<div
+  class="carril"
+  #carril
+  (scroll)="alDesplazar()"
+  (pointerdown)="alPresionar($event)"
+  (pointermove)="alMover($event)"
+  (pointerup)="alSoltar()"
+  (pointercancel)="alSoltar()"
+  (pointerleave)="alSoltar()"
+>
+  @for (pagina of paginas(); track pagina.id; let i = $index) {
+    <!--
+      Las páginas que no se ven quedan `inert`: siguen ocupando su sitio para que
+      la geometría del carril no cambie, pero no reciben foco ni las lee un
+      lector de pantalla. Sin eso, tabular desde la página 1 recorrería en
+      silencio las gráficas de las otras cinco.
+    -->
+    <section
+      class="pagina"
+      role="tabpanel"
+      [id]="'panel-' + pagina.id"
+      [attr.aria-labelledby]="'pestana-' + pagina.id"
+      [attr.aria-hidden]="esActiva(pagina) ? null : 'true'"
+      [attr.inert]="esActiva(pagina) ? null : ''"
+      [attr.tabindex]="esActiva(pagina) ? 0 : null"
+    >
+      @if (estaMontada(i)) {
+        <ng-container
+          [ngTemplateOutlet]="contenido()"
+          [ngTemplateOutletContext]="{ $implicit: pagina }"
+        />
+      }
+    </section>
+  }
+</div>
+
+<p class="visually-hidden" role="status">
+  Página {{ indice() + 1 }} de {{ total() }}: {{ etiquetaActiva() }}.
+</p>

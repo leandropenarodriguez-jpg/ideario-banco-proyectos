@@ -1,0 +1,241 @@
+// ---------------------------------------------------------------------------
+// El mapa a pantalla completa.
+//
+// «Pantalla completa» aquí significa **toda la página bajo la cabecera**, no la
+// pantalla del sistema. La API de pantalla completa del navegador se lleva
+// también la cabecera y la navegación, y entonces no hay forma de saber dónde
+// se está ni de volver. Lo que se quiere es que el mapa se coma la página.
+//
+// Se hace con `position: fixed` sobre la tarjeta del mapa en vez de rehacer la
+// rejilla de la página: así el resto de la pantalla —introducción, filtros de
+// la columna, resultados— se queda como está y solo hay que dejar de pintarlo.
+// ---------------------------------------------------------------------------
+
+.pagina-mapa.ampliado {
+  // Lo que había alrededor del mapa deja de ocupar sitio, pero la página no se
+  // desmonta: al salir vuelve exactamente a donde estaba, sin recargar nada.
+  //
+  // Los filtros NO están en esta lista: no se ocultan, se recolocan dentro del
+  // mapa. Aparecen más abajo.
+  > .introduccion,
+  > .resultados-mapa {
+    display: none;
+  }
+}
+
+.mapa-card.ampliado {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--header-h) + var(--sp-3));
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  left: calc(var(--ancho-barra-lateral, 0px) + var(--sp-4));
+  min-height: 0;
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-pop);
+
+  // El mapa acompaña a la barra lateral: cuando se pliega, el borde izquierdo
+  // se va con ella, con la misma duración. La medida la PUBLICA el armazón en
+  // `--ancho-barra-lateral`, así que no hay dos números que mantener de acuerdo
+  // —y el 0 por defecto es la cara pública, que no tiene barra—.
+  transition: left var(--dur-2) var(--ease);
+}
+
+.mapa-card.ampliado .mapa-area,
+.mapa-card.ampliado mgl-map {
+  height: 100%;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-card.ampliado {
+    transition: none;
+  }
+}
+
+// ----- Los filtros, dentro del mapa -----------------------------------------
+//
+// Se RECOLOCA el mismo panel, no se duplica el marcado: dos copias del mismo
+// formulario acaban divergiendo y duplicarían los identificadores de cada
+// campo. Como la tarjeta del mapa está fija a unos bordes conocidos, el panel
+// se ancla a esos mismos bordes y cae justo encima de la cartografía.
+//
+// 260 px en vez de los 236 de la columna: aquí no hay margen que lo separe del
+// canto, así que necesita algo más de respiro por dentro. Y compite con el
+// territorio, así que tampoco más.
+.pagina-mapa.ampliado > .filtros.flotante {
+  position: fixed;
+  z-index: 31;
+  top: calc(var(--header-h) + var(--sp-3) * 2);
+  left: calc(var(--ancho-barra-lateral, 0px) + var(--sp-4) + var(--sp-3));
+  display: flex;
+  width: 260px;
+  max-height: calc(var(--alto-ventana) - var(--header-h) - var(--sp-6) * 2);
+  flex-direction: column;
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-2);
+  transition: left var(--dur-2) var(--ease);
+
+  .filtros-cuerpo {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-200) transparent;
+  }
+}
+
+// Plegado se queda en su cabecera y nada más. No desaparece: sigue donde
+// estaba, y volver a abrirlo es pulsar donde se acaba de pulsar.
+.pagina-mapa.ampliado > .filtros.flotante.plegado {
+  max-height: none;
+}
+
+.filtros-mandos {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+// El chevron gira: apunta abajo cuando el panel está abierto —lo que va a hacer
+// es cerrarlo hacia arriba— y a la derecha cuando está plegado.
+.plegar-filtros {
+  app-icono {
+    rotate: 90deg;
+    transition: rotate var(--dur-2) var(--ease);
+  }
+
+  &.plegada app-icono {
+    rotate: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pagina-mapa.ampliado > .filtros.flotante,
+  .plegar-filtros app-icono {
+    transition: none;
+  }
+}
+
+// Los avisos del mapa se apartan de los filtros.
+//
+// En la vista normal viven arriba a la izquierda porque ahí no hay nada. En
+// pantalla completa ahí están los filtros, y el aviso quedaba cortado detrás:
+// se leía «…ctos en el mapa y en la lista», que es peor que no decir nada.
+// Se corren a la derecha del panel, a su misma altura.
+.mapa-card.ampliado .avisos-mapa {
+  left: calc(260px + var(--sp-3) * 2);
+  width: min(420px, calc(100% - 260px - var(--sp-3) * 3));
+}
+
+// Con los filtros plegados el panel deja de ocupar alto, pero sigue ocupando su
+// esquina: el aviso se queda donde está y no salta de sitio al plegar.
+
+// ----- El panel del territorio, más ancho -----------------------------------
+//
+// En pantalla completa hay sitio, y este panel pasa a ser el único lugar donde
+// se lee la selección: el bloque de resultados de debajo del mapa no existe
+// aquí. 420 px en vez de 370 es lo que necesita la ficha de un proyecto para no
+// partir cada línea en tres.
+.mapa-card.ampliado.con-panel {
+  // Este 420 es `ANCHO_PANEL_POR_DEFECTO` en el componente. Son el mismo número
+  // porque el imán tiene que devolver el panel a la medida que pinta la hoja: si
+  // se separan, «volver a lo normal» dejaría el panel en un ancho que no es el
+  // normal de nadie.
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+
+.mapa-card.ampliado .panel-territorio {
+  max-height: none;
+}
+
+// ----- El canto agarrable ---------------------------------------------------
+//
+// Existe porque 420 px es una decisión razonable, no la buena para todo el
+// mundo: quien compara tres proyectos quiere panel, y quien mira el territorio
+// quiere mapa. La medida la pone quien mira.
+//
+// Se sale 4 px sobre el mapa para que la zona sensible sea de 10 y no de 6: un
+// canto de 6 px se falla, y fallarlo aquí significa arrastrar el mapa sin querer.
+.asa-ancho-panel {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  display: grid;
+  width: 10px;
+  place-items: center;
+  cursor: col-resize;
+  // Sin esto, arrastrar el asa selecciona el texto del panel de al lado y el
+  // cursor parpadea entre la flecha y el cursor de texto durante todo el gesto.
+  user-select: none;
+  touch-action: none;
+
+  // La marca: 24 px de barra en el centro del canto. Discreta, pero presente
+  // siempre. Un asa que solo aparece al pasar por encima no se encuentra si no
+  // se pasa por encima, y nadie pasa el ratón por un borde sin motivo.
+  span {
+    width: 2px;
+    height: 24px;
+    border-radius: 1px;
+    background: var(--ink-200);
+    transition:
+      background var(--dur-1) var(--ease),
+      height var(--dur-1) var(--ease);
+  }
+
+  &:hover span {
+    height: 40px;
+    background: var(--ink-400);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: -2px;
+  }
+}
+
+// Clavado en la medida de siempre, PERO solo mientras se arrastra.
+//
+// La marca en azul es la confirmación de que el imán agarró: sin ella, quien
+// arrastra no sabe si el panel se quedó quieto porque encajó o porque el gesto
+// dejó de responder. En reposo, en cambio, no significa nada —el ancho normal es
+// el ancho normal— y en la captura se leía como un resto de barra o como un
+// error. La confirmación aparece cuando hay algo que confirmar.
+.asa-ancho-panel.arrastrando span {
+  height: 40px;
+  background: var(--ink-400);
+}
+.asa-ancho-panel.arrastrando.imantada span {
+  background: var(--azul-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asa-ancho-panel span {
+    transition: none;
+  }
+}
+
+// ----- Los dos botones que no se pueden quitar ------------------------------
+//
+// Ampliar y la tuerca son la entrada y la salida del modo. Se marcan distinto
+// del resto de controles —fondo de marca cuando están activos— para que no se
+// confundan con el zoom, que opera dentro del marco y no sobre él.
+.controles-navegacion .control-marco[aria-pressed='true'] {
+  border-color: var(--azul-600);
+  background: var(--azul-600);
+  color: var(--paper);
+}
+
+// En pantalla completa el menú de la tuerca cuelga de ella, abajo a la derecha,
+// y no de la barra de herramientas, que ahí no existe.
+.mapa-card.ampliado .mapa-configuracion-emergente {
+  position: absolute;
+  z-index: 6;
+  right: calc(var(--sp-3) + var(--area-tactil-mapa) + var(--hueco-flotante));
+  bottom: var(--sp-3);
+  left: auto;
+  top: auto;
+}

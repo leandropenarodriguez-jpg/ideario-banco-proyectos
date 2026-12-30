@@ -1,0 +1,605 @@
+// Formulario de proyecto. Mismo lenguaje del sistema: papel blanco, borde fino,
+// azul solo en la acción primaria, el foco y el paso actual.
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.skel-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+// ----- Barra de identidad y guardado ----------------------------------------
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  flex-wrap: wrap;
+
+  h2 {
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink-900);
+  }
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+}
+
+.barra-titulo-fila,
+.barra-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+// El estado de guardado dice la verdad; nunca «guardado» si no lo está.
+.guardado {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+
+  &[data-estado='guardando'] {
+    color: var(--azul-700);
+  }
+
+  &[data-estado='pendiente'] {
+    color: var(--ambar-700);
+  }
+
+  &[data-estado='guardado'] {
+    color: var(--verde-700);
+  }
+
+  &[data-estado='fallido'] {
+    color: var(--rojo-700);
+  }
+}
+
+// ----- Pasos ----------------------------------------------------------------
+.pasos {
+  ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.paso {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: 10px 12px;
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+
+  &:hover:not(.actual) {
+    background: var(--ink-50);
+  }
+
+  // Paso actual: azul plano. Sin barra lateral.
+  &.actual {
+    background: var(--azul-100);
+    border-color: var(--azul-300);
+
+    .paso-num {
+      background: var(--azul-600);
+      border-color: var(--azul-600);
+      color: #fff;
+    }
+
+    .paso-titulo {
+      color: var(--azul-800);
+    }
+  }
+}
+
+.paso-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.paso-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.paso-titulo {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.paso-nota {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--ink-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pasos-progreso {
+  margin-top: var(--sp-2);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+// ----- Faltantes tras intentar enviar ---------------------------------------
+.faltantes {
+  padding: var(--sp-4);
+  border-color: var(--ambar-600);
+}
+
+.faltantes-cabeza {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: var(--sp-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ambar-700);
+}
+
+.faltantes-grupo {
+  + .faltantes-grupo {
+    margin-top: var(--sp-3);
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: var(--text-sm);
+    color: var(--ink-700);
+  }
+}
+
+.faltantes-paso {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--azul-700);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+// ----- Cuerpo del paso ------------------------------------------------------
+.paso-cuerpo .cuerpo-paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.aviso-guardado {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+
+  > span:not(.acciones-conflicto) {
+    flex: 1 1 320px;
+  }
+}
+
+.acciones-conflicto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.paso-oculto {
+  display: none;
+}
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.campo {
+  display: block;
+}
+
+.campo-corto {
+  max-width: 160px;
+}
+
+.campo-etiqueta {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.campo-ayuda {
+  margin-bottom: 8px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.sin-adjuntos {
+  margin: 0;
+}
+
+.campo input,
+.campo select,
+.campo textarea,
+.lista-dinamica input,
+.entrada-etiqueta input {
+  width: 100%;
+  padding: 10px 12px;
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  color: var(--ink-900);
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+
+  &:focus {
+    outline: none;
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  &:disabled {
+    background: var(--ink-50);
+    color: var(--ink-400);
+  }
+}
+
+.campo input,
+.campo select {
+  height: 40px;
+  padding-block: 0;
+}
+
+.campo textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.ruta-elegida {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-1);
+  background: var(--azul-100);
+  font-size: var(--text-xs);
+  color: var(--azul-800);
+}
+
+// ----- Lista dinámica de objetivos ------------------------------------------
+.lista-dinamica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+}
+
+.orden {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-1);
+  background: var(--ink-100);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.quitar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: none;
+  color: var(--ink-400);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--rojo-100);
+    color: var(--rojo-700);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+// ----- Palabras clave -------------------------------------------------------
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px 3px 9px;
+    border: 1px solid var(--azul-200);
+    border-radius: var(--radius-1);
+    background: var(--azul-50);
+    font-size: var(--text-xs);
+    color: var(--azul-800);
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--azul-700);
+    cursor: pointer;
+  }
+}
+
+.entrada-etiqueta {
+  display: flex;
+  gap: var(--sp-2);
+
+  input {
+    height: 36px;
+  }
+}
+
+// ----- Documentos -----------------------------------------------------------
+.carga-selector {
+  align-self: flex-start;
+  cursor: pointer;
+
+  &.inerte {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.progreso {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.progreso-barra {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink-100);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--azul-600);
+    transition: width var(--dur-2) var(--ease);
+  }
+}
+
+.adjuntos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 9px 0;
+
+    > app-icono {
+      flex-shrink: 0;
+      color: var(--ink-400);
+    }
+  }
+}
+
+.adjunto-cuerpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.adjunto-nombre {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--ink-900);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adjunto-sub {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.adjunto-visibilidad {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: fit-content;
+  margin-top: var(--sp-2);
+  font-size: var(--text-xs);
+  color: var(--ink-700);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--azul-600);
+  }
+
+  &:has(input:disabled) {
+    cursor: default;
+  }
+}
+
+// ----- Resumen final --------------------------------------------------------
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-5);
+  margin: 0;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+
+  dt {
+    font-size: var(--text-xs);
+    color: var(--ink-500);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: var(--text-sm);
+    color: var(--ink-900);
+    overflow-wrap: anywhere;
+  }
+}
+
+// La casilla base vive en _components.scss; aquí solo se recuadra.
+.casilla {
+  padding: var(--sp-3);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+}
+
+// ----- Navegación entre pasos -----------------------------------------------
+.pie-pasos {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+// ----- Modal de confirmación ------------------------------------------------
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(13, 27, 46, 0.32);
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  width: min(460px, calc(var(--ancho-ventana) - var(--sp-5) * 2));
+  translate: -50% -50%;
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-pop);
+}
+
+.modal-cabecera {
+  padding: var(--sp-4) var(--sp-4) 0;
+
+  h2 {
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+}
+
+.modal-cuerpo {
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--ink-700);
+}
+
+.modal-nota {
+  margin-top: var(--sp-2);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+
+// ----- Estrecho: los pasos se replantean, no se desbordan --------------------
+@media (max-width: 860px) {
+  .pasos ol {
+    grid-template-columns: 1fr;
+  }
+
+  .paso-nota {
+    white-space: normal;
+  }
+}

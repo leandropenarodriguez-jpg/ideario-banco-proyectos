@@ -1,0 +1,179 @@
+================================================================================
+IDEARIO — BLOQUE 2.C · NOTIFICACIONES POR ROL
+28 de julio de 2026 · Ana Karina Rivera
+================================================================================
+
+Solo se recoge lo que se ejecutó.
+
+
+--------------------------------------------------------------------------------
+1. PRUEBAS
+--------------------------------------------------------------------------------
+
+$ ./mvnw.cmd clean verify
+    [INFO] Tests run: 351, Failures: 0, Errors: 0, Skipped: 0
+    [INFO] BUILD SUCCESS
+    [INFO] Total time:  08:05 min
+
+Eran 333 al empezar el bloque; 18 nuevas.
+
+Un fallo real por el camino, el mismo patrón que en 1.G: la prueba que enumera
+las tablas del esquema no conocía la tabla nueva.
+
+    [ERROR] InfrastructureIntegrationTest.appliesMigrationsAndValidatesTheCompleteSchema:89
+    [ERROR] Tests run: 351, Failures: 1
+    [INFO] BUILD FAILURE
+
+Corregido declarando `user_notifications` en la lista.
+
+$ npm run build
+    Application bundle generation complete.
+    ▲ [WARNING] taxonomia.scss exceeded maximum budget by 179 bytes
+
+Advertencia anterior a este bloque, ya documentada como deuda.
+
+
+--------------------------------------------------------------------------------
+2. LO QUE CUBREN LAS PRUEBAS NUEVAS
+--------------------------------------------------------------------------------
+
+NotificacionesApiTest (10)
+
+    cadaCuentaSoloVeLasSuyas
+        Dos cuentas, una notificación cada una: cada quien ve la suya y solo
+        la suya.
+    marcarLeidaUnaNotificacionAjenaEsCuatrocientosCuatro
+        404, no 403. Y sigue sin leer para su dueño.
+    unAnonimoNoLee                             401
+    elConteoDeNoLeidasCoincideConLaLista       3 avisos, 1 leído -> noLeidas 2
+    sinNotificacionesElConteoEsCero            lista 0, noLeidas 0
+    marcarUnaComoLeidaBajaElConteo             2 -> 1
+    marcarTodasNoTocaLasDeOtros                propias 0, ajenas 1
+    lasMasRecientesVanPrimero
+    elTamanoDePaginaSeAcota                    size=5000 -> 50
+    laNotificacionLlevaAlProyectoQueLaOrigino  id, código y título
+
+GeneracionDeNotificacionesTest (8)
+
+    devolverAvisaAlAutorDeLaDecisionYDeLaObservacion
+    aprobarYPublicarAvisanAlAutor
+    unaObservacionSinDecidirAvisaAlAutor
+    enviarUnProyectoAvisaAlAdministradorYNoAlAutor
+        El aviso de bandeja llega al administrador y cero al autor.
+    unaCuentaDeProfesorPendienteAvisaAlAdministrador
+    unEstudianteQueSeRegistraNoGeneraAvisoDeAprobacion
+        Un estudiante nace aprobado: no hay nada que resolver, no se avisa.
+    unaDecisionFallidaNoDejaNotificacionHuerfana
+        409 por estado -> cero notificaciones.
+    unaDevolucionSinObservacionNoDejaNotificacionHuerfana
+        422 por regla de negocio -> cero notificaciones.
+
+
+--------------------------------------------------------------------------------
+3. DECISIONES
+--------------------------------------------------------------------------------
+
+Tabla propia, aparte de `notifications`.
+    Son dos canales del mismo hecho y no una duplicación: `notifications` es la
+    cola del correo —se envía y se reintenta— y `user_notifications` es la
+    campana —se lee—. Comparten el disparador y nada más. Una sola tabla
+    obligaría a que una fila sirviera a dos ciclos de vida distintos.
+
+Ninguna ruta admite un identificador de destinatario.
+    Quién pregunta sale del token. Pedir la ajena no es que esté prohibido: no
+    se puede expresar.
+
+Cada tipo declara su audiencia en el enum.
+    AUTOR, ADMINISTRADOR o NIVEL_SUPERIOR. Tenerlo ahí evita que la regla de
+    «no se solapan» se disperse en condicionales por los servicios.
+
+Índice parcial para el conteo.
+    La campana lo pide en cada carga; sin él recorrería también las leídas, que
+    con el tiempo son la mayoría.
+
+
+--------------------------------------------------------------------------------
+4. LO QUE NO SE CONSTRUYÓ, Y POR QUÉ
+--------------------------------------------------------------------------------
+
+- Aviso de vencimiento en papelera: necesita la papelera, que es del bloque 2.B.
+
+- «Lo que lleva esperando demasiado»: necesita algo que corra solo cada día. Es
+  un planificador, un mecanismo distinto de «efecto de una transición», y
+  forzarlo aquí lo haría peor. La bandeja ya destaca la espera larga en
+  pantalla, así que el administrador no se queda sin esa información.
+
+- autoaprobacion_registrada: el tipo está en el enum y en el CHECK, pero la
+  AUTOAPROBACIÓN NO EXISTE en el backend —es el punto 1 del bloque 1.F—. En
+  cuanto se construya, el aviso es una línea; queda anotada en su prompt, con
+  el fragmento y la advertencia de mantener la regla de no avisarse a sí mismo.
+
+
+--------------------------------------------------------------------------------
+6. LO QUE SE CERRÓ EL 29 DE JULIO
+--------------------------------------------------------------------------------
+
+DECISION_REVERSIBLE. El nivel superior recibe aviso de cada decisión que todavía
+puede deshacer. Tres reglas, una prueba cada una:
+
+    Qué cuenta como reversible NO lo decide el aviso: lo dice
+    ProjectStatus.admiteReversion(), la misma fuente que usa revertirDecision.
+    Si mañana se puede revertir un estado más, el aviso lo sigue solo.
+
+    Devolver no avisa. No es una decisión firme: la pelota vuelve al autor y no
+    hay nada que deshacer.
+
+    A quien decide no se le avisa de su propia acción. Una notificación de lo
+    que acabas de hacer es ruido, y el ruido es lo que hace que se dejen de leer
+    las que importan.
+
+ESPERA_EXCESIVA, el aviso que faltaba. Era el único del bloque que no puede
+salir de una transición: nadie hace nada, y precisamente por eso hay que avisar.
+Que el tiempo pase no es un evento, así que hace falta algo que mire el reloj
+—tarea diaria a las 7:00, cron y plazo configurables—.
+
+    Tipo propio y no reutilizar proyecto_en_bandeja. «Entró algo nuevo» y «esto
+    lleva parado» son cosas distintas; una campana que dice una por otra se deja
+    de leer.
+
+    El plazo son 15 días, EL MISMO NÚMERO con el que la bandeja pinta un
+    proyecto como parado. Umbrales distintos harían que se viera en rojo algo de
+    lo que nunca avisaron, y al revés.
+
+    La antigüedad se cuenta desde el PRIMER ENVÍO. Tomar un proyecto para
+    revisar no le devuelve el tiempo al autor; si reiniciara el reloj, bastaría
+    con tocarlo para que no avisara nunca.
+
+    SE AVISA UNA SOLA VEZ POR PROYECTO, resuelto en la consulta con un índice
+    parcial. La tarea corre a diario: sin esto, el mismo aviso reaparecería cada
+    mañana mientras el proyecto siguiera parado.
+
+    Con más de una instancia todas ejecutarían la tarea. Hoy el despliegue
+    previsto es un contenedor único —mismo supuesto que ControlDeTasa— y lo peor
+    que pasa es un aviso duplicado, no uno perdido. Con réplicas haría falta un
+    cerrojo compartido.
+
+LA CAMPANA YA NO SALE VACÍA EN DEMOSTRACIÓN. No era un fallo del código: las
+notificaciones se generan como efecto de las transiciones, y el sembrador
+escribe con SQL directo —tiene que hacerlo para fechar en el pasado—, así que
+ninguna transición ocurría. Ahora se derivan del historial y de las
+observaciones ya sembrados, con su misma fecha: cada aviso corresponde a un
+hecho que consta en la base. Lo de hace más de veinte días queda leído, para que
+el conteo de no leídas sea un número creíble y no la lista entera.
+
+
+--------------------------------------------------------------------------------
+5. VERIFICACIÓN PENDIENTE
+--------------------------------------------------------------------------------
+
+La campana NO se recorrió en el navegador. El backend está probado y el
+frontend compila, pero no se ha pulsado con datos reales.
+
+Al intentarlo contra el servidor de desarrollo en curso, ese servidor estaba
+ejecutando el código anterior al bloque y respondía 404 en la ruta de
+notificaciones. Hace falta reiniciarlo para que aplique la migración V11.
+
+Nota de diagnóstico, por si vuelve a pasar: la ruta devuelve 401 sin token
+tanto si existe como si no, porque la cadena de seguridad responde antes de
+resolver el enrutado. Para saber si el código está al día hay que preguntar
+CON token: 404 significa código viejo.

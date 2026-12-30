@@ -1,0 +1,450 @@
+<section class="panel-control" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    <!-- ----- Carga: skeletons con la estructura real de la página ----- -->
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando el panel de control…</p>
+      <div class="rejilla" aria-hidden="true">
+        <div class="celda-12 skel-fila">
+          <app-skeleton ancho="240px" alto="26px" />
+          <app-skeleton ancho="300px" alto="40px" />
+        </div>
+        <div class="card celda-12 skel-bloque skel-horizontal">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <app-skeleton alto="56px" />
+          }
+        </div>
+        <div class="card celda-12 skel-bloque">
+          <app-skeleton ancho="30%" alto="14px" />
+          <app-skeleton alto="12px" />
+          <app-skeleton ancho="70%" alto="14px" />
+        </div>
+        <div class="card celda-8 skel-bloque">
+          <app-skeleton ancho="30%" alto="14px" />
+          <app-skeleton alto="200px" />
+        </div>
+        <div class="card celda-4 skel-bloque">
+          <app-skeleton ancho="55%" alto="14px" />
+          @for (j of [1, 2, 3, 4]; track j) {
+            <app-skeleton alto="42px" />
+          }
+        </div>
+        <div class="card celda-8 skel-bloque">
+          <app-skeleton ancho="35%" alto="14px" />
+          <div class="skel-recientes">
+            @for (j of [1, 2, 3, 4]; track j) {
+              <app-skeleton alto="158px" />
+            }
+          </div>
+        </div>
+        <div class="card celda-4 skel-bloque">
+          <app-skeleton ancho="45%" alto="14px" />
+          @for (j of [1, 2, 3, 4, 5]; track j) {
+            <app-skeleton alto="26px" />
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ----- Error del sistema: qué pasó + cómo continuar ----- -->
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudo cargar el panel"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+
+    <!-- ----- Datos ----- -->
+    @default {
+      @if (datos(); as d) {
+        <div class="rejilla">
+          <!-- Saludo y acciones del día -->
+          <div class="celda-12 saludo">
+            <div class="saludo-texto">
+              <p class="saludo-kicker">Centro de proyectos · lectura operativa</p>
+              <h2>{{ saludo() }}{{ nombreUsuario() ? ', ' + nombreUsuario() : '' }}</h2>
+              <p class="saludo-sub">
+                Resumen de la actividad de Ideario · {{ hoy | date: "EEEE d 'de' MMMM" }}
+              </p>
+              <p class="saludo-resumen">
+                <span class="saludo-punto" aria-hidden="true"></span>
+                <!--
+                  El singular hace falta de verdad desde D2: con un recorte
+                  puesto, «1 proyectos» es lo más frecuente, no un caso raro.
+                -->
+                @if (pendientes() === 1) {
+                  1 proyecto espera una decisión en la bandeja.
+                } @else if (pendientes()) {
+                  {{ pendientes() }} proyectos esperan una decisión en la bandeja.
+                } @else {
+                  La bandeja está al día; puedes explorar el flujo completo.
+                }
+              </p>
+            </div>
+            <div class="saludo-acciones">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="exportando()"
+                (click)="exportarCsv()"
+              >
+                <app-icono nombre="descargar" [tamano]="16" />
+                {{ exportando() ? 'Preparando CSV…' : 'Exportar CSV' }}
+              </button>
+              @if (mensajeExportacion()) {
+                <p
+                  class="exportacion-mensaje aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+                  [class.aviso-sistema--error]="exportacionFallida()"
+                  [attr.role]="exportacionFallida() ? 'alert' : 'status'"
+                  aria-live="polite"
+                >
+                  {{ mensajeExportacion() }}
+                </p>
+              }
+              <a class="btn btn-primary" routerLink="/admin/validacion">
+                <app-icono nombre="validacion" [tamano]="16" />
+                Ir a validación
+                @if (pendientes()) {
+                  <span class="contador tnum">{{ pendientes() }}</span>
+                }
+              </a>
+            </div>
+          </div>
+
+          <!--
+            La única barra de filtros de la pantalla, bajo el saludo y sobre el
+            contenido. Arriba porque su alcance es todo lo de abajo: la
+            proximidad tiene que decir eso y no otra cosa.
+          -->
+          <app-filtros-del-panel
+            class="celda-12"
+            [(estados)]="estadosElegidos"
+            [(categoriaId)]="categoriaElegida"
+            [conteoPorEstado]="conteoPorEstado()"
+          />
+
+          @if (hayRecorte() && !repartoCompleto()) {
+            <p
+              class="celda-12 aviso-medida aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+              role="status"
+            >
+              El reparto por estado, por categoría y la serie de envíos están calculados sobre los
+              <b class="tnum">{{ medidos() }}</b> proyectos más recientes que cumplen el recorte, de
+              <b class="tnum">{{ totalSinEstado() }}</b
+              >. Los totales de la banda sí son exactos.
+            </p>
+          }
+
+          <!-- Indicadores independientes: informan, no navegan -->
+          <section class="celda-12 banda" aria-label="Indicadores generales">
+            @for (kpi of indicadores(); track kpi.etiqueta) {
+              <app-kpi-card
+                [etiqueta]="kpi.etiqueta"
+                [valor]="kpi.valor"
+                [nota]="kpi.nota"
+                [icono]="kpi.icono"
+                [tono]="kpi.tono"
+              />
+            }
+          </section>
+
+          <!--
+            Flujo de proyectos. Desde D2 es **leyenda y no control**: filtrar se
+            hace en un único sitio, arriba. Dos mecanismos de filtro en dos
+            sitios obligaban a saberse de memoria cuál alcanzaba qué, y ese fallo
+            no da error: da un número creíble y equivocado.
+          -->
+          <section class="card celda-12 flujo-card">
+            <div class="card-head flujo-cabecera">
+              <div>
+                <h2>Flujo de proyectos</h2>
+                <p class="card-meta">
+                  <span class="tnum"
+                    >{{ totalProyectos() }} {{ totalProyectos() === 1 ? 'proyecto' : 'proyectos' }}
+                  </span>
+                  @if (estadosElegidos().length) {
+                    <span class="card-meta-hint">· el recorrido completo, con lo elegido en vivo</span>
+                  } @else if (hayRecorte()) {
+                    <span class="card-meta-hint">· con el recorte puesto</span>
+                  }
+                </p>
+              </div>
+            </div>
+            @if (totalProyectos()) {
+              <div class="pipeline">
+                <div class="pipeline-barra" aria-hidden="true">
+                  @for (e of porEstado(); track e.clave) {
+                    <span
+                      [class]="'seg seg-' + e.clave"
+                      [class.atenuado]="e.atenuado"
+                      [style.width.%]="porcentaje(e.valor, totalProyectos())"
+                      [title]="e.etiqueta + ': ' + e.valor"
+                    ></span>
+                  }
+                </div>
+                <ul class="pipeline-leyenda">
+                  @for (e of porEstado(); track e.clave) {
+                    <li class="leyenda-estado" [class.atenuado]="e.atenuado">
+                      <span [class]="'dot dot-' + e.clave" aria-hidden="true"></span>
+                      {{ e.etiqueta }}
+                      <b class="tnum">{{ e.valor }}</b>
+                    </li>
+                  }
+                </ul>
+              </div>
+            } @else if (hayRecorte()) {
+              <app-estado-vacio
+                titulo="Ningún proyecto con este recorte"
+                detalle="Ajusta los filtros de arriba o quítalos para volver a ver el flujo completo."
+                accion="Quitar filtros"
+                icono="filtro"
+                (accionar)="limpiarFiltros()"
+              />
+            } @else {
+              <app-estado-vacio
+                titulo="Sin proyectos registrados"
+                detalle="Cuando los autores envíen proyectos verás aquí el flujo por estados."
+              />
+            }
+          </section>
+
+          <!-- Envíos por mes -->
+          <section class="card celda-8 serie-card">
+            <div class="card-head">
+              <div>
+                <h2>Envíos por mes</h2>
+              </div>
+              @if (enviosPorMes().length) {
+                <p class="card-meta tnum">últimos 12 meses · {{ totalEnvios() }} envíos</p>
+              }
+            </div>
+            @if (totalEnvios()) {
+              <app-grafico-barras class="grafico" [datos]="enviosPorMes()" />
+            } @else if (hayRecorte()) {
+              <app-estado-vacio
+                titulo="Ningún envío con este recorte"
+                detalle="No hay envíos de los últimos doce meses que cumplan los filtros de arriba."
+                accion="Quitar filtros"
+                icono="filtro"
+                (accionar)="limpiarFiltros()"
+              />
+            } @else {
+              <app-estado-vacio
+                titulo="Sin envíos registrados"
+                detalle="Cuando los autores envíen proyectos verás aquí la evolución mensual."
+              />
+            }
+          </section>
+
+          <!-- Bandeja de validación: el trabajo pendiente del administrador -->
+          <section class="card celda-4 bandeja bandeja-card">
+            <div class="card-head">
+              <div>
+                <h2>Bandeja de validación</h2>
+              </div>
+              <span class="chip">{{ pendientes() }} pendientes</span>
+            </div>
+            @if (bandeja().length) {
+              <ul class="bandeja-lista">
+                @for (p of bandeja(); track p.id) {
+                  <li>
+                    <a
+                      class="bandeja-proyecto tarjeta-interactiva"
+                      [routerLink]="['/admin/proyectos', p.id]"
+                      [attr.aria-label]="'Abrir proyecto ' + p.titulo"
+                    >
+                      <app-miniatura-proyecto [tamano]="38" />
+                      <span class="bandeja-datos">
+                        <span class="bandeja-titulo">{{ p.titulo }}</span>
+                        <span class="bandeja-sub">
+                          <app-proyecto-autoria
+                            [autor]="p.autor"
+                            [ano]="p.codigo"
+                            autorAlternativo="Sin autor principal"
+                          />
+                          · {{ hace(p.recibidoEl) }}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+              <a class="card-pie-enlace" routerLink="/admin/validacion">
+                Ver toda la bandeja
+                <app-icono nombre="flecha" [tamano]="14" />
+              </a>
+            } @else if (hayRecorte()) {
+              <!--
+                Con un recorte puesto, «al día» sería falso: la cola puede estar
+                llena de lo que el filtro deja fuera.
+              -->
+              <app-estado-vacio
+                titulo="Nada pendiente con este recorte"
+                detalle="Puede haber proyectos esperando fuera de los filtros de arriba."
+                accion="Quitar filtros"
+                icono="filtro"
+                (accionar)="limpiarFiltros()"
+              />
+            } @else {
+              <app-estado-vacio
+                titulo="Bandeja al día"
+                detalle="No hay proyectos esperando revisión en este momento."
+                icono="check"
+              />
+            }
+          </section>
+
+          <!-- Proyectos recientes (filtrado por el flujo) -->
+          <section class="card celda-8 recientes-card">
+            <div class="card-head">
+              <div>
+                <h2>Proyectos recientes</h2>
+                <p class="card-meta">Últimos proyectos publicados</p>
+              </div>
+              <div class="head-derecha">
+                <a class="ver-todos" routerLink="/admin/proyectos">
+                  Ver todos
+                  <app-icono nombre="flecha" [tamano]="13" />
+                </a>
+              </div>
+            </div>
+            @if (!hayRecientes() && !hayRecorte()) {
+              <app-estado-vacio
+                titulo="Aún no se han recibido proyectos"
+                detalle="Los envíos de los autores aparecerán aquí para su validación."
+              />
+            } @else if (proyectosVisibles().length) {
+              <div class="recientes-grid">
+                @for (p of proyectosVisibles(); track p.id) {
+                  <a
+                    class="proyecto-reciente tarjeta-interactiva"
+                    [routerLink]="['/admin/proyectos', p.id]"
+                    [attr.aria-label]="'Abrir proyecto ' + p.titulo"
+                  >
+                    <!--
+                      Con un recorte puesto estas fichas ya no salen del resumen
+                      sino del catálogo, que **devuelve nulos a propósito**: un
+                      proyecto a medio llenar tiene que aparecer, que es justo el
+                      que un administrador más necesita encontrar.
+                    -->
+                    <div class="proyecto-reciente__encabezado">
+                      <span class="proyecto-reciente__categoria">{{
+                        p.categoria || 'Sin categoría'
+                      }}</span>
+                      <time class="proyecto-reciente__fecha" [attr.datetime]="p.publicadoEl">
+                        Publicado {{ p.publicadoEl | date: 'd MMM y' }}
+                      </time>
+                    </div>
+
+                    <span class="proyecto-reciente__titulo">
+                      {{ p.titulo }}
+                    </span>
+
+                    <div class="proyecto-reciente__autor">
+                      <app-avatar [nombre]="p.autor?.nombre || p.titulo" [tamano]="34" />
+                      <span>
+                        <strong>
+                          <app-proyecto-autoria [autor]="p.autor?.nombre" [ano]="p.codigo" />
+                        </strong>
+                        <small>{{ procedencia(p) }}</small>
+                      </span>
+                    </div>
+
+                    <div class="proyecto-reciente__pie">
+                      <app-estado-badge [estado]="p.estado" />
+                    </div>
+                  </a>
+                }
+              </div>
+            } @else {
+              <app-estado-vacio
+                titulo="Ningún proyecto con este recorte"
+                detalle="No hay proyectos que cumplan los filtros de arriba. Ajústalos o quítalos."
+                accion="Quitar filtros"
+                icono="filtro"
+                (accionar)="limpiarFiltros()"
+              />
+            }
+          </section>
+
+          <!-- Columna: categorías + actividad -->
+          <div class="celda-4 columna-resumen">
+            <section class="card">
+              <div class="card-head"><h2>Por categoría</h2></div>
+              @if (porCategoria().length) {
+                <ul class="categorias">
+                  @for (c of porCategoria(); track c.clave) {
+                    <li>
+                      <span class="cat-etiqueta">
+                        <span [class]="'dot cat-' + c.clave" aria-hidden="true"></span>
+                        {{ c.etiqueta }}
+                      </span>
+                      <span class="cat-barra" aria-hidden="true">
+                        <span
+                          [class]="'cat-relleno cat-' + c.clave"
+                          [style.width.%]="porcentaje(c.valor, maxCategoria())"
+                        ></span>
+                      </span>
+                      <b class="cat-valor tnum">{{ c.valor }}</b>
+                    </li>
+                  }
+                </ul>
+              } @else if (hayRecorte()) {
+                <app-estado-vacio
+                  titulo="Ninguna categoría con este recorte"
+                  detalle="Ajusta los filtros de arriba o quítalos."
+                  accion="Quitar filtros"
+                  icono="filtro"
+                  (accionar)="limpiarFiltros()"
+                />
+              } @else {
+                <app-estado-vacio
+                  titulo="Sin categorías"
+                  detalle="Crea categorías para clasificar los proyectos."
+                />
+              }
+            </section>
+
+            <section class="card">
+              <!--
+                La actividad no reacciona al recorte y por eso lo dice: mezcla
+                altas de cuenta con movimientos de proyecto, y ni las unas ni las
+                otras se pueden recortar por categoría o estado.
+              -->
+              <div class="card-head">
+                <h2>Actividad reciente</h2>
+                @if (hayRecorte()) {
+                  <span class="card-meta">de todo el sistema</span>
+                }
+              </div>
+              @if (d.actividadReciente.length) {
+                <ol class="actividad">
+                  @for (a of actividadVisible(); track a.id) {
+                    <li>
+                      <span [class]="'act-burbuja tipo-' + a.tipo" aria-hidden="true">
+                        <app-icono [nombre]="iconoActividad(a.tipo)" [tamano]="14" />
+                      </span>
+                      <div class="act-cuerpo">
+                        <p>
+                          {{ a.descripcion }}
+                        </p>
+                        <span class="act-hora">{{ hace(a.fecha) }}</span>
+                      </div>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <app-estado-vacio
+                  titulo="Sin actividad"
+                  detalle="Las acciones sobre proyectos y usuarios se registrarán aquí."
+                />
+              }
+            </section>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,246 @@
+:host {
+  display: block;
+}
+
+.analisis {
+  overflow: hidden;
+}
+
+.card-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  app-icono {
+    color: var(--ink-500);
+  }
+}
+
+.cabecera-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.coste {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.cuerpo-analisis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+// Los avisos que cuelgan de la tarjeta llevan su propio aire; los que van
+// dentro de `.cuerpo-analisis` los separa el `gap`. La forma es la global.
+.analisis > .aviso-sistema {
+  margin: var(--sp-4);
+}
+
+// Va dentro del aviso y a la derecha: es una salida, no la acción principal
+// de la pantalla, que es leer el análisis.
+.enlace-modo {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--azul-700);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ----- Cambio de modo -------------------------------------------------------
+.cambio-modo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: var(--sp-4);
+  padding: var(--sp-4);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+}
+
+.cambio-modo-titulo {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.cambio-modo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.resumen-ausentes {
+  font-size: var(--text-sm);
+  color: var(--ink-700);
+}
+
+// ----- La rúbrica -----------------------------------------------------------
+//
+// Sin filetes entre dimensiones (DISENO.md §5): el ritmo y el relleno separan.
+.dimensiones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dimension {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dimension-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.dimension.ausente .dimension-titulo {
+  color: var(--ink-500);
+}
+
+// La confianza va delineada y no rellena: es un matiz de lectura, no una
+// alarma, y un bloque de color aquí competiría con los estados del proyecto.
+.confianza {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+
+.confianza-alta {
+  border-color: var(--ink-200);
+  color: var(--ink-700);
+}
+
+// Baja confianza es lo único que pide una segunda mirada, así que es lo único
+// que se sale del gris. Ámbar, que en este sistema significa «requiere acción».
+.confianza-baja {
+  border-color: var(--ambar-600);
+  color: var(--ambar-700);
+}
+
+.dimension-texto {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-700);
+}
+
+.dimension-vacia {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+// ----- Hallazgos y su cita --------------------------------------------------
+//
+// La cita es la razón de ser de esta pantalla: sin ella el hallazgo hay que
+// creérselo. Va pegada a su observación y no en una columna aparte, para que no
+// haya forma de leer una sin la otra.
+.hallazgos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-left: var(--sp-3);
+    border-left: 2px solid var(--ink-100);
+  }
+}
+
+.hallazgo-texto {
+  font-size: var(--text-sm);
+  color: var(--ink-700);
+}
+
+.hallazgo-cita {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-0);
+  background: var(--azul-50);
+  font-size: var(--text-xs);
+  color: var(--azul-800);
+  white-space: nowrap;
+}
+
+.recomendaciones {
+  margin: 2px 0 0;
+  padding-left: var(--sp-4);
+  font-size: var(--text-sm);
+  color: var(--ink-500);
+
+  li + li {
+    margin-top: 3px;
+  }
+}
+
+// ----- Pie ------------------------------------------------------------------
+.analisis-pie {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--ink-100);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+
+  button {
+    margin-left: auto;
+  }
+}
+
+// Es un botón porque alterna entre la corrección y el original, pero se lee
+// como la anotación que es: no compite con Corregir ni con Analizar de nuevo.
+.editado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-700);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--azul-700);
+    text-decoration: underline;
+  }
+}
+
+.fecha {
+  font-variant-numeric: tabular-nums;
+}

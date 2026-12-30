@@ -1,0 +1,224 @@
+:host {
+  display: inline-flex;
+  min-width: 0;
+}
+
+/**
+ * La insignia es un **recuadro**: relleno propio, canto de un píxel y tinta del
+ * mismo matiz. Recuadro y no píldora —`DISENO.md` §1 prohíbe los extremos
+ * redondeados—; el radio se queda en el que los tokens reservan para badges.
+ *
+ * <p>Antes era texto suelto con un punto delante. Sobre la tarjeta blanca ese
+ * texto pesaba exactamente lo mismo que la categoría, la fecha y la procedencia
+ * —doce píxeles, seiscientos de grosor—, así que el estado, que es el único dato
+ * por el que se decide qué hacer con un proyecto, había que **leerlo** en vez de
+ * verlo. El recuadro lo separa del resto de metadatos sin subirle el tamaño ni
+ * el peso: lo que cambia no es la letra, es que ahora tiene un sitio.
+ *
+ * <p>Los tres valores de cada estado —relleno, canto y tinta— se declaran arriba
+ * en su clase y se consumen aquí una sola vez. La receta es la misma para los
+ * ocho y lo único que cambia entre ellos es el matiz; escribiendo el `background`
+ * y el `border` dentro de cada estado, ocho veces, bastaría con distraerse una
+ * para que uno saliera con otro grosor o sin canto y nadie lo notara hasta verlo
+ * en pantalla.
+ *
+ * <p>El radio es `--radius-1`, el que los tokens reservan para «controles,
+ * badges, inputs». Con veinticuatro píxeles de alto, un radio mayor la convierte
+ * en estadio, y ese es justo el tic que el cliente rechazó.
+ */
+.badge {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 3px var(--sp-2);
+  border: 1px solid var(--canto);
+  border-radius: var(--radius-1);
+  background: var(--relleno);
+  color: var(--tinta);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/**
+ * El punto se queda dentro del recuadro, y no sobra.
+ *
+ * <p>El relleno distingue **familias** —frío, cálido, neutro— pero no los dos
+ * pasos que hay dentro de cada una: «Enviado» y «En revisión» son los dos
+ * azules, «Aprobado» y «Publicado» los dos verdes. El punto sí lleva el tono
+ * ordinal exacto, así que es el que dice cuál de los dos es. Quitarlo dejaría
+ * dos parejas de insignias que solo se diferencian por el texto.
+ */
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+}
+
+// ---------------------------------------------------------------------------
+// Los ocho estados, en el orden del flujo.
+//
+// La escala NO se inventa aquí: sale de la rampa ordinal de `_tokens.scss`, que
+// reparte los estados en dos familias con un eje complementario real (frío = el
+// proyecto avanza, cálido = requiere acción o falló, neutro = fuera del flujo)
+// en vez de darle a cada estado un color del arcoíris. El relleno y el canto se
+// derivan del matiz que ya tenía su punto; ningún color nuevo entra al sistema.
+//
+// Todas las parejas tinta/relleno pasan AA a doce píxeles: la peor es
+// «Publicado» con 4,97:1 y la mejor «En revisión» con 7,54:1.
+// ---------------------------------------------------------------------------
+
+/**
+ * Borrador: ámbar, «está en tus manos».
+ *
+ * <p>Decisión del cliente del 13-ago-2026, y el motivo aguanta: en la bandeja
+ * del autor un borrador **es** lo que espera acción suya, igual que un devuelto.
+ * Antes iba en neutro porque el sistema lo miraba desde la cola del
+ * administrador, donde un borrador no es asunto de nadie todavía; visto desde
+ * quien lo escribe, sí lo es.
+ *
+ * <p>El punto va del mismo matiz. Dentro de la píldora su trabajo es separar
+ * los **dos pasos de una familia** —enviado de en revisión, aprobado de
+ * publicado—, y borrador se ha quedado solo en la suya: no tiene con quién
+ * confundirse, así que un punto de otro color no distingue nada y sí contradice
+ * al relleno que lo rodea. La rampa `--dato-*` sigue mandando donde el punto es
+ * lo único que hay —la barra de estados del panel, el mapa—, que es donde la
+ * lectura ordinal importa.
+ */
+.estado-borrador {
+  --relleno: var(--ambar-100);
+  --canto: color-mix(in srgb, var(--ambar-600) 32%, var(--paper));
+  --tinta: var(--ambar-700);
+
+  .dot {
+    background: var(--ambar-600);
+  }
+}
+
+/**
+ * Archivado: el único que se queda sin croma, y ahora es el que lo justifica
+ * mejor. Es lo que ya no se mueve y no espera nada de nadie; darle color lo
+ * pondría a competir por la mirada con los que sí están vivos.
+ */
+.estado-archivado {
+  --relleno: var(--ink-50);
+  --canto: var(--ink-200);
+  // La tinta más apagada de las ocho: dice «cerrado» sin necesidad de otro color.
+  --tinta: var(--ink-500);
+
+  .dot {
+    background: var(--dato-cerrado);
+  }
+}
+
+/** Rampa fría, primer tramo: en manos del sistema, avanzando. */
+.estado-enviado {
+  --relleno: var(--azul-50);
+  --canto: var(--azul-200);
+  --tinta: var(--azul-700);
+
+  .dot {
+    background: var(--dato-flujo-1);
+  }
+}
+
+/**
+ * Un escalón más hondo del **mismo** azul, no otro matiz.
+ *
+ * <p>Aquí la tinta era violeta mientras el punto era azul: la insignia decía dos
+ * cosas distintas del mismo estado y, en cuanto el recuadro se rellena, la
+ * contradicción se ve. Manda la rampa de los tokens, que es la aprobada.
+ */
+.estado-en_revision {
+  --relleno: var(--azul-100);
+  --canto: var(--azul-300);
+  --tinta: var(--azul-800);
+
+  .dot {
+    background: var(--dato-flujo-2);
+  }
+}
+
+/**
+ * Rampa fría, segundo tramo: verde. El canto se deriva del `--verde-600` que ya
+ * generó el relleno, y no del punto, para que los dos tonos del recuadro vengan
+ * del mismo sitio y no desafinen entre sí.
+ */
+.estado-aprobado {
+  --relleno: var(--verde-100);
+  --canto: color-mix(in srgb, var(--verde-600) 28%, var(--paper));
+  --tinta: var(--verde-700);
+
+  .dot {
+    background: var(--dato-exito-1);
+  }
+}
+
+/**
+ * El final del camino: el único estado con exposición en el repositorio público
+ * (RN-006). Mismo verde que «Aprobado», más hondo, y el único que no se
+ * conforma con el tinte `-100` del sistema.
+ *
+ * <p>Ese tinte no le bastaba. `--verde-100` y `--teal-100` se diferencian en dos
+ * unidades de azul —#e8f9f0 contra #e7f7f5—, así que las dos insignias que más
+ * aparecen juntas en el catálogo salían del mismo color y solo se distinguían
+ * por el rótulo: comprobado en pantalla, no deducido. Se le sube el relleno un
+ * escalón y el canto a la mitad de croma, que es el paso más marcado de los
+ * ocho. Los dos valores salen del mismo `--teal-600` que generó el tinte —no
+ * entra ningún color nuevo—, y la tinta sigue pasando AA (4,97:1).
+ *
+ * <p>Es el único sitio donde la escala se permite decir «este es el que vale»,
+ * y aun así lo dice sin cambiar de familia: sigue siendo el verde de aprobado,
+ * un paso más hondo.
+ */
+.estado-publicado {
+  --relleno: color-mix(in srgb, var(--teal-600) 13%, var(--paper));
+  --canto: color-mix(in srgb, var(--teal-600) 50%, var(--paper));
+  --tinta: var(--teal-700);
+
+  .dot {
+    background: var(--dato-exito-2);
+  }
+}
+
+/**
+ * Devuelto: violeta, y no ámbar, porque el ámbar pasó a ser el del borrador y
+ * dos estados con el mismo relleno no distinguen nada.
+ *
+ * <p>Es el violeta que ya estaba en los tokens y que la escala tenía sin usar
+ * —lo llevaba «En revisión» en la tinta mientras su punto era azul, que era una
+ * contradicción y se corrigió—. No entra ningún color nuevo al sistema.
+ *
+ * <p>El punto va del mismo matiz, por lo mismo que en borrador. Se probó
+ * dejándolo en el ámbar de la rampa y **en pantalla parecía un fallo**: un
+ * punto naranja dentro de una píldora violeta se lee como que uno de los dos
+ * está mal puesto, que es justo lo que pasaba con «En revisión» antes de
+ * corregirlo.
+ */
+.estado-devuelto {
+  --relleno: var(--violeta-100);
+  --canto: color-mix(in srgb, var(--violeta-600) 32%, var(--paper));
+  --tinta: var(--violeta-700);
+
+  .dot {
+    background: var(--violeta-600);
+  }
+}
+
+/**
+ * Rechazado: el otro cálido, complementario del verde. Salta del tramo en el
+ * que aparece sin necesidad de ser más grande ni más saturado.
+ */
+
+.estado-rechazado {
+  --relleno: var(--rojo-100);
+  --canto: color-mix(in srgb, var(--rojo-600) 30%, var(--paper));
+  --tinta: var(--rojo-700);
+
+  .dot {
+    background: var(--dato-falla);
+  }
+}

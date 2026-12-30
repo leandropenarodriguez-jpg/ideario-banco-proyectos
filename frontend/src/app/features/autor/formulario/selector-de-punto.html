@@ -1,0 +1,249 @@
+@if (errorMapa()) {
+  <app-estado-error
+    titulo="No se pudo cargar el mapa"
+    [detalle]="errorMapa()"
+    (reintentar)="cargarConfiguracion()"
+  />
+} @else if (configuracion(); as config) {
+  @if (!ubicaciones().length) {
+    <!--
+      Sin ningún lugar declarado no hay nada que situar, y un mapa vacío sobre
+      el que pulsar no diría a qué municipio pertenece el punto. Se empieza por
+      el municipio de impacto de la ficha, que es la respuesta correcta casi
+      siempre, en un solo gesto.
+    -->
+    <div class="punto-vacio">
+      <app-icono nombre="mapa" [tamano]="20" />
+      <p>Todavía no has dicho en qué lugares se aplica el proyecto.</p>
+      @if (municipioPrincipalDisponible(); as principal) {
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="bloqueado()"
+          (click)="agregar(principal.id)"
+        >
+          Empezar por {{ principal.nombre }}
+        </button>
+        <span class="punto-nota">Es el municipio de impacto que elegiste en el paso anterior.</span>
+      } @else {
+        <span class="punto-nota">Elige antes un municipio de impacto en el paso «Ubicación».</span>
+      }
+    </div>
+  } @else {
+    <div class="punto-lugares">
+      <!--
+        Botones con `aria-pressed`, no `role="tab"`: las pestañas prometen
+        navegación con flechas y un panel asociado por cada una, y aquí no hay
+        ni lo uno ni lo otro. Anunciar «pestaña 1 de 3» y no responder a las
+        flechas es peor que no decir nada.
+      -->
+      <ul aria-label="Lugares donde se aplica el proyecto">
+        @for (lugar of ubicaciones(); track $index) {
+          <li>
+            <button
+              type="button"
+              class="lugar"
+              [class.lugar--activo]="$index === indiceValido()"
+              [class.lugar--situado]="lugar.latitud !== null"
+              [attr.aria-pressed]="$index === indiceValido()"
+              (click)="elegir($index)"
+            >
+              <app-icono [nombre]="lugar.latitud !== null ? 'check' : 'mapa'" [tamano]="13" />
+              <span>{{ nombreDe(lugar) }}</span>
+            </button>
+            @if (!bloqueado()) {
+              <button
+                type="button"
+                class="lugar-quitar"
+                [attr.aria-label]="'Quitar ' + nombreDe(lugar)"
+                (click)="quitarLugar($index)"
+              >
+                <app-icono nombre="cerrar" [tamano]="12" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (municipiosDisponibles().length && !bloqueado()) {
+        <div class="punto-agregar">
+          <label class="visually-hidden" for="municipio-a-agregar">Añadir otro municipio</label>
+          <select
+            id="municipio-a-agregar"
+            [value]="municipioAAgregar()"
+            (change)="municipioAAgregar.set($any($event.target).value)"
+          >
+            <option value="">Añadir otro municipio…</option>
+            @for (municipio of municipiosDisponibles(); track municipio.id) {
+              <option [value]="municipio.id">{{ municipio.nombre }}</option>
+            }
+          </select>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="!municipioAAgregar()"
+            (click)="agregarEscrito()"
+          >
+            <app-icono nombre="mas" [tamano]="14" />
+            Añadir
+          </button>
+        </div>
+      }
+    </div>
+
+    <!--
+      La instrucción nombra las tres vías, y no solo las de ratón. Escribir la
+      coordenada es además el único camino con teclado: decir «pulsa en el mapa»
+      a secas le dice a quien no usa ratón que este paso no es para él.
+    -->
+    <p class="punto-instruccion">
+      @if (lugarElegido(); as lugar) {
+        Pulsa en el mapa el sitio exacto de <b>{{ nombreDe(lugar) }}</b
+        >, arrastra la chincheta para corregirlo, o escribe la coordenada abajo.
+      }
+    </p>
+
+    <div class="punto-visor">
+      <div class="punto-visor-lienzo">
+        <mgl-map
+          [mapStyle]="config.styleUrl"
+          [zoom]="[6]"
+          [bearing]="[0]"
+          [pitch]="[0]"
+          [minZoom]="4"
+          [maxZoom]="17"
+          [interactive]="!bloqueado()"
+          [dragPan]="true"
+          [scrollZoom]="false"
+          [dragRotate]="false"
+          [pitchWithRotate]="false"
+          [touchPitch]="false"
+          [doubleClickZoom]="true"
+          [keyboard]="true"
+          [attributionControl]="false"
+          (mapLoad)="alCargarMapa($event)"
+          (mapClick)="alPulsarMapa($event)"
+        >
+          <mgl-control mglAttribution position="bottom-left" [compact]="true" />
+
+          @for (lugar of ubicaciones(); track $index) {
+            @if (lugar.latitud !== null && lugar.longitud !== null) {
+              <mgl-marker
+                [lngLat]="[lugar.longitud, lugar.latitud]"
+                [draggable]="!bloqueado() && $index === indiceValido()"
+                (markerDragEnd)="alSoltarChincheta($event)"
+              >
+                <!--
+                  Pulsar una chincheta apagada elige su lugar. Es lo que espera
+                  quien la ve: si no respondiera, habría que volver a las pastillas
+                  de arriba para hacer lo que se acaba de señalar con el dedo.
+                -->
+                <button
+                  type="button"
+                  class="chincheta"
+                  [class.chincheta--activa]="$index === indiceValido()"
+                  [attr.aria-label]="'Elegir ' + nombreDe(lugar)"
+                  [title]="nombreDe(lugar)"
+                  (click)="elegir($index)"
+                ></button>
+              </mgl-marker>
+            }
+          }
+        </mgl-map>
+      </div>
+
+      <!--
+        La rueda no acerca el mapa: el paso vive dentro de un formulario largo y
+        atrapar el desplazamiento de la página al pasar por encima es la forma
+        más rápida de perder al autor. Se acerca con estos botones, con el doble
+        clic o con el teclado.
+      -->
+      <div class="punto-zoom" role="group" aria-label="Escala del mapa">
+        <button type="button" aria-label="Acercar el mapa" (click)="acercar()">
+          <app-icono nombre="mas" [tamano]="15" />
+        </button>
+        <button type="button" aria-label="Alejar el mapa" (click)="alejar()">
+          <app-icono nombre="menos" [tamano]="15" />
+        </button>
+      </div>
+    </div>
+
+    <div class="punto-coordenada">
+      <p class="campo-ayuda">
+        ¿Ya tienes la coordenada? Pégala aquí tal como la copiaste —también
+        <span class="tnum">11.5448, -72.9072</span> de una sola vez— y el mapa irá a ese punto.
+      </p>
+      <div class="punto-campos">
+        <label class="campo">
+          <span class="campo-etiqueta">Latitud</span>
+          <!--
+            Texto y no `number`: el campo tiene que admitir la coma decimal que
+            escribe este teclado y el par entero pegado de un tirón, y `number`
+            descarta las dos cosas en silencio.
+          -->
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="11,5448"
+            [disabled]="bloqueado()"
+            [value]="latitudEscrita()"
+            (input)="escribirLatitud($any($event.target).value)"
+          />
+        </label>
+        <label class="campo">
+          <span class="campo-etiqueta">Longitud</span>
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="-72,9072"
+            [disabled]="bloqueado()"
+            [value]="longitudEscrita()"
+            (input)="escribirLongitud($any($event.target).value)"
+          />
+        </label>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="bloqueado()"
+          (click)="situarEscrito()"
+        >
+          Situar
+        </button>
+        @if (puntoElegido() && !bloqueado()) {
+          <button type="button" class="btn btn-ghost" (click)="quitarPunto()">Quitar el punto</button>
+        }
+      </div>
+
+      @if (errorCoordenada(); as error) {
+        <p class="campo-error" role="alert">{{ error }}</p>
+      } @else if (avisoDeDistancia(); as kilometros) {
+        <!--
+          `role="status"` y no `alert`: es un aviso, no un fallo —el punto se
+          guardó—. Sin región viva, quien escribe la coordenada a ciegas nunca
+          se entera de que cayó a 80 km de donde dijo que trabaja.
+        -->
+        <p class="aviso-sistema aviso-sistema--atencion" role="status">
+          <app-icono nombre="alerta" [tamano]="16" />
+          El punto está a <b class="tnum">{{ kilometros }} km</b> de la cabecera de
+          {{ nombreDe(lugarElegido()!) }}. Puede ser correcto —una vereda o un resguardo quedan
+          lejos—, pero comprueba que no te hayas equivocado de municipio.
+        </p>
+      }
+
+      <p class="punto-resumen" role="status">
+        <span class="tnum">{{ situados() }}</span> de
+        <span class="tnum">{{ ubicaciones().length }}</span>
+        {{ ubicaciones().length === 1 ? 'lugar situado' : 'lugares situados' }} en el mapa. Los que
+        se queden sin punto aparecerán en la cabecera de su municipio.
+      </p>
+    </div>
+  }
+} @else {
+  <div class="punto-cargando" aria-hidden="true">
+    <app-skeleton ancho="40%" alto="16px" />
+    <app-skeleton alto="320px" />
+  </div>
+  <p class="visually-hidden" role="status">Cargando el mapa…</p>
+}

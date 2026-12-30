@@ -1,0 +1,63 @@
+<section class="perfil" aria-labelledby="perfil-titulo">
+  @if (usuario(); as u) {
+    <article class="card perfil-presentacion">
+      <div class="perfil-identidad">
+        <app-avatar [nombre]="u.nombre" [tamano]="72" />
+        <div>
+          <p class="kicker">Cuenta personal</p>
+          <h2 id="perfil-titulo">{{ u.nombre }}</h2>
+          <p class="perfil-correo">{{ u.correo }}</p>
+        </div>
+      </div>
+      <div class="perfil-etiquetas" aria-label="Características de la cuenta">
+        <span class="marca-rol">{{ etiquetaRol[u.rol] }}</span>
+        @if (u.nivelSuperior) {
+          <span class="marca-nivel">Nivel superior</span>
+        }
+      </div>
+    </article>
+
+    <div class="perfil-grid">
+      <section class="card perfil-bloque" aria-labelledby="datos-cuenta">
+        <header class="perfil-cabecera">
+          <h2 id="datos-cuenta">Datos de la cuenta</h2>
+          <p>La información con la que te reconoce Ideario.</p>
+        </header>
+        <dl class="datos">
+          <div class="dato-cuenta">
+            <dt>Nombre completo</dt>
+            <dd>{{ u.nombre }}</dd>
+          </div>
+          <div class="dato-cuenta">
+            <dt>Correo electrónico</dt>
+            <dd>{{ u.correo }}</dd>
+          </div>
+          <div class="dato-cuenta">
+            <dt>Rol</dt>
+            <dd>{{ etiquetaRol[u.rol] }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card perfil-bloque" aria-labelledby="acceso-cuenta">
+        <header class="perfil-cabecera">
+          <h2 id="acceso-cuenta">Acceso y permisos</h2>
+          <p>El alcance de tu cuenta dentro del sistema.</p>
+        </header>
+        <dl class="datos">
+          <div class="dato-cuenta">
+            <dt>Nivel de acceso</dt>
+            <dd>{{ u.nivelSuperior ? 'Nivel superior' : 'Acceso estándar' }}</dd>
+          </div>
+          <div class="dato-cuenta">
+            <dt>Sesión</dt>
+            <dd class="dato-cuenta-activa">Activa</dd>
+          </div>
+        </dl>
+        <p class="perfil-nota">
+          Tus permisos se comprueban en el servidor cada vez que realizas una acción.
+        </p>
+      </section>
+    </div>
+  }
+</section>

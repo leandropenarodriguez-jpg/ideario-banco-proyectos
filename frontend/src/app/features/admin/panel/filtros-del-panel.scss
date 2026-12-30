@@ -1,0 +1,108 @@
+// La barra es una superficie, no una tarjeta.
+//
+// Una tarjeta la habría convertido en un bloque más de la rejilla, a la misma
+// altura visual que «Flujo de proyectos» o «Envíos por mes», y entonces volvería
+// a leerse como un contenido con su propio alcance. Lo que tiene que decir su
+// forma es «esto manda sobre todo lo de abajo»: por eso va pegada al saludo,
+// sin elevación, y separada del contenido por una línea.
+:host {
+  display: block;
+  padding: var(--sp-3) 0 var(--sp-4);
+  border-bottom: var(--border);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.rotulo {
+  margin: 0 var(--sp-1) 0 0;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+// Empujado al final de la fila: quitar es una acción sobre el conjunto, no un
+// eje más, y al lado de las fichas se leería como uno.
+.limpiar {
+  display: inline-flex;
+  min-height: var(--area-tactil);
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 0 var(--sp-3);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-50);
+    border-color: var(--ink-300);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Lo aplicado, escrito. Sobrio a propósito: es una confirmación de lo que ya se
+// ve marcado arriba, no un aviso.
+.aplicado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--sp-2) 0 0;
+  color: var(--ink-600);
+  font-size: var(--text-xs);
+
+  app-icono {
+    flex: none;
+    color: var(--azul-600);
+  }
+}
+
+// Dentro del panel apagado. Va arriba del todo porque es lo que explica por qué
+// la lista de debajo no se puede pulsar.
+.aviso-del-panel {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  color: var(--ink-600);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .limpiar {
+    margin-left: 0;
+  }
+}

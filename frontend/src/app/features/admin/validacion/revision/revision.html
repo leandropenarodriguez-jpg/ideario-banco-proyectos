@@ -1,0 +1,364 @@
+<section class="revision-pagina" [attr.aria-busy]="estado() === 'cargando'">
+  <div class="revision card">
+    @switch (estado()) {
+      @case ('cargando') {
+        <p class="visually-hidden" role="status">Cargando el proyecto…</p>
+        <div class="revision-cuerpo skel" aria-hidden="true">
+          <app-skeleton ancho="70%" alto="24px" />
+          <app-skeleton alto="14px" />
+          <app-skeleton alto="14px" />
+          <app-skeleton ancho="85%" alto="14px" />
+          <app-skeleton alto="140px" />
+        </div>
+      }
+
+      @case ('error') {
+        <div class="revision-error">
+          <app-estado-error
+            titulo="No se pudo cargar el proyecto"
+            [detalle]="mensajeError()"
+            (reintentar)="cargar()"
+          />
+          <a class="btn btn-secondary" routerLink="/admin/validacion">Volver a la bandeja</a>
+        </div>
+      }
+
+      @default {
+        @if (ficha(); as f) {
+          <header class="revision-cabecera">
+            <div class="cabecera-texto">
+              <a class="volver" routerLink="/admin/validacion">
+                <app-icono nombre="flecha" [tamano]="14" />
+                Volver a la bandeja
+              </a>
+              <span class="cabecera-meta"><app-estado-badge [estado]="f.estado" /></span>
+              <h2>{{ f.titulo ?? 'Proyecto sin título' }}</h2>
+              <p class="cabecera-autor">
+                <app-proyecto-autoria
+                  [autor]="f.autorPrincipal"
+                  [ano]="f.ano"
+                  autorAlternativo="Sin autor principal"
+                />
+              </p>
+            </div>
+          </header>
+
+          <div class="revision-cuerpo">
+            <nav class="revision-pasos" aria-label="Pasos de validación">
+              <button
+                type="button"
+                class="paso"
+                [class.paso--actual]="paso() === 1"
+                [attr.aria-current]="paso() === 1 ? 'step' : null"
+                (click)="cambiarPaso(1)"
+              >
+                <span class="paso-numero" aria-hidden="true">1</span>
+                <span class="paso-texto">Parámetros generales</span>
+              </button>
+              <button
+                type="button"
+                class="paso"
+                [class.paso--actual]="paso() === 2"
+                [class.paso--bloqueado]="paso2Bloqueado()"
+                [attr.aria-current]="paso() === 2 ? 'step' : null"
+                [disabled]="paso2Bloqueado()"
+                (click)="cambiarPaso(2)"
+              >
+                <span class="paso-numero" aria-hidden="true">2</span>
+                <span class="paso-textos">
+                  <span class="paso-texto">Contribución a los ODS</span>
+                  @if (paso2Bloqueado()) {
+                    <span class="paso-bloqueo">Requiere aprobación previa</span>
+                  }
+                </span>
+              </button>
+            </nav>
+
+            @if (paso() === 1) {
+              <app-proyecto-ficha
+                [ficha]="f"
+                [documentos]="documentos()"
+                [historial]="historial()"
+                [observaciones]="observaciones()"
+                [conAnalisis]="true"
+              />
+            }
+
+            @if (paso() === 2) {
+              <app-revision-ods
+                [declaracion]="declaracionOds()"
+                [bloqueada]="envio() === 'enviando'"
+                (cambio)="actualizarRevisionOds($event)"
+              />
+
+              @if (f.estado === 'aprobado') {
+              <section class="publicacion" aria-labelledby="publicacion-titulo">
+                <div>
+                  <p class="publicacion-kicker">Repositorio público</p>
+                  <h3 id="publicacion-titulo">Publicar proyecto</h3>
+                  <p>
+                    La publicación hará visible la ficha y sus documentos públicos. La declaración
+                    ODS debe quedar validada antes de continuar.
+                  </p>
+                </div>
+                @if (!f.autorizaPublicacion) {
+                  <p class="aviso-sistema aviso-sistema--atencion">
+                    <app-icono nombre="alerta" [tamano]="14" />
+                    El autor no otorgó el consentimiento requerido para publicar.
+                  </p>
+                }
+                @if (errorEnvio()) {
+                  <p class="aviso-sistema aviso-sistema--error" role="alert">
+                    <app-icono nombre="alerta" [tamano]="14" />
+                    {{ errorEnvio() }}
+                  </p>
+                }
+                @if (mensajeAccion()) {
+                  <p class="aviso-sistema aviso-sistema--exito" role="status">
+                    {{ mensajeAccion() }}
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  [disabled]="!puedePublicar()"
+                  (click)="publicar()"
+                >
+                  <app-icono nombre="repositorio" [tamano]="15" />
+                  {{ publicando() ? 'Publicando…' : 'Publicar en el repositorio' }}
+                </button>
+              </section>
+            } @else if (f.estado === 'publicado') {
+              <section class="publicacion" aria-labelledby="retirar-publicacion-titulo">
+                <div>
+                  <p class="publicacion-kicker">Repositorio público</p>
+                  <h3 id="retirar-publicacion-titulo">Proyecto publicado</h3>
+                  <p>Retirarlo deja de mostrarlo al público y conserva su aprobación.</p>
+                </div>
+                @if (errorEnvio()) {
+                  <p class="aviso-sistema aviso-sistema--error" role="alert">
+                    <app-icono nombre="alerta" [tamano]="14" />
+                    {{ errorEnvio() }}
+                  </p>
+                }
+                @if (mensajeAccion()) {
+                  <p class="aviso-sistema aviso-sistema--exito" role="status">
+                    {{ mensajeAccion() }}
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  [disabled]="publicando()"
+                  (click)="retirarPublicacion()"
+                >
+                  {{ publicando() ? 'Retirando…' : 'Retirar publicación' }}
+                </button>
+              </section>
+            }
+            }
+          </div>
+
+
+          @if (
+            paso() === 1 && (
+            (esNivelSuperior() && (f.estado === 'aprobado' || f.estado === 'rechazado')) ||
+            f.estado === 'enviado' ||
+            f.estado === 'en_revision'
+            )
+          ) {
+            <footer class="revision-pie">
+              @if (esNivelSuperior() && (f.estado === 'aprobado' || f.estado === 'rechazado')) {
+                <div class="reversion">
+                  <div>
+                    <h3>Revertir esta decisión</h3>
+                    <p>
+                      El proyecto volverá a revisión. La reversión quedará en el historial con tu
+                      nombre y este motivo.
+                    </p>
+                  </div>
+                  <label class="campo">
+                    <span class="campo-etiqueta"
+                      >Motivo <span class="campo-nota">obligatorio</span></span
+                    >
+                    <textarea
+                      rows="3"
+                      maxlength="1000"
+                      [ngModel]="reversionMotivo()"
+                      (ngModelChange)="reversionMotivo.set($event)"
+                      placeholder="Explica por qué se revisará de nuevo esta decisión."
+                    ></textarea>
+                  </label>
+                  @if (errorEnvio()) {
+                    <p class="aviso-sistema aviso-sistema--error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="16" />
+                      {{ errorEnvio() }}
+                    </p>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    [disabled]="!puedeRevertir()"
+                    (click)="confirmarReversion()"
+                  >
+                    {{ revirtiendo() ? 'Revirtiendo…' : 'Revertir a revisión' }}
+                  </button>
+                </div>
+              } @else if (f.estado === 'enviado' || f.estado === 'en_revision') {
+                @if (f.estado === 'enviado') {
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm tomar"
+                    [disabled]="envio() === 'enviando'"
+                    (click)="tomarParaRevision()"
+                  >
+                    <app-icono nombre="ojo" [tamano]="14" />
+                    Tomar para revisar
+                  </button>
+                }
+
+                <div class="acciones-revision" role="group" aria-label="Decidir sobre el proyecto">
+                  <button
+                    type="button"
+                    class="opcion opcion-devolver"
+                    [class.elegida]="decision() === 'devuelto'"
+                    [attr.aria-pressed]="decision() === 'devuelto'"
+                    (click)="elegir('devuelto')"
+                  >
+                    <app-icono nombre="recargar" [tamano]="14" />
+                    Devolver al autor
+                  </button>
+                  <button
+                    type="button"
+                    class="opcion opcion-aprobar"
+                    [class.elegida]="decision() === 'aprobado'"
+                    [attr.aria-pressed]="decision() === 'aprobado'"
+                    (click)="elegir('aprobado')"
+                  >
+                    <app-icono nombre="check" [tamano]="14" />
+                    Aprobar
+                  </button>
+                  <button
+                    type="button"
+                    class="opcion opcion-rechazar"
+                    [class.elegida]="decision() === 'rechazado'"
+                    [attr.aria-pressed]="decision() === 'rechazado'"
+                    (click)="elegir('rechazado')"
+                  >
+                    <app-icono nombre="alerta" [tamano]="14" />
+                    Rechazar
+                  </button>
+                </div>
+
+                @if (decision(); as elegida) {
+                  <div class="confirmacion">
+                    <label class="campo">
+                      <span class="campo-etiqueta">
+                        @if (exigeObservacion()) {
+                          Qué debe corregir el autor
+                          <span class="campo-nota">obligatorio</span>
+                        } @else {
+                          Observación
+                          <span class="campo-nota">opcional</span>
+                        }
+                      </span>
+                      <textarea
+                        [rows]="exigeObservacion() ? 3 : 2"
+                        maxlength="5000"
+                        [(ngModel)]="observacion"
+                        [disabled]="envio() === 'enviando'"
+                        [placeholder]="
+                          exigeObservacion()
+                            ? 'Explica con concreción qué falta o qué está mal. Es lo único que el autor va a leer.'
+                            : 'Puedes dejar constancia de por qué se aprueba.'
+                        "
+                      ></textarea>
+                    </label>
+
+                    @if (envio() === 'error') {
+                      <p class="aviso-sistema aviso-sistema--error" role="alert">
+                        <app-icono nombre="alerta" [tamano]="16" />
+                        {{ errorEnvio() }}
+                      </p>
+                    }
+
+                    @if (esAutorrevision() && !confirmandoAutorrevision()) {
+                      <p class="autorrevision-nota">
+                        Esta decisión quedará registrada como autorrevisión y se avisará a los demás
+                        propietarios.
+                      </p>
+                    }
+
+                    @if (confirmandoAutorrevision()) {
+                      <div
+                        class="autorrevision-confirmacion"
+                        role="group"
+                        aria-label="Confirmar autorrevisión"
+                      >
+                        <p>
+                          Vas a
+                          {{
+                            elegida === 'aprobado'
+                              ? 'aprobar'
+                              : elegida === 'rechazado'
+                                ? 'rechazar'
+                                : 'devolver'
+                          }}
+                          un proyecto del que eres autor. Esta decisión quedará registrada como
+                          autorrevisión y se avisará a los demás propietarios.
+                        </p>
+                        <div class="confirmacion-acciones">
+                          <button
+                            type="button"
+                            class="btn btn-secondary"
+                            (click)="cancelarAutorrevision()"
+                          >
+                            Volver
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-primary"
+                            (click)="aceptarAutorrevision()"
+                          >
+                            Sí, registrar decisión
+                          </button>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="confirmacion-acciones">
+                        <p class="consecuencia">
+                          @switch (elegida) {
+                            @case ('devuelto') {
+                              El proyecto vuelve al autor, que podrá corregirlo y reenviarlo.
+                            }
+                            @case ('aprobado') {
+                              El proyecto queda aprobado y podrá publicarse en el repositorio.
+                            }
+                            @case ('rechazado') {
+                              El proyecto queda rechazado. Es un estado final: el autor no puede
+                              reenviarlo.
+                            }
+                          }
+                        </p>
+                        <button
+                          type="button"
+                          [class]="
+                            'btn ' + (elegida === 'rechazado' ? 'btn-danger' : 'btn-primary')
+                          "
+                          [disabled]="!puedeConfirmar()"
+                          (click)="confirmar()"
+                        >
+                          {{ envio() === 'enviando' ? 'Guardando…' : verbo(elegida) }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </footer>
+          }
+        }
+      }
+    }
+  </div>
+</section>

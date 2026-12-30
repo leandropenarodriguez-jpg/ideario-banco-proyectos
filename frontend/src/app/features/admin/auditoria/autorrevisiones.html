@@ -1,0 +1,80 @@
+<section class="auditoria" [attr.aria-busy]="estado() === 'cargando'">
+  <header class="auditoria-intro">
+    <div>
+      <p class="eyebrow">Trazabilidad de decisiones</p>
+      <h2>Autorrevisiones</h2>
+      <p class="intro-text">
+        Decisiones tomadas por administradores de nivel superior sobre proyectos de los que son
+        autores.
+      </p>
+    </div>
+    <span class="resumen mono">{{ filas().length }} registros</span>
+  </header>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <div class="card lista-auditoria" aria-hidden="true">
+        @for (fila of [1, 2, 3]; track fila) {
+          <div class="fila-skeleton">
+            <app-skeleton ancho="110px" alto="14px" />
+            <app-skeleton ancho="58%" alto="16px" />
+            <app-skeleton ancho="180px" alto="14px" />
+          </div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudo cargar la auditoría"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+    @default {
+      @if (!filas().length) {
+        <div class="card">
+          <app-estado-vacio
+            titulo="No hay autorrevisiones registradas"
+            detalle="Todavía no se ha registrado ninguna decisión de nivel superior sobre un proyecto propio."
+            icono="documento"
+          />
+        </div>
+      } @else {
+        <section class="card lista-auditoria" aria-label="Registro de autorrevisiones">
+          <div class="lista-cabecera" aria-hidden="true">
+            <span>Proyecto</span>
+            <span>Decisión</span>
+            <span>Quién decidió</span>
+            <span>Fecha</span>
+          </div>
+          <ul>
+            @for (fila of filas(); track fila.proyectoId + fila.fecha) {
+              <li>
+                <a class="fila-auditoria" [routerLink]="['/admin/proyectos', fila.proyectoId]">
+                  <span class="proyecto">
+                    <strong>{{ fila.titulo }}</strong>
+                  </span>
+                  <span class="decision">
+                    <span class="estado-punto" [class]="'punto-' + fila.decision"></span>
+                    {{ etiquetaDecision(fila.decision) }}
+                  </span>
+                  <span class="revisor">
+                    {{ fila.revisor ?? 'Sistema' }}
+                    @if (fila.automatica) {
+                      <small>Decisión automática</small>
+                    }
+                  </span>
+                  <time class="fecha mono" [attr.datetime]="fila.fecha">
+                    {{ fila.fecha | date: 'd MMM y, HH:mm' }}
+                  </time>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,21 @@
+-- Bloque 1.D: generación del código de proyecto `PRY-<año>-<4 dígitos>`.
+--
+-- Es una secuencia y no `SELECT MAX(code) + 1` porque dos envíos simultáneos
+-- leerían el mismo máximo y producirían el mismo código; `uk_projects_code`
+-- haría reventar a uno de los dos en producción y nunca en una prueba de un
+-- solo hilo. `nextval` es atómica y no bloquea: dos transacciones concurrentes
+-- reciben siempre valores distintos.
+--
+-- El consecutivo es global y no se reinicia cada año. Reiniciarlo exigiría leer
+-- el año en curso dentro de la secuencia —que no existe— o una tabla contador
+-- con su propio bloqueo, que es justo la condición de carrera que se quiere
+-- evitar. El formato pedido se respeta: el año sale de la fecha de creación y
+-- el bloque de cuatro dígitos solo tiene que ser único y ordenable.
+CREATE SEQUENCE project_code_seq AS BIGINT START WITH 1 INCREMENT BY 1 NO CYCLE;
+
+-- El sembrador de demostración escribe códigos propios sin pasar por la
+-- secuencia, así que un `nextval` bajo podría chocar con uno ya sembrado. El
+-- servicio avanza la secuencia hasta encontrar un código libre; este índice es
+-- el que hace que esa comprobación sea una búsqueda y no un recorrido.
+-- (`uk_projects_code` ya lo provee: se documenta aquí para que quede dicho por
+-- qué no se añade otro.)

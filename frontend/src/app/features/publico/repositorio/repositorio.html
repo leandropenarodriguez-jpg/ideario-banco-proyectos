@@ -1,0 +1,261 @@
+<!--
+  Dentro del panel no va la cabecera pública: el administrador ya tiene la suya,
+  con su barra lateral y su buscador. Poner las dos sería anunciar que se ha
+  salido del panel cuando no se ha salido, que es justo lo que este modo evita.
+-->
+@if (!sinCabecera()) {
+  <app-cabecera-publica />
+}
+
+<main class="publico" [class.publico--incrustado]="sinCabecera()">
+  <section class="intro">
+    <p class="eyebrow">Repositorio público</p>
+    <div class="encabezado-intro">
+      <div>
+        <h1>Proyectos publicados</h1>
+        <p>
+          Trabajos académicos del Caribe colombiano cuyos autores autorizaron su publicación. Se
+          pueden consultar y descargar sin crear una cuenta.
+        </p>
+      </div>
+      @if (estado() === 'datos') {
+        <p class="total-intro">
+          <strong>{{ total() }}</strong>
+          {{ total() === 1 ? 'proyecto visible' : 'proyectos visibles' }}
+        </p>
+      }
+    </div>
+  </section>
+
+  <section class="busqueda card" aria-label="Buscar y ordenar proyectos">
+    <label class="buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <span class="visually-hidden">Buscar</span>
+      <input
+        type="search"
+        placeholder="Buscar por título o resumen"
+        [(ngModel)]="texto"
+        (keyup.enter)="cargar()"
+        aria-label="Buscar proyectos publicados"
+      />
+    </label>
+
+    <button type="button" class="btn btn-primary btn-sm" (click)="cargar()">
+      <app-icono nombre="buscar" [tamano]="14" />
+      Buscar
+    </button>
+
+    <label class="orden">
+      <span>Ordenar</span>
+      <select [value]="orden()" (change)="cambiarOrden($any($event.target).value)">
+        <option value="recientes">Más recientes</option>
+        <option value="antiguos">Más antiguos</option>
+        <option value="titulo">Por título</option>
+      </select>
+    </label>
+
+    <div class="selector-vista" role="group" aria-label="Vista de resultados">
+      <span class="visually-hidden">Vista</span>
+      <button
+        type="button"
+        class="boton-vista"
+        [class.activa]="vista() === 'lista'"
+        [attr.aria-pressed]="vista() === 'lista'"
+        (click)="cambiarVista('lista')"
+      >
+        <app-icono nombre="repositorio" [tamano]="15" />
+        Lista
+      </button>
+      <button
+        type="button"
+        class="boton-vista"
+        [class.activa]="vista() === 'tarjetas'"
+        [attr.aria-pressed]="vista() === 'tarjetas'"
+        (click)="cambiarVista('tarjetas')"
+      >
+        <app-icono nombre="panel" [tamano]="15" />
+        Tarjetas
+      </button>
+    </div>
+  </section>
+
+  <section class="catalogo">
+    <aside class="filtros card" aria-label="Filtros del repositorio">
+      <header class="filtros-cabecera">
+        <div>
+          <p class="eyebrow">Refinar resultados</p>
+          <h2>Filtros</h2>
+        </div>
+        @if (hayFiltros) {
+          <button type="button" class="limpiar" (click)="limpiar()">
+            <app-icono nombre="cerrar" [tamano]="13" />
+            Quitar
+          </button>
+        }
+      </header>
+
+      <div class="filtros-cuerpo">
+        @if (categorias().length) {
+          <label class="campo-filtro">
+            <span>Categoría</span>
+            <select [(ngModel)]="categoriaId" (change)="cargar()">
+              <option value="">Todas</option>
+              @for (categoria of categorias(); track categoria.id) {
+                <option [value]="categoria.id">{{ categoria.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (tipos().length) {
+          <label class="campo-filtro">
+            <span>Tipo de proyecto</span>
+            <select [(ngModel)]="tipoId" (change)="cargar()">
+              <option value="">Todos</option>
+              @for (tipo of tipos(); track tipo.id) {
+                <option [value]="tipo.id">{{ tipo.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (anos().length) {
+          <label class="campo-filtro">
+            <span>Año</span>
+            <select [(ngModel)]="ano" (change)="cargar()">
+              <option value="">Todos</option>
+              @for (anio of anos(); track anio.id) {
+                <option [value]="anio.id">{{ anio.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (departamentos().length) {
+          <label class="campo-filtro">
+            <span>Departamento</span>
+            <select [(ngModel)]="departamentoId" (change)="cargar()">
+              <option value="">Todos</option>
+              @for (departamento of departamentos(); track departamento.id) {
+                <option [value]="departamento.id">{{ departamento.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (municipios().length) {
+          <label class="campo-filtro">
+            <span>Municipio</span>
+            <select [(ngModel)]="municipioId" (change)="cargar()">
+              <option value="">Todos</option>
+              @for (municipio of municipios(); track municipio.id) {
+                <option [value]="municipio.id">{{ municipio.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (universidades().length) {
+          <label class="campo-filtro">
+            <span>Universidad</span>
+            <select [(ngModel)]="universidadId" (change)="cargar()">
+              <option value="">Todas</option>
+              @for (universidad of universidades(); track universidad.id) {
+                <option [value]="universidad.id">{{ universidad.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (facultades().length) {
+          <label class="campo-filtro">
+            <span>Facultad</span>
+            <select [(ngModel)]="facultadId" (change)="cargar()">
+              <option value="">Todas</option>
+              @for (facultad of facultades(); track facultad.id) {
+                <option [value]="facultad.id">{{ facultad.nombre }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+
+      <p class="nota-filtros">
+        <app-icono nombre="repositorio" [tamano]="14" />
+        Solo aparecen proyectos publicados con autorización vigente.
+      </p>
+    </aside>
+
+    <section class="resultados card" aria-label="Resultados del repositorio">
+      <header class="resultado-cabecera">
+        <div>
+          <p class="eyebrow">Resultados</p>
+          <p class="conteo">
+            {{ plural(total(), 'proyecto publicado', 'proyectos publicados') }}
+          </p>
+        </div>
+        @if (hayFiltros) {
+          <span class="filtros-activos">Filtros aplicados</span>
+        }
+      </header>
+
+      @switch (estado()) {
+        @case ('cargando') {
+          <div class="resultado-estado">
+            <p class="visually-hidden" role="status">Cargando los proyectos publicados…</p>
+            <div aria-hidden="true" class="skel">
+              @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+                <app-skeleton alto="62px" />
+              }
+            </div>
+          </div>
+        }
+
+        @case ('error') {
+          <div class="resultado-estado">
+            <app-estado-error
+              titulo="No se pudieron cargar los proyectos"
+              [detalle]="mensajeError()"
+              (reintentar)="cargar()"
+            />
+          </div>
+        }
+
+        @default {
+          @if (!proyectos().length) {
+            <div class="resultado-estado">
+              @if (hayFiltros) {
+                <app-estado-vacio
+                  titulo="Ningún proyecto con esa búsqueda"
+                  detalle="Prueba con otras palabras o quita los filtros para ver todo lo publicado."
+                  accion="Quitar filtros"
+                  icono="filtro"
+                  (accionar)="limpiar()"
+                />
+              } @else {
+                <app-estado-vacio
+                  titulo="Todavía no hay proyectos publicados"
+                  detalle="Cuando un proyecto se apruebe y su autor autorice la publicación, aparecerá aquí."
+                />
+              }
+            </div>
+          } @else {
+            <ul class="lista" [class.modo-tarjetas]="vista() === 'tarjetas'">
+              @for (proyecto of proyectos(); track proyecto.codigo) {
+                <li>
+                  <app-fila-proyecto [proyecto]="filaDe(proyecto)" />
+                </li>
+              }
+            </ul>
+
+            @if (hayMas()) {
+              <button type="button" class="btn btn-secondary ver-mas" (click)="verMas()">
+                Ver más proyectos
+              </button>
+            }
+          }
+        }
+      }
+    </section>
+  </section>
+</main>

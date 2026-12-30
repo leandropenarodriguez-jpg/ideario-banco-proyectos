@@ -1,0 +1,158 @@
+@if (cargando()) {
+  <div class="cascada-skel" aria-hidden="true">
+    @for (columna of [1, 2, 3, 4]; track columna) {
+      <div class="skel-col">
+        <app-skeleton ancho="60%" alto="12px" />
+        @for (fila of [1, 2, 3]; track fila) {
+          <app-skeleton alto="40px" />
+        }
+      </div>
+    }
+  </div>
+} @else if (error()) {
+  <app-estado-error
+    titulo="No se pudo cargar la estructura académica"
+    [detalle]="error()"
+    (reintentar)="cargar()"
+  />
+} @else if (!universidades().length) {
+  <app-estado-vacio
+    titulo="No hay estructura académica disponible"
+    detalle="Un administrador debe cargar la taxonomía antes de que se puedan registrar proyectos. Avísale para continuar."
+    icono="taxonomia"
+  />
+} @else {
+  <div class="cascada cascada-paneles">
+    <!-- ---------- Universidades ---------- -->
+    <div class="columna-seleccion">
+      <p class="col-titulo">Universidad</p>
+      <ul>
+        @for (u of universidades(); track u.id) {
+          <li>
+            <button
+              type="button"
+              class="nodo"
+              [class.sel]="u.id === universidadSel()"
+              [class.sel-actual]="u.id === universidadSel() && nivelActual() === 1"
+              [attr.aria-pressed]="u.id === universidadSel()"
+              (click)="elegirUniversidad(u)"
+            >
+              <span class="nodo-cuerpo">
+                <span class="nodo-nombre">{{ u.nombre }}</span>
+                <span class="nodo-sub">
+                  <span class="codigo mono">{{ u.sigla }}</span>
+                  {{ plural(u.facultades.length, 'facultad', 'facultades') }}
+                </span>
+              </span>
+              <app-icono nombre="chevron" [tamano]="14" />
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <!-- ---------- Facultades ---------- -->
+    <div class="columna-seleccion">
+      <p class="col-titulo">Facultad</p>
+      @if (!universidadActiva()) {
+        <p class="col-guia">Elige una universidad.</p>
+      } @else if (!facultades().length) {
+        <p class="col-guia">Esta universidad no tiene facultades activas.</p>
+      } @else {
+        <ul>
+          @for (f of facultades(); track f.id) {
+            <li>
+              <button
+                type="button"
+                class="nodo"
+                [class.sel]="f.id === facultadSel()"
+                [class.sel-actual]="f.id === facultadSel() && nivelActual() === 2"
+                [attr.aria-pressed]="f.id === facultadSel()"
+                (click)="elegirFacultad(f)"
+              >
+                <span class="nodo-cuerpo">
+                  <span class="nodo-nombre">{{ f.nombre }}</span>
+                  <span class="nodo-sub">
+                    <span class="codigo mono">{{ f.codigo }}</span>
+                    {{ plural(f.asignaturas.length, 'asignatura', 'asignaturas') }}
+                  </span>
+                </span>
+                <app-icono nombre="chevron" [tamano]="14" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- ---------- Asignaturas ---------- -->
+    <div class="columna-seleccion">
+      <p class="col-titulo">Asignatura</p>
+      @if (!facultadActiva()) {
+        <p class="col-guia">Elige una facultad.</p>
+      } @else if (!asignaturas().length) {
+        <p class="col-guia">Esta facultad no tiene asignaturas activas.</p>
+      } @else {
+        <ul>
+          @for (a of asignaturas(); track a.id) {
+            <li>
+              <button
+                type="button"
+                class="nodo"
+                [class.sel]="a.id === asignaturaSel()"
+                [class.sel-actual]="a.id === asignaturaSel() && nivelActual() === 3"
+                [attr.aria-pressed]="a.id === asignaturaSel()"
+                (click)="elegirAsignatura(a)"
+              >
+                <span class="nodo-cuerpo">
+                  <span class="nodo-nombre">{{ a.nombre }}</span>
+                  <span class="nodo-sub">
+                    <span class="codigo mono">{{ a.codigo }}</span>
+                    {{ plural(a.grupos.length, 'grupo', 'grupos') }}
+                  </span>
+                </span>
+                <app-icono nombre="chevron" [tamano]="14" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- ---------- Grupos ---------- -->
+    <div class="columna-seleccion">
+      <p class="col-titulo">Grupo</p>
+      @if (!asignaturaActiva()) {
+        <p class="col-guia">Elige una asignatura.</p>
+      } @else if (!grupos().length) {
+        <p class="col-guia">Esta asignatura no tiene grupos activos.</p>
+      } @else {
+        <ul>
+          @for (g of grupos(); track g.id) {
+            <li>
+              <button
+                type="button"
+                class="nodo"
+                [class.sel-actual]="g.id === grupoSeleccionado()"
+                [attr.aria-pressed]="g.id === grupoSeleccionado()"
+                [disabled]="bloqueado()"
+                (click)="elegirGrupo(g)"
+              >
+                <span class="nodo-cuerpo">
+                  <span class="nodo-nombre">{{ g.nombre }}</span>
+                  <span class="nodo-sub">
+                    <span class="codigo mono">{{ g.codigo }}</span>
+                    {{ g.periodo }}
+                  </span>
+                </span>
+                @if (g.id === grupoSeleccionado()) {
+                  <app-icono nombre="check" [tamano]="14" />
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,190 @@
+================================================================================
+IDEARIO — BLOQUE 1.E · VALIDACIÓN
+Bandeja, revisión, observaciones, historial y publicación
+28 de julio de 2026 · Ana Karina Rivera
+================================================================================
+
+Solo se recoge aquí lo que se ejecutó. Lo que no se corrió no aparece.
+
+
+--------------------------------------------------------------------------------
+1. ENTORNO
+--------------------------------------------------------------------------------
+
+$ docker compose up -d
+    ideario-local-postgres-1   Up (healthy)   127.0.0.1:5434->5432/tcp
+    ideario-local-minio-1      Up (healthy)   127.0.0.1:9000-9001->9000-9001/tcp
+
+El 5432 lo ocupa el PostgreSQL nativo de la máquina (servicio postgresql-x64-17,
+arranque automático). El contenedor se publica en 5434 mediante
+POSTGRES_HOST_PORT en backend/.env, que está fuera del control de versiones.
+Por defecto docker-compose.yml sigue publicando 5432, así que a los demás no
+les cambia nada.
+
+$ docker exec ideario-local-postgres-1 psql -U ideario_dev -d ideario -tAc "select version()"
+    PostgreSQL 16.14 (Debian 16.14-1.pgdg12+1) on x86_64-pc-linux-gnu
+
+El backend se arranca con backend\dev-server.cmd, no con mvnw spring-boot:run a
+secas: aquel fija el JDK 21 y exporta el .env. Sin eso Flyway falla con:
+
+    FATAL: no existe el rol "${DB_USERNAME}"
+
+
+--------------------------------------------------------------------------------
+2. PRUEBAS
+--------------------------------------------------------------------------------
+
+Línea base antes de tocar nada:
+
+$ ./mvnw.cmd clean verify
+    [INFO] Tests run: 184, Failures: 0, Errors: 0, Skipped: 0
+    [INFO] BUILD SUCCESS
+    [INFO] Total time:  03:43 min
+
+Tras el bloque 1.E, antes de integrar con la rama de Jesús:
+
+$ ./mvnw.cmd clean verify
+    [INFO] Tests run: 218, Failures: 0, Errors: 0, Skipped: 0
+    [INFO] BUILD SUCCESS
+    [INFO] Total time:  04:49 min
+
+Un fallo real durante el bloque, al reanclar las fechas del sembrador:
+
+$ ./mvnw.cmd clean verify
+    [ERROR] Failures:
+    [ERROR]   SembradorDeDatosDemoTest.elHistorialDeEstadosEsCoherenteConElEstadoActual:152
+              [el último asiento del historial coincide con el estado actual]
+    [ERROR] Tests run: 218, Failures: 1, Errors: 0, Skipped: 0
+    [INFO] BUILD FAILURE
+
+Causa: se movía solo la fila 'enviado' del historial, dejando la de
+'en_revision' con fecha anterior. Corregido desplazando el proyecto entero por
+un mismo delta.
+
+Tras integrar con la rama de Jesús (registro público, catálogos y RN-012):
+
+$ ./mvnw.cmd clean verify
+    [INFO] Tests run: 253, Failures: 0, Errors: 0, Skipped: 0
+    [INFO] BUILD SUCCESS
+    [INFO] Total time:  05:46 min
+
+Frontend:
+
+$ npm run build
+    Initial total       278.96 kB    78.28 kB
+    Application bundle generation complete.
+    ▲ [WARNING] taxonomia.scss exceeded maximum budget by 179 bytes (8.18 kB)
+
+La advertencia es anterior a este bloque y ya estaba documentada como deuda.
+
+
+--------------------------------------------------------------------------------
+3. CICLO COMPLETO CONTRA LA API (perfil local,demo)
+--------------------------------------------------------------------------------
+
+Proyecto PRY-2025-0018 «Banco de germoplasma de frutales nativos del Caribe
+seco», autor andres.pumarejo@unicesar.edu.co.
+
+     1. POST /proyectos/18/revision              -> en_revision
+     2. POST /proyectos/18/decision (devuelto)   -> devuelto
+     3. GET  /proyectos/18/observaciones         -> 1 observación
+        'Falta detallar la metodologia de recoleccion de datos.'
+        por Adriana Castro
+     4. GET  /proyectos/18/historial
+        borrador -> enviado -> en_revision -> devuelto
+     5. el autor ve su proyecto devuelto en /proyectos/mios
+     6. el autor lee la observación con su propio token
+     7. PUT  /proyectos/18 (corrige y autoriza la publicación)
+        POST /proyectos/18/envio                 -> enviado
+     8. POST /proyectos/18/decision (aprobado)   -> aprobado
+     9. POST /proyectos/18/publicacion           -> publicado
+    10. DELETE /proyectos/18/publicacion         -> aprobado
+    11. consentimiento tras retirar: 1 fila, sigue aceptado
+    12. avisos: devuelto/pendiente, aprobado/pendiente, publicado/pendiente
+
+Un hueco de los datos de demostración, encontrado en el paso 7: los proyectos
+del sembrador nacen en estados avanzados sin pasar por la validación de envío,
+así que no tienen consentimiento de publicación y un 'devuelto' sembrado no se
+puede reenviar sin autorizarlo antes:
+
+    HTTP 422
+    "La ficha está incompleta: faltan 1 campo obligatorio"
+    field: autorizaPublicacion
+
+
+--------------------------------------------------------------------------------
+4. BANDEJA CON DATOS REALES
+--------------------------------------------------------------------------------
+
+$ GET /api/v1/validacion/bandeja?size=50
+
+    CÓDIGO          ESTADO        ADJ  DÍAS  TRAMO
+    PRY-2025-0014   en_revision    2    27   parado
+    PRY-2025-0015   en_revision    1    24   parado
+    PRY-2025-0016   en_revision    2    21   parado
+    PRY-2025-0017   en_revision    1    18   parado
+    PRY-2025-0018   enviado        2    15   atención
+    PRY-2026-0001   enviado        2    12   atención
+    PRY-2026-0002   enviado        1     9   atención
+    PRY-2026-0003   enviado        0     6   en plazo
+    PRY-2026-0004   enviado        0     3   en plazo
+
+Nueve filas, que es exactamente lo que muestra la insignia del panel. La
+contradicción entre «9 pendientes» y «Bandeja al día» queda resuelta en el
+origen: ambas beben del mismo endpoint.
+
+
+--------------------------------------------------------------------------------
+5. NAVEGADOR
+--------------------------------------------------------------------------------
+
+Recorrida /admin/validacion con sesión de administradora y datos reales:
+
+    Cola de validación
+    8 proyectos esperan · lo que más lleva esperando va primero
+    6 proyectos llevan más de una semana esperando decisión.
+
+    Vigilancia entomológica del dengue...  PRY-2025-0014  Jhon Movilla · Grupo 1
+        Ciencias de la Salud   2   En revisión   27 días
+    ...
+    Lectura crítica y oralidad...          PRY-2026-0004  Jhon Movilla · Grupo 1
+        Educación              0   Enviado        3 días
+
+Orden correcto, concordancia correcta y los tres tramos de espera visibles.
+Son ocho y no nueve porque uno pasó a 'aprobado' en el recorrido del punto 3.
+
+NO verificado en pantalla: el modal de revisión y el detalle de proyecto. Se
+probaron por su contrato contra la API, no pulsándolos. El panel del navegador
+no estaba disponible para tomar capturas.
+
+
+--------------------------------------------------------------------------------
+6. DEUDA QUE DEJA EL BLOQUE
+--------------------------------------------------------------------------------
+
+- El modal y el detalle no se recorrieron en pantalla.
+- La bandeja solo ofrece filtro por estado. El backend ya acepta categoriaId,
+  facultadId y grupoId y los catálogos existen desde el bloque 1.D bis, pero la
+  pantalla todavía no los consume.
+- Los proyectos del sembrador no tienen consentimiento de publicación, así que
+  un 'devuelto' sembrado no se puede reenviar sin autorizarlo antes.
+- El sidebar pinta navegación de autor con sesión de administrador: en shell.ts
+  esAdministrador sale de usuario()?.rol y, mientras esa señal no está resuelta,
+  cae en NAV_AUTOR. Es código del shell, auditado: no se tocó.
+- El envío de correo no está implementado a propósito. Las notificaciones
+  quedan registradas como 'pendiente' y la interfaz EnvioDeNotificaciones está
+  declarada sin implementación.
+
+
+--------------------------------------------------------------------------------
+7. COMMITS
+--------------------------------------------------------------------------------
+
+    cd76c28  Implementa la validacion de proyectos en el backend
+    cb1a325  Reancla las fechas de la demostracion a la fecha actual
+    5f0409f  Anade la bandeja de validacion
+    5764709  Corrige el numero de pruebas del estado
+    4a8556e  Anade el modal de revision y el detalle de proyecto
+
+$ git push origin main
+    5764709..4a8556e  main -> main

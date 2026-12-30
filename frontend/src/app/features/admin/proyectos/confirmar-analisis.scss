@@ -1,0 +1,92 @@
+// Geometría tomada del resto de modales del sistema (velo al 32 %, radio 3,
+// sombra pop): un diálogo que se abre distinto según la pantalla se lee como otra
+// aplicación. Pequeño y centrado, porque lo que dice cabe en dos frases.
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(13, 27, 46, 0.32);
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  display: flex;
+  width: min(420px, calc(var(--ancho-ventana) - var(--sp-5) * 2));
+  flex-direction: column;
+  translate: -50% -50%;
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-pop);
+}
+
+.modal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) 0;
+
+  h2 {
+    color: var(--ink-900);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+}
+
+.accion-icono {
+  display: grid;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  flex: none;
+  margin: calc(var(--area-tactil) / -2 + 12px) calc(var(--sp-2) * -1);
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ink-50);
+    color: var(--ink-900);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: -2px;
+  }
+}
+
+.modal-cuerpo {
+  padding: var(--sp-3) var(--sp-4) 0;
+  color: var(--ink-700);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+
+  p {
+    margin: 0 0 var(--sp-2);
+  }
+
+  b {
+    color: var(--ink-900);
+    font-weight: 600;
+  }
+}
+
+.detalle {
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+}
+
+// El destructivo —bueno, el que cancela— a la izquierda y el que confirma a la
+// derecha: es el orden del sistema y cambiarlo por diálogo hace que se pulse por
+// costumbre el que no era.
+.modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}

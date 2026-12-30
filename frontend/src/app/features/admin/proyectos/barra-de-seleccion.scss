@@ -1,0 +1,76 @@
+// No flota sobre el contenido: es la última fila de la pantalla, y la pantalla se
+// acorta para dejarle sitio. Una barra encima del catálogo esconde la fila que se
+// estaba mirando para decidir qué elegir.
+:host {
+  display: block;
+  flex: none;
+  padding-top: var(--sp-3);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--azul-600);
+  border-radius: var(--radius-2);
+  background: var(--azul-50);
+}
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--azul-800, var(--azul-700));
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  app-icono {
+    flex: none;
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+// Por debajo de este ancho el catálogo deja de tener alto propio y se desplaza
+// la página entera, así que «abajo» deja de ser el pie de la pantalla y pasa a
+// ser el pie de una lista de treinta tarjetas. Medido: la barra aparecía a 6.321
+// píxeles del principio —se elegía una tarjeta y no pasaba nada visible—.
+//
+// Pegajosa y no fija: sigue ocupando su sitio al final del documento, así que la
+// última tarjeta no queda debajo de ella cuando se llega al fondo. Mientras se
+// recorre la lista sí se superpone, y es el precio a pagar: una barra que no se
+// ve no informa de nada.
+@media (max-width: 1024px) {
+  :host {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding-bottom: var(--sp-3);
+    // El fondo de la página, para que las tarjetas no se transparenten por
+    // debajo del hueco entre el borde de la barra y el borde del bloque.
+    background: var(--bg);
+  }
+}
+
+@media (max-width: 560px) {
+  .barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  // A ancho de pantalla los dos botones se reparten la fila: el destructivo no
+  // queda debajo del pulgar por accidente y ninguno de los dos gana por tamaño.
+  .acciones .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}

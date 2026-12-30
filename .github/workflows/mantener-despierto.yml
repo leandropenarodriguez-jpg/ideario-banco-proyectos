@@ -1,0 +1,54 @@
+# Mantiene despierto el backend de Render.
+#
+# POR QUÉ EXISTE. El plan gratuito duerme el servicio tras unos quince minutos
+# sin tráfico, y volver a levantarlo cuesta unos tres minutos: está medido en el
+# registro del despliegue —206, 181, 185 y 175 segundos en cuatro arranques
+# seguidos—. No es memoria, es que ese plan da 0,1 de CPU. Mientras el puerto no
+# abre, el enrutador responde 502 a todo, así que quien entre en ese rato ve la
+# aplicación caída aunque esté perfectamente desplegada.
+#
+# POR QUÉ AQUÍ Y NO EN RENDER. Los trabajos programados de Render no entran en
+# el plan gratuito. GitHub Actions sí, y el repositorio ya vive aquí.
+#
+# POR QUÉ NO LAS VEINTICUATRO HORAS. El plan gratuito de Render da 750 horas de
+# instancia al mes **entre todos los servicios**. Mantener este despierto todo
+# el día consumiría unas 730 y no quedaría margen para ningún otro. Con la
+# franja de abajo son unas 480 al mes, que deja sitio de sobra.
+#
+# LO QUE NO GARANTIZA. La programación de GitHub Actions es de mejor esfuerzo:
+# puede retrasarse varios minutos cuando la plataforma va cargada, y GitHub
+# desactiva los programados en repositorios sin actividad durante sesenta días.
+# Para una demostración es suficiente; para un servicio con usuarios reales, lo
+# que corresponde es un plan que no duerma.
+
+name: Mantener despierto el backend
+
+on:
+  schedule:
+    # Horario de Colombia (UTC-5), de 6:00 a 22:00, en dos tramos porque el
+    # rango cruza la medianoche UTC.
+    - cron: '*/10 11-23 * * *'
+    - cron: '*/10 0-3 * * *'
+  # Permite dispararlo a mano desde la pestaña Actions, que es lo práctico
+  # cuando hay una reunión y hace falta el servicio caliente ya.
+  workflow_dispatch:
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pedir el estado de salud
+        run: |
+          # --max-time generoso: si el servicio estaba dormido, esta misma
+          # petición es la que lo levanta y tarda los tres minutos.
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 300 \
+            https://banco-proyectos-3o5y.onrender.com/actuator/health)
+          echo "Respuesta de salud: $codigo"
+          # No se falla el trabajo por un 502: significa que el servicio estaba
+          # dormido y esta petición inició el arranque. Marcarlo en rojo llenaría
+          # el historial de falsas alarmas por el comportamiento normal del plan.
+          if [ "$codigo" = "200" ]; then
+            echo "El servicio responde."
+          else
+            echo "Sin respuesta útil todavía; la petición habrá iniciado el arranque."
+          fi

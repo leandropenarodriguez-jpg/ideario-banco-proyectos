@@ -1,0 +1,130 @@
+<!--
+  El buscador va primero y solo. Quien ya sabe lo que busca no debería tener
+  que ir eligiendo filtros hasta dar con ello, y ponerlo en la misma fila que
+  las fichas lo convertiría en un filtro más en vez de en el atajo que es.
+-->
+@if (conBuscador()) {
+  <label class="buscador">
+    <app-icono nombre="buscar" [tamano]="16" />
+    <input
+      type="search"
+      placeholder="Busca por título, código, autor, lugar o entidad…"
+      aria-label="Buscar en el catálogo de proyectos"
+      [ngModel]="texto()"
+      (ngModelChange)="escribir($event)"
+    />
+    @if (texto()) {
+      <button type="button" class="buscador__limpiar" (click)="limpiarTexto()">
+        <app-icono nombre="cerrar" [tamano]="12" />
+        <span class="visually-hidden">Limpiar la búsqueda</span>
+      </button>
+    }
+  </label>
+}
+
+<div class="fichas">
+  <app-filtro-desplegable
+    etiqueta="Zona"
+    icono="mapa"
+    [resumen]="resumenDeZona()"
+    [activo]="zona().length > 0"
+    [abierto]="desplegado() === 'zona'"
+    ancho="320px"
+    (alternar)="alternar('zona')"
+    (cerrar)="cerrarPaneles()"
+  >
+    <app-arbol-de-filtro
+      [raices]="arbolDeZona()"
+      [rutaElegida]="rutaDeZona()"
+      etiquetaDeTodo="Todo el territorio"
+      marcadorDeBusqueda="Región, departamento o municipio…"
+      (elegida)="fijarZona($event)"
+    />
+  </app-filtro-desplegable>
+
+  <app-filtro-desplegable
+    etiqueta="Entidad"
+    icono="taxonomia"
+    [resumen]="resumenDeEntidad()"
+    [activo]="origen().length > 0"
+    [abierto]="desplegado() === 'entidad'"
+    ancho="340px"
+    (alternar)="alternar('entidad')"
+    (cerrar)="cerrarPaneles()"
+  >
+    <app-arbol-de-filtro
+      [raices]="arbolDeEntidades()"
+      [rutaElegida]="rutaDeOrigen()"
+      etiquetaDeTodo="Todas las entidades"
+      marcadorDeBusqueda="Entidad, facultad, asignatura o grupo…"
+      (elegida)="fijarOrigen($event)"
+    />
+  </app-filtro-desplegable>
+
+  <app-filtro-desplegable
+    etiqueta="Categoría"
+    icono="categorias"
+    [resumen]="resumenDeCategoria()"
+    [activo]="categoriaId() !== ''"
+    [abierto]="desplegado() === 'categoria'"
+    ancho="260px"
+    (alternar)="alternar('categoria')"
+    (cerrar)="cerrarPaneles()"
+  >
+    <app-arbol-de-filtro
+      [raices]="listaDeCategorias()"
+      [rutaElegida]="categoriaId() ? [categoriaId()] : []"
+      etiquetaDeTodo="Todas"
+      (elegida)="fijarCategoria($event)"
+    />
+  </app-filtro-desplegable>
+
+  <app-filtro-desplegable
+    etiqueta="Periodo"
+    icono="reloj"
+    [resumen]="resumenDePeriodo()"
+    [activo]="hayPeriodo()"
+    [abierto]="desplegado() === 'periodo'"
+    lado="fin"
+    ancho="380px"
+    (alternar)="alternar('periodo')"
+    (cerrar)="cerrarPaneles()"
+  >
+    <!--
+      Las dos fechas de un proyecto viven juntas porque se confunden por
+      separado: el año es el del trabajo académico y la fecha de carga es
+      cuándo entró en la plataforma. Puestas una al lado de la otra y con esos
+      rótulos, la diferencia se lee sin explicarla.
+    -->
+    <div class="periodo">
+      <section>
+        <h3>Año del proyecto</h3>
+        <app-arbol-de-filtro
+          [raices]="listaDeAnos()"
+          [rutaElegida]="ano() ? [ano()] : []"
+          etiquetaDeTodo="Cualquier año"
+          (elegida)="fijarAno($event)"
+        />
+      </section>
+      <section>
+        <h3>Cargado en la plataforma</h3>
+        <app-arbol-de-filtro
+          [raices]="listaDeRangos"
+          [rutaElegida]="rango() !== 'siempre' ? [rango()] : []"
+          etiquetaDeTodo="Cualquier fecha"
+          (elegida)="fijarRango($event)"
+        />
+      </section>
+    </div>
+  </app-filtro-desplegable>
+
+  @if (hayFiltros()) {
+    <button type="button" class="quitar-filtros" (click)="quitarFiltros()">
+      <app-icono nombre="cerrar" [tamano]="13" />
+      Quitar filtros
+    </button>
+  }
+
+  <!-- Lo propio de cada pantalla, al final de la fila. -->
+  <ng-content />
+</div>

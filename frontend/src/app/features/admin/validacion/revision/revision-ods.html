@@ -1,0 +1,98 @@
+@if (declaracion(); as declaracionActual) {
+  <section class="revision-ods" aria-labelledby="revision-ods-titulo">
+    <header>
+      <div>
+        <h3 id="revision-ods-titulo">Alineación con los ODS</h3>
+        <p>
+          Confirma si la explicación respalda la contribución declarada. Esto valida la alineación
+          del proyecto, no acredita resultados alcanzados.
+        </p>
+      </div>
+      <span class="estado">{{ declaracionActual.contribuciones.length }} contribuciones</span>
+    </header>
+
+    @if (declaracionActual.validadaPor && declaracionActual.validadaEl) {
+      <p class="traza-validacion">
+        Validada por {{ declaracionActual.validadaPor }}
+        {{
+          declaracionActual.via === 'publicacion' ? 'durante la publicación' : 'durante la revisión'
+        }}
+        · {{ declaracionActual.validadaEl | date: 'd MMM y, HH:mm' }}
+      </p>
+    }
+
+    @if (!declaracionActual.contribuciones.length) {
+      <p class="sin-declaracion">
+        <app-icono nombre="alerta" [tamano]="15" />
+        El autor no asoció ODS a este proyecto. La selección es opcional y no impide continuar
+        con la revisión.
+      </p>
+    } @else {
+      <ul>
+        @for (contribucion of declaracionActual.contribuciones; track contribucion.id) {
+          <li
+            [style.--ods-color]="contribucion.color"
+            [style.--ods-texto]="colorDeTexto(contribucion.color)"
+          >
+            <div class="contribucion-cabecera">
+              <span class="numero tnum">{{ contribucion.numeroOds }}</span>
+              <div>
+                <strong>{{ contribucion.nombreOds }}</strong>
+                <span>{{ contribucion.principal ? 'Principal' : 'Secundario' }}</span>
+              </div>
+              @if (contribucion.automatica) {
+                <span class="automatica">
+                  <app-icono nombre="analisis" [tamano]="12" />
+                  Sugerencia automática
+                </span>
+              }
+            </div>
+            <p class="explicacion">{{ contribucion.contribucion }}</p>
+
+            <div
+              class="resultado"
+              role="group"
+              [attr.aria-label]="'Revisar ODS ' + contribucion.numeroOds"
+            >
+              <button
+                type="button"
+                [class.elegido]="resultado(contribucion.id)?.resultado === 'validada'"
+                [attr.aria-pressed]="resultado(contribucion.id)?.resultado === 'validada'"
+                [disabled]="bloqueada()"
+                (click)="elegir(contribucion.id, 'validada')"
+              >
+                <app-icono nombre="check" [tamano]="13" />
+                Validar alineación
+              </button>
+              <button
+                type="button"
+                class="objetar"
+                [class.elegido]="resultado(contribucion.id)?.resultado === 'objetada'"
+                [attr.aria-pressed]="resultado(contribucion.id)?.resultado === 'objetada'"
+                [disabled]="bloqueada()"
+                (click)="elegir(contribucion.id, 'objetada')"
+              >
+                <app-icono nombre="alerta" [tamano]="13" />
+                Objetar
+              </button>
+            </div>
+
+            @if (resultado(contribucion.id)?.resultado === 'objetada') {
+              <label class="observacion">
+                <span>Qué debe corregir el autor <b>obligatorio</b></span>
+                <textarea
+                  rows="2"
+                  maxlength="2000"
+                  [disabled]="bloqueada()"
+                  [ngModel]="resultado(contribucion.id)?.observacion"
+                  (ngModelChange)="observar(contribucion.id, $event)"
+                  placeholder="Explica por qué la contribución no está sustentada."
+                ></textarea>
+              </label>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

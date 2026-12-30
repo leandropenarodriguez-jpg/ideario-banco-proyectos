@@ -1,0 +1,75 @@
+@if (proyecto().ruta; as ruta) {
+  <a class="fila-proyecto" [routerLink]="ruta">
+    <ng-container [ngTemplateOutlet]="cuerpo" />
+  </a>
+} @else {
+  <div class="fila-proyecto fila-proyecto--sin-enlace">
+    <ng-container [ngTemplateOutlet]="cuerpo" />
+  </div>
+}
+
+<ng-template #cuerpo>
+  @if (proyecto().documento) {
+    <span class="fila-portada" aria-label="Documento principal">
+      <span class="portada-hoja"><app-icono nombre="documento" [tamano]="18" /></span>
+      <span class="portada-tipo">{{ tipoDeDocumento() }}</span>
+    </span>
+  } @else {
+    <span class="fila-portada sin-documento" aria-hidden="true">
+      <span class="portada-hoja"><app-icono nombre="documento" [tamano]="18" /></span>
+    </span>
+  }
+
+  <span class="fila-territorio">{{ proyecto().territorio }}</span>
+
+  <span class="fila-cuerpo">
+    <span class="fila-etiquetas">
+      @if (proyecto().tipo) {
+        <span class="meta-etiqueta">{{ proyecto().tipo }}</span>
+      }
+      @if (proyecto().categoria) {
+        <span class="meta-etiqueta">{{ proyecto().categoria }}</span>
+      }
+      <!--
+        El estado solo aparece donde significa algo. En el repositorio abierto
+        todo lo visible está publicado, así que la insignia diría siempre lo
+        mismo y sería ruido.
+      -->
+      @if (proyecto().estado; as estado) {
+        <app-estado-badge [estado]="estado" />
+      }
+    </span>
+
+    <span class="fila-titulo">{{ proyecto().titulo }}</span>
+
+    @if (proyecto().resumen) {
+      <span class="fila-resumen">{{ proyecto().resumen }}</span>
+    }
+
+    <!--
+      Contribución **validada**, nunca la declarada sin revisar. Va el número
+      con su color oficial y el nombre en el título accesible: los diecisiete
+      nombres completos en una fila de lista no se leen, y el número con su
+      color es como se citan los ODS fuera de la plataforma.
+    -->
+    @if (hayOds()) {
+      <span class="fila-ods" role="list" aria-label="Contribución validada a los ODS">
+        @for (ods of proyecto().ods; track ods.numero) {
+          <span
+            role="listitem"
+            class="ods-numero tnum"
+            [style.--ods-color]="ods.color"
+            [title]="'ODS ' + ods.numero + ' · ' + ods.nombre"
+          >
+            {{ ods.numero }}
+            <span class="visually-hidden">{{ ods.nombre }}</span>
+          </span>
+        }
+      </span>
+    }
+
+    <span class="fila-pie">
+      <app-proyecto-autoria [autor]="proyecto().autor" [ano]="proyecto().ano" />
+    </span>
+  </span>
+</ng-template>

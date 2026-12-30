@@ -1,0 +1,79 @@
+// Detalle en página completa: la misma ficha que el modal, sin acciones.
+
+.detalle {
+  display: block;
+}
+
+// La ficha es una superficie de lectura: el aire interior es uniforme y no se
+// pega al canto de la card.
+.detalle > .card {
+  padding: var(--sp-5);
+}
+
+.detalle-cabecera {
+  margin-bottom: var(--sp-5);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--ink-100);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+  font-size: var(--text-sm);
+  color: var(--ink-500);
+  text-decoration: none;
+
+  // La flecha del sistema apunta a la derecha; aquí se vuelve.
+  app-icono {
+    transform: rotate(180deg);
+  }
+
+  &:hover {
+    color: var(--azul-700);
+  }
+}
+
+.cabecera-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.detalle-cabecera h2 {
+  margin: 0;
+  max-width: 40ch;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-900);
+}
+
+.cabecera-autor {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-500);
+}
+
+.card > app-skeleton {
+  display: block;
+  margin: var(--sp-2) 0;
+}
+
+// Dice a qué vino quien mira, antes de que eche en falta los botones. En voz
+// baja: es una aclaración, no un aviso de que algo va mal.
+.ficha-solo-lectura {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--sp-4);
+  color: var(--ink-500);
+  font-size: var(--text-sm);
+
+  a {
+    color: var(--azul-700);
+    font-weight: 600;
+  }
+}

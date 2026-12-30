@@ -1,0 +1,395 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.visor-mapa,
+mgl-map {
+  position: absolute;
+  inset: 0;
+}
+
+.mapa-cargando {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--sp-3);
+  height: 100%;
+  padding: var(--sp-4);
+  background: var(--azul-50);
+}
+
+app-estado-error {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  background: var(--paper);
+}
+
+// La rueda del ratón está apagada a propósito —desplazarse por la portada no
+// puede acabar haciendo zoom sin querer—, así que acercar necesita un control
+// propio. Va abajo a la izquierda: la esquina de la derecha ya la ocupa el
+// enlace al mapa completo.
+.zoom-portada {
+  position: absolute;
+  z-index: 2;
+  // Por encima de la línea de atribución, que va en esta misma esquina y no se
+  // puede tapar: es la licencia del proveedor de teselas.
+  bottom: calc(var(--sp-3) + 22px);
+  left: var(--sp-3);
+  display: grid;
+  overflow: hidden;
+  gap: 1px;
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--ink-200);
+  box-shadow: var(--shadow-1);
+
+  button {
+    display: grid;
+    width: var(--area-tactil);
+    height: var(--area-tactil);
+    place-items: center;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink-700);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ink-50);
+      color: var(--ink-900);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--azul-600);
+      outline-offset: -2px;
+    }
+  }
+}
+
+// ----- La hoja del departamento ---------------------------------------------
+//
+// Se despliega sobre el mapa por el lado derecho y no lo sustituye: hay que
+// seguir viendo el territorio del que se está leyendo. En la portada mide
+// 330 px de alto, así que solo cabe una zona de desplazamiento; la ficha del
+// proyecto reemplaza a la lista y se vuelve con un paso atrás.
+.hoja-portada {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: min(286px, 68%);
+  flex-direction: column;
+  border-left: var(--border);
+  background: var(--paper);
+  animation: hoja-desde-derecha 160ms var(--ease);
+}
+
+@keyframes hoja-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+.hoja-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: var(--border);
+
+  > div {
+    min-width: 0;
+  }
+
+  span {
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  h3 {
+    overflow: hidden;
+    color: var(--ink-900);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // `:not(.volver)` es obligatorio, no cosmético: sin él esta regla también
+  // alcanzaba al botón de volver —que es otro hijo directo— y lo encerraba en
+  // una caja de 30×30, así que el nombre del departamento se salía de la hoja.
+  > button:not(.volver) {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink-500);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ink-50);
+      color: var(--ink-900);
+    }
+  }
+}
+
+.volver {
+  display: inline-flex;
+  min-width: 0;
+  height: 30px;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--azul-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+
+  app-icono {
+    flex: 0 0 auto;
+    transform: rotate(180deg);
+  }
+
+  // El nombre corta en vez de partirse: la hoja mide 286 px y «La Guajira»
+  // repartido en dos líneas se montaba sobre el título de la ficha.
+  span {
+    overflow: hidden;
+    color: inherit;
+    font-size: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.hoja-cuerpo,
+.hoja-lista,
+.hoja-estado {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hoja-cuerpo {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+
+  h3 {
+    color: var(--ink-900);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  .btn {
+    justify-self: start;
+    margin-top: var(--sp-1);
+  }
+}
+
+.ficha-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+}
+
+.ficha-resumen {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+// Cada proyecto es una superficie completa, como en la bandeja de validación
+// del panel: borde, papel apenas teñido y elevación en reposo. El borde y el
+// fondo los pone `.tarjeta-interactiva`, que es global; aquí solo se resuelve
+// la disposición, para que las dos listas no puedan divergir.
+.hoja-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  list-style: none;
+
+  button {
+    // Un salto de 1 px y no de 2: la hoja mide 286 px y a esa escala el gesto
+    // del panel se lee como un temblor.
+    --desplazamiento-hover: -1px;
+
+    display: grid;
+    width: 100%;
+    gap: 2px;
+    padding: var(--sp-2) var(--sp-3);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--azul-600);
+      outline-offset: 2px;
+    }
+  }
+
+  strong {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--ink-900);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  span {
+    overflow: hidden;
+    color: var(--ink-500);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.hoja-cargando {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+}
+
+.hoja-estado {
+  padding: var(--sp-3);
+}
+
+.hoja-nota {
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.mapa-resumen,
+.mapa-invitacion,
+.mapa-enlace {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+.mapa-resumen {
+  top: var(--sp-3);
+  left: var(--sp-3);
+  gap: 6px;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+
+  strong {
+    color: var(--ink-900);
+    font-size: var(--text-sm);
+  }
+}
+
+// Dice qué hacer con el mapa antes de que nadie lo adivine: sin esto, una
+// superficie en la que se entra pulsando parece una imagen.
+.mapa-invitacion {
+  top: calc(var(--sp-3) + 38px);
+  left: var(--sp-3);
+  gap: 5px;
+  margin: 0;
+  padding: 6px var(--sp-2);
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+}
+
+// Arriba y no abajo: la esquina inferior derecha es donde MapLibre pone la
+// atribución del proveedor de teselas, y las dos se pisaban.
+.mapa-enlace {
+  top: var(--sp-3);
+  right: var(--sp-3);
+  gap: var(--sp-2);
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  color: var(--azul-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--azul-800);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--azul-200);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja-portada {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .mapa-enlace {
+    top: var(--sp-2);
+    right: var(--sp-2);
+  }
+
+  .mapa-resumen {
+    top: var(--sp-2);
+    left: var(--sp-2);
+  }
+
+  .mapa-invitacion {
+    top: calc(var(--sp-2) + 36px);
+    left: var(--sp-2);
+  }
+
+  // A 220 px de alto una hoja lateral deja el mapa en una franja inútil. Pasa
+  // a ocupar el ancho por abajo, que es donde el pulgar la alcanza.
+  .hoja-portada {
+    inset: auto 0 0;
+    width: auto;
+    height: 62%;
+    border-top: var(--border);
+    border-left: 0;
+    border-radius: var(--radius-2) var(--radius-2) 0 0;
+    box-shadow: var(--shadow-pop);
+    animation-name: hoja-desde-abajo;
+  }
+
+  .mapa-enlace {
+    display: none;
+  }
+}
+
+@keyframes hoja-desde-abajo {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

@@ -1,0 +1,75 @@
+<div class="cabecera-tira">
+  <h3 id="titulo-ods-zona">Contribución ODS validada</h3>
+  <!--
+    Las flechas solo se pintan si sobra ancho. Con teclado no hacen falta: cada
+    ficha es un botón, y el navegador trae a la vista la que recibe el foco.
+  -->
+  @if (hayCarrusel()) {
+    <div class="mando-tira">
+      <button
+        type="button"
+        [disabled]="!puedeRetroceder()"
+        aria-label="Ver los objetivos anteriores"
+        (click)="mover(-1)"
+      >
+        <app-icono nombre="chevron" [tamano]="14" />
+      </button>
+      <button
+        type="button"
+        [disabled]="!puedeAvanzar()"
+        aria-label="Ver más objetivos"
+        (click)="mover(1)"
+      >
+        <app-icono nombre="chevron" [tamano]="14" />
+      </button>
+    </div>
+  }
+</div>
+
+<!--
+  El oyente va DECLARADO aquí y no colgado a mano en un gancho de ciclo de vida.
+  Angular rehace este nodo cada vez que la ficha del departamento se recarga, y
+  un oyente puesto con `addEventListener` se queda en el nodo viejo, ya
+  desconectado: las flechas dejaban de encenderse al desplazar sin dar ningún
+  error. Declarado, se reengancha solo con el nodo nuevo.
+-->
+<div
+  class="pista-ods"
+  #pista
+  [class.arrastrable]="hayCarrusel()"
+  [class.arrastrando]="arrastrando"
+  (scroll)="medir()"
+  (pointerdown)="empezarArrastre($event)"
+  (pointermove)="seguirArrastre($event)"
+  (pointerup)="soltarArrastre($event)"
+  (pointercancel)="soltarArrastre($event)"
+>
+  <ul>
+    @for (ods of contribuciones(); track ods.numero) {
+      <li>
+        <button
+          type="button"
+          class="ficha-domino"
+          [style.--ods-color]="ods.color"
+          [style.--ods-tinta]="tinta(ods.color)"
+          [attr.aria-label]="rotulo(ods)"
+          (click)="pulsar(ods)"
+        >
+          <!--
+            El número del objetivo y la cantidad no pueden compartir mitad: uno
+            junto al otro se leen como una sola cifra. La cresta los separa y la
+            unidad escrita abajo dice cuál es cuál sin recurrir al color.
+          -->
+          <span class="mitad-objetivo" aria-hidden="true">
+            <span class="sigla">ODS</span>
+            <span class="numero tnum">{{ ods.numero }}</span>
+          </span>
+          <span class="mitad-cuenta" aria-hidden="true">
+            <span class="cuantos tnum">{{ ods.proyectos }}</span>
+            <span class="unidad">{{ ods.proyectos === 1 ? 'proyecto' : 'proyectos' }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+</div>

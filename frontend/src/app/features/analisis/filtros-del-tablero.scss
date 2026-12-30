@@ -1,0 +1,327 @@
+// Los filtros son la primera fila del tablero y no una tarjeta más: lo que hay
+// aquí manda sobre todas las páginas de abajo, y una tarjeta los pondría a la
+// misma altura visual que una gráfica.
+:host {
+  display: block;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.buscador {
+  display: flex;
+  min-width: 220px;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-500);
+
+  &:focus-within {
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--ink-900);
+    font: inherit;
+    font-size: var(--text-sm);
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+// Separadas del resto: no recortan, guardan y restituyen recortes. Al lado de
+// las fichas se leerían como un eje más.
+.vistas {
+  margin-left: auto;
+}
+
+// ----- Dentro de los paneles -------------------------------------------------
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: var(--sp-3);
+  list-style: none;
+}
+
+.aviso-del-panel {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  color: var(--ink-600);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+
+  a {
+    color: var(--azul-700);
+    font-weight: 600;
+  }
+}
+
+// Tres grupos en el mismo panel necesitan rótulo: sin él son tres listas
+// pegadas y no se sabe cuál contesta a qué.
+.titulo-del-grupo {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-3) var(--sp-1);
+  border-top: var(--border);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  font-weight: 600;
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+// ----- Vistas guardadas ------------------------------------------------------
+
+.lista-de-vistas {
+  margin: 0;
+  padding: var(--sp-2);
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+}
+
+.vista {
+  display: flex;
+  min-height: var(--area-tactil);
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-900);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+
+  app-icono {
+    flex: none;
+    color: var(--ink-400, var(--ink-500));
+  }
+
+  &:hover {
+    background: var(--azul-50);
+    color: var(--azul-800, var(--azul-700));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: -2px;
+  }
+}
+
+// Separado del que aplica, con su propio objetivo de 44 px: borrar una vista y
+// abrirla no pueden estar a un píxel de distancia.
+.vista-borrar {
+  display: grid;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--rojo-50, var(--ink-50));
+    color: var(--dato-falla);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: -2px;
+  }
+}
+
+.guardar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-top: var(--border);
+}
+
+.guardar-campo {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+
+  span {
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  input {
+    min-height: var(--area-tactil);
+    padding: 0 var(--sp-2);
+    border: var(--border);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink-900);
+    font: inherit;
+    font-size: var(--text-sm);
+
+    &:focus-visible {
+      outline: 2px solid var(--ring-color);
+      outline-offset: -1px;
+    }
+  }
+}
+
+.guardar-aviso {
+  margin: 0;
+  padding: 0 var(--sp-3) var(--sp-2);
+  color: var(--azul-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.guardar-nota {
+  margin: 0;
+  padding: 0 var(--sp-3) var(--sp-3);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+// ----- Lo aplicado -----------------------------------------------------------
+
+.aplicado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: var(--sp-2);
+    border: 1px solid var(--azul-600);
+    border-radius: var(--radius-1);
+    background: var(--azul-50);
+    color: var(--azul-800, var(--azul-700));
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  // La equis con su propio objetivo táctil. La ficha se queda a 28 px de alto
+  // porque es una etiqueta y no un control, pero **la equis sí se pulsa**, así
+  // que el botón se extiende por arriba y por abajo con relleno negativo: el
+  // objetivo mide 44 aunque la ficha mida 28.
+  li button {
+    display: grid;
+    width: 26px;
+    height: var(--area-tactil);
+    margin: -9px 0;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--dato-falla);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring-color);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.aplicado-rotulo {
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.limpiar-todo {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ink-50);
+    color: var(--ink-900);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.aplicado--vacio {
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+
+  app-icono {
+    flex: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .vistas {
+    margin-left: 0;
+  }
+}

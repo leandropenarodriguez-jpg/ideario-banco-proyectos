@@ -1,0 +1,110 @@
+<form class="edicion" [formGroup]="formulario" (ngSubmit)="enviar()">
+  <p class="nota">
+    Corrige la lectura del análisis. Lo que escribas se guarda
+    <b>junto</b> al original de la máquina, que queda recuperable para comparar.
+  </p>
+
+  <ol class="filas" formArrayName="dimensiones">
+    @for (fila of filas.controls; track fila.controls.dimension.value; let i = $index) {
+      <li class="fila-dimension" [formGroupName]="i">
+        <p class="fila-titulo">{{ titulo(fila.controls.dimension.value) }}</p>
+
+        <div class="fila-controles">
+          <label class="field">
+            <span>Estado</span>
+            <select class="input" formControlName="estado">
+              <option value="VALORADA">Valorada</option>
+              <option value="AUSENTE">Sin material para valorarla</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Confianza</span>
+            <select class="input" formControlName="confianza">
+              @for (c of confianzas; track c) {
+                <option [value]="c">
+                  {{ c === 'ALTA' ? 'Alta' : c === 'MEDIA' ? 'Media' : 'Baja' }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (fila.controls.estado.value === 'VALORADA') {
+          <label class="field">
+            <span>Valoración</span>
+            <textarea
+              class="input"
+              rows="3"
+              formControlName="valoracion"
+              [attr.aria-invalid]="faltaLaValoracion(fila) && fila.controls.valoracion.touched"
+            ></textarea>
+            @if (faltaLaValoracion(fila) && fila.controls.valoracion.touched) {
+              <span class="error-campo" role="alert">
+                Una dimensión valorada necesita su texto. Si no hay con qué juzgarla, márcala como
+                sin material.
+              </span>
+            }
+          </label>
+
+          <!--
+            Los hallazgos no se escriben: cada uno lleva la cita que permite
+            comprobarlo, y escribirlo a mano obligaría a inventar su origen.
+            Quitarlo sí, porque eso es decir «esta evidencia no se sostiene».
+          -->
+          @if (hallazgos(fila.controls.dimension.value).length) {
+            <div class="hallazgos-edicion">
+              <p class="hallazgos-rotulo">Evidencia de la máquina</p>
+              <ul>
+                @for (
+                  h of hallazgos(fila.controls.dimension.value);
+                  track h.observacion;
+                  let j = $index
+                ) {
+                  <li>
+                    <span class="hallazgo-obs">{{ h.observacion }}</span>
+                    <span class="codigo mono">{{ cita(h) }}</span>
+                    <button
+                      type="button"
+                      class="quitar"
+                      (click)="quitarHallazgo(fila.controls.dimension.value, j)"
+                      [attr.aria-label]="'Quitar la evidencia: ' + h.observacion"
+                    >
+                      <app-icono nombre="cerrar" [tamano]="13" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+
+        <label class="field">
+          <span>Recomendaciones <em>· una por línea</em></span>
+          <textarea class="input" rows="2" formControlName="recomendaciones"></textarea>
+        </label>
+      </li>
+    }
+  </ol>
+
+  @if (errorAlGuardar()) {
+    <p class="error-guardar aviso-sistema aviso-sistema--error" role="alert">
+      <app-icono nombre="alerta" [tamano]="14" />
+      {{ errorAlGuardar() }}
+    </p>
+  }
+
+  <footer class="acciones-edicion">
+    @if (huecos > 0) {
+      <span class="pendiente">
+        {{ huecos === 1 ? 'Falta una valoración' : 'Faltan ' + huecos + ' valoraciones' }}
+      </span>
+    }
+    <button type="button" class="btn btn-ghost" (click)="cancelar.emit()" [disabled]="guardando()">
+      Cancelar
+    </button>
+    <button type="submit" class="btn btn-primary" [disabled]="guardando() || huecos > 0">
+      {{ guardando() ? 'Guardando…' : 'Guardar la corrección' }}
+    </button>
+  </footer>
+</form>

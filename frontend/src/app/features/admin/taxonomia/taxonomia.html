@@ -1,0 +1,818 @@
+<section class="taxonomia" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    <!-- ----- Carga: skeleton con la estructura real ----- -->
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando la taxonomía académica…</p>
+      <div aria-hidden="true">
+        <div class="card skel-bloque">
+          <app-skeleton ancho="320px" alto="16px" />
+          <div class="skel-columnas">
+            @for (columna of [1, 2, 3, 4]; track columna) {
+              <div class="skel-col">
+                <app-skeleton ancho="60%" alto="13px" />
+                @for (fila of [1, 2, 3, 4, 5]; track fila) {
+                  <app-skeleton alto="44px" />
+                }
+              </div>
+            }
+          </div>
+        </div>
+        <div class="card skel-bloque">
+          <app-skeleton ancho="240px" alto="16px" />
+          <app-skeleton ancho="70%" alto="14px" />
+          <app-skeleton ancho="300px" alto="40px" />
+        </div>
+      </div>
+    }
+
+    <!-- ----- Error del sistema ----- -->
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudo cargar la taxonomía"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+
+    <!-- ----- Datos ----- -->
+    @default {
+      <!-- =================== Explorador en cascada =================== -->
+      <section class="card explorador-card" [class.refrescando]="refrescando()">
+        <div class="card-head">
+          <h2>Estructura académica</h2>
+          <div class="head-derecha">
+            <button
+              type="button"
+              class="filtro-inactivos"
+              [class.activo]="verInactivos()"
+              [attr.aria-pressed]="verInactivos()"
+              (click)="alternarInactivos()"
+            >
+              <app-icono nombre="apagar" [tamano]="13" />
+              Mostrar inactivos
+            </button>
+            <button
+              type="button"
+              class="accion-icono"
+              aria-label="Recargar el árbol"
+              (click)="refrescar()"
+            >
+              <app-icono nombre="recargar" [tamano]="15" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Ruta activa: siempre legible de un vistazo -->
+        <nav class="miga" aria-label="Ruta seleccionada">
+          <span class="miga-etiqueta">Ruta</span>
+          <button
+            type="button"
+            class="miga-tramo"
+            (click)="seleccionarUniversidad(universidadSel() ?? '')"
+            [disabled]="!universidadSel()"
+          >
+            Universidades
+          </button>
+          @if (universidadActiva(); as u) {
+            <app-icono nombre="chevron" [tamano]="12" />
+            <span class="miga-tramo mono">{{ u.sigla }}</span>
+          }
+          @if (facultadActiva(); as f) {
+            <app-icono nombre="chevron" [tamano]="12" />
+            <span class="miga-tramo mono">{{ f.codigo }}</span>
+          }
+          @if (asignaturaActiva(); as a) {
+            <app-icono nombre="chevron" [tamano]="12" />
+            <span class="miga-tramo mono">{{ a.codigo }}</span>
+          }
+          @if (grupoActivo(); as g) {
+            <app-icono nombre="chevron" [tamano]="12" />
+            <span class="miga-tramo mono">{{ g.codigo }} · {{ g.periodo }}</span>
+          }
+        </nav>
+
+        @if (!universidades().length) {
+          <app-estado-vacio
+            titulo="La taxonomía está vacía"
+            detalle="Crea la primera universidad o carga el JSON oficial para construir la jerarquía completa."
+            accion="Crear universidad"
+            icono="taxonomia"
+            (accionar)="abrirCrear('universidad')"
+          />
+        } @else {
+          <div class="explorador explorador-paneles" [attr.data-nivel]="profundidad()">
+            <!-- ---------- Universidades ---------- -->
+            <div class="columna-taxonomia" [class.col-actual]="profundidad() === 0">
+              <header class="col-cabecera">
+                <h3>
+                  Universidades <span class="chip tnum">{{ universidades().length }}</span>
+                </h3>
+              </header>
+              <ul class="col-lista">
+                @for (u of universidades(); track u.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="nodo"
+                      [class.sel]="u.id === universidadSel()"
+                      [class.sel-actual]="u.id === universidadSel() && nivelActual() === 1"
+                      [class.inactivo]="!u.activa"
+                      [attr.aria-pressed]="u.id === universidadSel()"
+                      (click)="seleccionarUniversidad(u.id)"
+                    >
+                      <span class="nodo-cuerpo">
+                        <span class="nodo-nombre">{{ u.nombre }}</span>
+                        <span class="nodo-sub">
+                          <span class="codigo mono">{{ u.sigla }}</span>
+                          {{ plural(u.facultades.length, 'facultad', 'facultades') }}
+                          · {{ plural(proyectosDeUniversidad(u), 'proyecto', 'proyectos') }}
+                        </span>
+                      </span>
+                      @if (!u.activa) {
+                        <span class="marca-inactiva">
+                          <app-icono nombre="apagar" [tamano]="11" />
+                          Inactiva
+                        </span>
+                      }
+                      <app-icono nombre="chevron" [tamano]="14" />
+                    </button>
+                  </li>
+                }
+              </ul>
+              <footer class="col-pie">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  (click)="abrirCrear('universidad')"
+                >
+                  <app-icono nombre="mas" [tamano]="14" />
+                  Universidad
+                </button>
+                @if (universidadActiva(); as u) {
+                  <span class="col-acciones">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="abrirRenombrar('universidad', u)"
+                    >
+                      <app-icono nombre="editar" [tamano]="14" />
+                      Renombrar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="abrirCambioDeEstado('universidad', u)"
+                    >
+                      <app-icono [nombre]="u.activa ? 'apagar' : 'check'" [tamano]="14" />
+                      {{ u.activa ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  </span>
+                }
+              </footer>
+            </div>
+
+            <!-- ---------- Facultades ---------- -->
+            @if (universidadActiva(); as u) {
+              <div class="columna-taxonomia" [class.col-actual]="profundidad() === 1">
+                <header class="col-cabecera">
+                  <button type="button" class="col-volver" (click)="volverUnNivel()">
+                    <app-icono nombre="chevron" [tamano]="14" />
+                    Volver
+                  </button>
+                  <h3>
+                    Facultades <span class="chip tnum">{{ facultades().length }}</span>
+                  </h3>
+                </header>
+                @if (facultades().length) {
+                  <ul class="col-lista">
+                    @for (f of facultades(); track f.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="nodo"
+                          [class.sel]="f.id === facultadSel()"
+                          [class.sel-actual]="f.id === facultadSel() && nivelActual() === 2"
+                          [class.inactivo]="!f.activa"
+                          [attr.aria-pressed]="f.id === facultadSel()"
+                          (click)="seleccionarFacultad(f.id)"
+                        >
+                          <span class="nodo-cuerpo">
+                            <span class="nodo-nombre">{{ f.nombre }}</span>
+                            <span class="nodo-sub">
+                              <span class="codigo mono">{{ f.codigo }}</span>
+                              {{ plural(f.asignaturas.length, 'asignatura', 'asignaturas') }}
+                              · {{ plural(proyectosDeFacultad(f), 'proyecto', 'proyectos') }}
+                            </span>
+                          </span>
+                          @if (!f.activa) {
+                            <span class="marca-inactiva">
+                              <app-icono nombre="apagar" [tamano]="11" />
+                              Inactiva
+                            </span>
+                          }
+                          <app-icono nombre="chevron" [tamano]="14" />
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="col-vacia">Esta universidad aún no tiene facultades.</p>
+                }
+                <footer class="col-pie">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="abrirCrear('facultad')"
+                  >
+                    <app-icono nombre="mas" [tamano]="14" />
+                    Facultad
+                  </button>
+                  @if (facultadActiva(); as f) {
+                    <span class="col-acciones">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="abrirRenombrar('facultad', f)"
+                      >
+                        <app-icono nombre="editar" [tamano]="14" />
+                        Renombrar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="abrirCambioDeEstado('facultad', f)"
+                      >
+                        <app-icono [nombre]="f.activa ? 'apagar' : 'check'" [tamano]="14" />
+                        {{ f.activa ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </span>
+                  }
+                </footer>
+              </div>
+            } @else {
+              <div class="columna col-guia" aria-hidden="true">
+                <p>Selecciona una universidad para ver sus facultades.</p>
+              </div>
+            }
+
+            <!-- ---------- Asignaturas ---------- -->
+            @if (facultadActiva(); as f) {
+              <div class="columna-taxonomia" [class.col-actual]="profundidad() === 2">
+                <header class="col-cabecera">
+                  <button type="button" class="col-volver" (click)="volverUnNivel()">
+                    <app-icono nombre="chevron" [tamano]="14" />
+                    Volver
+                  </button>
+                  <h3>
+                    Asignaturas <span class="chip tnum">{{ asignaturas().length }}</span>
+                  </h3>
+                </header>
+                @if (asignaturas().length) {
+                  <ul class="col-lista">
+                    @for (a of asignaturas(); track a.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="nodo"
+                          [class.sel]="a.id === asignaturaSel()"
+                          [class.sel-actual]="a.id === asignaturaSel() && nivelActual() === 3"
+                          [class.inactivo]="!a.activa"
+                          [attr.aria-pressed]="a.id === asignaturaSel()"
+                          (click)="seleccionarAsignatura(a.id)"
+                        >
+                          <span class="nodo-cuerpo">
+                            <span class="nodo-nombre">{{ a.nombre }}</span>
+                            <span class="nodo-sub">
+                              <span class="codigo mono">{{ a.codigo }}</span>
+                              {{ plural(a.grupos.length, 'grupo', 'grupos') }}
+                              · {{ plural(proyectosDeAsignatura(a), 'proyecto', 'proyectos') }}
+                            </span>
+                          </span>
+                          @if (!a.activa) {
+                            <span class="marca-inactiva">
+                              <app-icono nombre="apagar" [tamano]="11" />
+                              Inactiva
+                            </span>
+                          }
+                          <app-icono nombre="chevron" [tamano]="14" />
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="col-vacia">Esta facultad aún no tiene asignaturas.</p>
+                }
+                <footer class="col-pie">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="abrirCrear('asignatura')"
+                  >
+                    <app-icono nombre="mas" [tamano]="14" />
+                    Asignatura
+                  </button>
+                  @if (asignaturaActiva(); as a) {
+                    <span class="col-acciones">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="abrirRenombrar('asignatura', a)"
+                      >
+                        <app-icono nombre="editar" [tamano]="14" />
+                        Renombrar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="abrirCambioDeEstado('asignatura', a)"
+                      >
+                        <app-icono [nombre]="a.activa ? 'apagar' : 'check'" [tamano]="14" />
+                        {{ a.activa ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </span>
+                  }
+                </footer>
+              </div>
+            } @else {
+              <div class="columna col-guia" aria-hidden="true">
+                <p>Selecciona una facultad para ver sus asignaturas.</p>
+              </div>
+            }
+
+            <!-- ---------- Grupos ---------- -->
+            @if (asignaturaActiva(); as a) {
+              <div class="columna-taxonomia" [class.col-actual]="profundidad() === 3">
+                <header class="col-cabecera">
+                  <button type="button" class="col-volver" (click)="volverUnNivel()">
+                    <app-icono nombre="chevron" [tamano]="14" />
+                    Volver
+                  </button>
+                  <h3>
+                    Grupos <span class="chip tnum">{{ grupos().length }}</span>
+                  </h3>
+                </header>
+                @if (grupos().length) {
+                  <ul class="col-lista">
+                    @for (g of grupos(); track g.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="nodo"
+                          [class.sel]="g.id === grupoSel()"
+                          [class.sel-actual]="g.id === grupoSel()"
+                          [class.inactivo]="!g.activa"
+                          [attr.aria-pressed]="g.id === grupoSel()"
+                          (click)="seleccionarGrupo(g.id)"
+                        >
+                          <span class="nodo-cuerpo">
+                            <span class="nodo-nombre">{{ g.nombre }}</span>
+                            <span class="nodo-sub">
+                              <span class="codigo mono">{{ g.codigo }}</span>
+                              {{ g.periodo }}
+                              · {{ plural(g.proyectos, 'proyecto', 'proyectos') }}
+                            </span>
+                          </span>
+                          @if (!g.activa) {
+                            <span class="marca-inactiva">
+                              <app-icono nombre="apagar" [tamano]="11" />
+                              Inactivo
+                            </span>
+                          }
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="col-vacia">Esta asignatura aún no tiene grupos.</p>
+                }
+                <footer class="col-pie">
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="abrirCrear('grupo')">
+                    <app-icono nombre="mas" [tamano]="14" />
+                    Grupo
+                  </button>
+                  @if (grupoActivo(); as g) {
+                    <span class="col-acciones">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="abrirRenombrar('grupo', g)"
+                      >
+                        <app-icono nombre="editar" [tamano]="14" />
+                        Renombrar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="abrirCambioDeEstado('grupo', g)"
+                      >
+                        <app-icono [nombre]="g.activa ? 'apagar' : 'check'" [tamano]="14" />
+                        {{ g.activa ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </span>
+                  }
+                </footer>
+              </div>
+            } @else {
+              <div class="columna col-guia" aria-hidden="true">
+                <p>Selecciona una asignatura para ver sus grupos.</p>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- =================== Carga por JSON =================== -->
+      <section class="card carga-card">
+        <div class="card-head">
+          <h2>Carga masiva por JSON</h2>
+          <p class="card-meta">La simulación es obligatoria antes de aplicar</p>
+        </div>
+
+        <ol class="pasos" aria-label="Pasos de la carga">
+          <li [class.hecho]="archivoNombre()" [class.actual]="pasoCarga() === 'archivo'">
+            <span class="paso-num tnum" aria-hidden="true">
+              @if (archivoNombre()) {
+                <app-icono nombre="check" [tamano]="12" />
+              } @else {
+                1
+              }
+            </span>
+            Archivo
+          </li>
+          <li [class.hecho]="pasoCarga() !== 'archivo'" [class.actual]="pasoCarga() === 'simulado'">
+            <span class="paso-num tnum" aria-hidden="true">
+              @if (pasoCarga() !== 'archivo') {
+                <app-icono nombre="check" [tamano]="12" />
+              } @else {
+                2
+              }
+            </span>
+            Simulación
+          </li>
+          <li
+            [class.hecho]="pasoCarga() === 'aplicado'"
+            [class.actual]="pasoCarga() === 'aplicado'"
+          >
+            <span class="paso-num tnum" aria-hidden="true">
+              @if (pasoCarga() === 'aplicado') {
+                <app-icono nombre="check" [tamano]="12" />
+              } @else {
+                3
+              }
+            </span>
+            Confirmación
+          </li>
+        </ol>
+
+        @if (pasoCarga() !== 'aplicado') {
+          <div class="carga-seleccion-archivo">
+            <label class="btn btn-secondary carga-selector">
+              <app-icono nombre="subir" [tamano]="16" />
+              Seleccionar archivo .json
+              <input
+                type="file"
+                accept=".json,application/json"
+                class="visually-hidden"
+                (change)="alSeleccionarArchivo($event)"
+              />
+            </label>
+            @if (archivoNombre()) {
+              <span class="carga-archivo mono">{{ archivoNombre() }}</span>
+            } @else {
+              <span class="carga-hint">Formato oficial · hasta 1 MB</span>
+            }
+            @if (archivoNombre() && pasoCarga() === 'archivo') {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="simulando()"
+                (click)="simular()"
+              >
+                <app-icono nombre="ojo" [tamano]="16" />
+                {{ simulando() ? 'Simulando…' : 'Simular carga' }}
+              </button>
+            }
+          </div>
+          @if (archivoError()) {
+            <p class="carga-error aviso-sistema aviso-sistema--error" role="alert">
+              {{ archivoError() }}
+            </p>
+          }
+        }
+
+        <!-- Errores de validación: todos, con su ruta dentro del JSON -->
+        @if (erroresCarga().length) {
+          <div
+            class="carga-errores aviso-sistema aviso-sistema--error aviso-sistema--bloque"
+            role="alert"
+          >
+            <p class="carga-errores-titulo">
+              <app-icono nombre="alerta" [tamano]="15" />
+              La carga fue rechazada completa: {{ erroresCarga().length }}
+              {{ erroresCarga().length === 1 ? 'error' : 'errores' }} por corregir
+            </p>
+            <ul>
+              @for (e of erroresCarga(); track e.field + e.message) {
+                <li>
+                  <span class="mono">{{ e.field }}</span> — {{ e.message }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (errorDeFlujo()) {
+          <p class="carga-error aviso-sistema aviso-sistema--error" role="alert">
+            {{ errorDeFlujo() }}
+          </p>
+        }
+
+        <!-- Diff de la simulación -->
+        @if (pasoCarga() === 'simulado' && resultadoSimulacion(); as r) {
+          <div class="diff">
+            <div class="tabla-envoltura">
+              <table class="tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Nivel</th>
+                    <th scope="col" class="num">Se crean</th>
+                    <th scope="col" class="num">Se actualizan</th>
+                    <th scope="col" class="num destacado">Se desactivan</th>
+                    <th scope="col" class="num">Sin cambios</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (
+                    nivel of [
+                      { etiqueta: 'Universidades', datos: r.universidades },
+                      { etiqueta: 'Facultades', datos: r.facultades },
+                      { etiqueta: 'Asignaturas', datos: r.asignaturas },
+                      { etiqueta: 'Grupos', datos: r.grupos },
+                    ];
+                    track nivel.etiqueta
+                  ) {
+                    <tr>
+                      <td>{{ nivel.etiqueta }}</td>
+                      <td class="num tnum">{{ nivel.datos.creaciones }}</td>
+                      <td class="num tnum">{{ nivel.datos.actualizaciones }}</td>
+                      <td class="num tnum" [class.destacado]="nivel.datos.desactivaciones > 0">
+                        {{ nivel.datos.desactivaciones }}
+                      </td>
+                      <td class="num tnum">{{ nivel.datos.sinCambios }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (totalDesactivaciones() > 0) {
+              <div class="aviso-desactivacion" role="alert">
+                <app-icono nombre="alerta" [tamano]="16" />
+                <div>
+                  <p class="aviso-titulo">
+                    Esta carga desactivará {{ totalDesactivaciones() }}
+                    {{ totalDesactivaciones() === 1 ? 'elemento' : 'elementos' }}
+                  </p>
+                  <ul class="aviso-lista mono">
+                    @for (d of resultadoSimulacion()!.universidades.desactivadas; track d) {
+                      <li>{{ d }}</li>
+                    }
+                    @for (d of resultadoSimulacion()!.facultades.desactivadas; track d) {
+                      <li>{{ d }}</li>
+                    }
+                    @for (d of resultadoSimulacion()!.asignaturas.desactivadas; track d) {
+                      <li>{{ d }}</li>
+                    }
+                    @for (d of resultadoSimulacion()!.grupos.desactivadas; track d) {
+                      <li>{{ d }}</li>
+                    }
+                  </ul>
+                  <p class="aviso-nota">Nada se borra: lo desactivado se puede reactivar.</p>
+                </div>
+              </div>
+            }
+
+            <!-- Confirmación: la contraseña solo se pide aquí -->
+            <form class="confirmacion" (submit)="$event.preventDefault(); aplicar()">
+              <div class="field">
+                <label for="contrasena-carga">Tu contraseña de administrador</label>
+                <input
+                  id="contrasena-carga"
+                  class="input"
+                  type="password"
+                  autocomplete="current-password"
+                  [(ngModel)]="contrasena"
+                  name="contrasena"
+                />
+                <p class="field-hint">
+                  Se exige de nuevo porque esta operación reescribe la taxonomía completa.
+                </p>
+              </div>
+              <div class="confirmacion-acciones">
+                <button type="button" class="btn btn-ghost" (click)="reiniciarCarga()">
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="!contrasena || aplicando()"
+                >
+                  <app-icono nombre="check" [tamano]="16" />
+                  {{ aplicando() ? 'Aplicando…' : 'Aplicar carga' }}
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+
+        <!-- Resultado de la aplicación -->
+        @if (pasoCarga() === 'aplicado' && resultadoAplicacion(); as r) {
+          <div class="carga-exito aviso-sistema aviso-sistema--exito" role="status">
+            <app-icono nombre="check" [tamano]="16" />
+            <p>
+              Carga <span class="mono">{{ r.version }}</span> aplicada:
+              {{
+                r.universidades.creaciones +
+                  r.facultades.creaciones +
+                  r.asignaturas.creaciones +
+                  r.grupos.creaciones
+              }}
+              creaciones,
+              {{
+                r.universidades.actualizaciones +
+                  r.facultades.actualizaciones +
+                  r.asignaturas.actualizaciones +
+                  r.grupos.actualizaciones
+              }}
+              actualizaciones y
+              {{
+                r.universidades.desactivaciones +
+                  r.facultades.desactivaciones +
+                  r.asignaturas.desactivaciones +
+                  r.grupos.desactivaciones
+              }}
+              desactivaciones. El árbol ya está actualizado.
+            </p>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="reiniciarCarga()">
+              Nueva carga
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- =================== Modal de edición =================== -->
+      @if (modal(); as m) {
+        <div class="velo" (click)="cerrarModal()" aria-hidden="true"></div>
+        <div class="modal card" role="dialog" aria-modal="true" [attr.aria-label]="tituloModal(m)">
+          <header class="modal-cabecera">
+            <h2>{{ tituloModal(m) }}</h2>
+            <button type="button" class="accion-icono" aria-label="Cerrar" (click)="cerrarModal()">
+              <app-icono nombre="cerrar" [tamano]="16" />
+            </button>
+          </header>
+
+          <form class="modal-cuerpo" (submit)="$event.preventDefault(); confirmarModal()">
+            @if (m.modo === 'estado' && m.nodo) {
+              @if (m.nodo!.activa) {
+                <p>
+                  Vas a desactivar {{ nivelConArticulo(m.nivel) }} <b>{{ m.nodo!.nombre }}</b
+                  >. Nada se borra: dejará de admitir proyectos nuevos y se podrá reactivar cuando
+                  quieras.
+                </p>
+                @if (impacto().hijos || impacto().proyectos) {
+                  <div class="aviso-desactivacion" role="alert">
+                    <app-icono nombre="alerta" [tamano]="16" />
+                    <p>
+                      Debajo cuelgan <b class="tnum">{{ impacto().hijos }}</b>
+                      {{ impacto().hijos === 1 ? 'elemento' : 'elementos' }} y
+                      <b class="tnum">{{ impacto().proyectos }}</b>
+                      {{ impacto().proyectos === 1 ? 'proyecto' : 'proyectos' }} que quedarán bajo
+                      una rama inactiva.
+                    </p>
+                  </div>
+                }
+              } @else {
+                <p>
+                  Vas a activar {{ nivelConArticulo(m.nivel) }} <b>{{ m.nodo!.nombre }}</b
+                  >: volverá a admitir proyectos nuevos.
+                </p>
+              }
+            } @else {
+              @if (m.modo === 'crear' && m.nivel === 'universidad') {
+                <div class="field">
+                  <label for="campo-nombre">Nombre</label>
+                  <input
+                    id="campo-nombre"
+                    class="input"
+                    type="text"
+                    maxlength="255"
+                    [(ngModel)]="campoNombre"
+                    name="nombre"
+                  />
+                </div>
+                <div class="field">
+                  <label for="campo-sigla">Sigla</label>
+                  <input
+                    id="campo-sigla"
+                    class="input mono"
+                    type="text"
+                    maxlength="32"
+                    [(ngModel)]="campoSigla"
+                    name="sigla"
+                    placeholder="UNIMAGDALENA"
+                  />
+                  <p class="field-hint">Es la identidad estable: no se puede repetir.</p>
+                </div>
+                <div class="field">
+                  <label for="campo-municipio">Municipio</label>
+                  <select
+                    id="campo-municipio"
+                    class="input"
+                    [(ngModel)]="campoMunicipio"
+                    name="municipio"
+                  >
+                    <option value="" disabled>Selecciona un municipio…</option>
+                    @for (municipio of municipios(); track municipio.id) {
+                      <option [value]="municipio.codigoDane">
+                        {{ municipio.nombre }} · {{ municipio.codigoDane }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              } @else if (m.modo === 'crear') {
+                <div class="field">
+                  <label for="campo-nombre">Nombre</label>
+                  <input
+                    id="campo-nombre"
+                    class="input"
+                    type="text"
+                    maxlength="255"
+                    [(ngModel)]="campoNombre"
+                    name="nombre"
+                  />
+                </div>
+                <div class="field">
+                  <label for="campo-codigo">Código</label>
+                  <input
+                    id="campo-codigo"
+                    class="input mono"
+                    type="text"
+                    maxlength="32"
+                    [(ngModel)]="campoCodigo"
+                    name="codigo"
+                  />
+                  <p class="field-hint">Identidad estable dentro de su nivel; no se repite.</p>
+                </div>
+                @if (m.nivel === 'grupo') {
+                  <div class="field">
+                    <label for="campo-periodo">Periodo</label>
+                    <input
+                      id="campo-periodo"
+                      class="input mono"
+                      type="text"
+                      maxlength="16"
+                      [(ngModel)]="campoPeriodo"
+                      name="periodo"
+                      placeholder="2026-1"
+                    />
+                  </div>
+                }
+              } @else {
+                <div class="field">
+                  <label for="campo-nombre">Nuevo nombre</label>
+                  <input
+                    id="campo-nombre"
+                    class="input"
+                    type="text"
+                    maxlength="255"
+                    [(ngModel)]="campoNombre"
+                    name="nombre"
+                  />
+                  <p class="field-hint">El código no cambia: es la identidad del elemento.</p>
+                </div>
+              }
+            }
+
+            @if (errorModal()) {
+              <p class="carga-error aviso-sistema aviso-sistema--error" role="alert">
+                {{ errorModal() }}
+              </p>
+            }
+
+            <footer class="modal-pie">
+              <button type="button" class="btn btn-ghost" (click)="cerrarModal()">Cancelar</button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                [disabled]="!modalEsValido() || guardando()"
+              >
+                {{ guardando() ? 'Guardando…' : textoConfirmacion(m) }}
+              </button>
+            </footer>
+          </form>
+        </div>
+      }
+    }
+  }
+</section>

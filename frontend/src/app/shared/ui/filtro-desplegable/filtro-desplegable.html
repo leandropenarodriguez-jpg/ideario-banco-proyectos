@@ -1,0 +1,35 @@
+<!--
+  El nombre accesible se dicta y no se deja al contenido: el rótulo y el valor
+  son dos renglones sueltos, y un lector de pantalla los lee pegados —«ZonaTodo
+  el territorio»—. Con los dos puntos se oye la frase que es.
+-->
+<button
+  type="button"
+  class="ficha"
+  [class.ficha--activa]="activo()"
+  [class.ficha--abierta]="abierto()"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-controls]="idDelPanel()"
+  [attr.aria-label]="etiqueta() + ': ' + resumen()"
+  (click)="alternar.emit()"
+>
+  @if (icono(); as nombre) {
+    <app-icono [nombre]="nombre" [tamano]="14" class="ficha__icono" />
+  }
+  <span class="ficha__etiqueta">{{ etiqueta() }}</span>
+  <span class="ficha__resumen">{{ resumen() }}</span>
+  <app-icono nombre="chevron" [tamano]="12" class="ficha__giro" />
+</button>
+
+@if (abierto()) {
+  <div
+    class="panel"
+    [class.panel--fin]="lado() === 'fin'"
+    [style.width]="ancho()"
+    [id]="idDelPanel()"
+    role="group"
+    [attr.aria-label]="etiqueta()"
+  >
+    <ng-content />
+  </div>
+}

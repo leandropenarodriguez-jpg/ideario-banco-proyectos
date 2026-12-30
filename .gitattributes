@@ -1,0 +1,28 @@
+# El repositorio se trabaja en Windows pero se ejecuta en contenedores Linux.
+# Sin esto, Git entrega ficheros con finales de línea CRLF y algunos revientan
+# dentro del contenedor con errores que no dicen nada útil: un `.env` cuyo
+# último valor arrastra un retorno de carro produce «password authentication
+# failed» aunque la contraseña sea correcta, y un script de shell con CRLF
+# falla al ejecutarse.
+#
+# Regla general: que Git decida por contenido.
+* text=auto
+
+# Y estos, LF siempre, sin importar la plataforma.
+*.sh            text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.sql           text eol=lf
+Dockerfile      text eol=lf
+.dockerignore   text eol=lf
+.env.example    text eol=lf
+.env.prod.example text eol=lf
+mvnw            text eol=lf
+
+# Binarios: que Git no los toque.
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.pdf    binary
+*.docx   binary
+*.jar    binary

@@ -1,0 +1,612 @@
+// ---------------------------------------------------------------------------
+// Ideario · Componentes base (botones, campos, cards, tablas)
+// Blanco nítido + borde fino + sombra ambiental leve. Azul vivo solo en la
+// acción primaria, el foco y la selección.
+// ---------------------------------------------------------------------------
+
+// ----- Botones --------------------------------------------------------------
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.btn-primary {
+  background: var(--azul-600);
+  color: #fff;
+  box-shadow: var(--shadow-1);
+
+  &:hover:not(:disabled) {
+    background: var(--azul-700);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--azul-800);
+  }
+}
+
+.btn-secondary {
+  background: var(--paper);
+  border-color: var(--ink-200);
+  color: var(--ink-700);
+  box-shadow: var(--shadow-1);
+
+  &:hover:not(:disabled) {
+    background: var(--ink-50);
+    border-color: var(--ink-300);
+    color: var(--ink-900);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--ink-100);
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-500);
+
+  &:hover:not(:disabled) {
+    background: var(--ink-100);
+    color: var(--ink-700);
+  }
+}
+
+.btn-danger {
+  background: var(--rojo-600);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--rojo-700);
+  }
+}
+
+// «Pequeño» se refiere a la tipografía y al aire lateral, no al blanco que hay
+// que acertar. Estos botones viven en tablas y modales —aprobar, suspender,
+// decidir— donde pulsar el de al lado no es una molestia, es una acción sobre
+// la persona equivocada.
+.btn-sm {
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  font-size: var(--text-sm);
+}
+
+/**
+ * El botón de un diálogo. Más bajo y más ligero que el de una pantalla, sin
+ * perder un milímetro de blanco que acertar.
+ *
+ * <p><strong>Por qué existe si ya está `.btn-sm`.</strong> Aquel encoge la
+ * letra y el aire lateral pero conserva los 44 px de alto, y en un diálogo de
+ * 480 px dos bloques de 44 px al pie pesan más que lo que se está contando: la
+ * decisión parece más grave de lo que es. Aquí el recuadro baja a 34 px, que es
+ * la proporción que le corresponde a un pie de diálogo.
+ *
+ * <p><strong>Y por qué el dedo no pierde nada.</strong> Lo que se encoge es lo
+ * que se VE. La zona que recibe el toque la devuelve un pseudoelemento que se
+ * extiende hasta el área táctil del sistema por arriba y por abajo, sin ocupar
+ * sitio en la maqueta. Solo crece en vertical: los botones de un pie van uno al
+ * lado del otro, y crecer a lo ancho solaparía dos zonas de toque, que es
+ * exactamente el error que el tamaño mínimo pretende evitar.
+ */
+.btn-dialogo {
+  position: relative;
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  font-size: var(--text-sm);
+
+  // Una franja de la altura táctil, centrada. No se calcula restando el alto
+  // del botón: ese alto real trae decimales del interlineado, y la resta dejaba
+  // la zona descentrada —cuatro píxeles por arriba y uno por abajo—.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: var(--area-tactil);
+    translate: 0 -50%;
+  }
+}
+
+// ----- Campos de formulario -------------------------------------------------
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  > label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-700);
+  }
+
+  .field-hint {
+    font-size: var(--text-xs);
+    color: var(--ink-500);
+  }
+
+  .field-error {
+    font-size: var(--text-xs);
+    color: var(--rojo-700);
+    font-weight: 500;
+  }
+}
+
+.input {
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  background: var(--paper);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  font: inherit;
+  color: var(--ink-900);
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+
+  &::placeholder {
+    color: var(--ink-400);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink-300);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  &:disabled {
+    background: var(--ink-50);
+    color: var(--ink-500);
+    cursor: not-allowed;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--rojo-600);
+  }
+}
+
+// ----- Contraseñas ----------------------------------------------------------
+// El campo conserva el input nativo y solo superpone una acción accesible.
+// Así acceso y registro comparten el mismo contrato sin duplicar geometría.
+.control-contrasena {
+  position: relative;
+
+  &.control-contrasena > input {
+    padding-right: calc(var(--area-tactil) + var(--sp-2));
+  }
+
+  // Dos acciones en el mismo campo (copiar y mostrar). Se declara como
+  // variante y no como regla automática sobre el número de botones: el resto
+  // de pantallas usa una sola acción y no deben cambiar de reserva por una
+  // regla que adivine.
+  &.control-contrasena--doble > input {
+    padding-right: calc(var(--area-tactil) * 2 + var(--sp-2));
+  }
+}
+
+.control-contrasena__accion {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-500);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--ink-50);
+    color: var(--ink-900);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--azul-600);
+    outline-offset: -3px;
+  }
+
+  &:disabled {
+    color: var(--ink-300);
+    cursor: not-allowed;
+  }
+}
+
+// Va después de la regla base a propósito: misma especificidad, y si se
+// declarara antes el `right: 0` de arriba la anularía por orden de cascada y
+// las dos acciones se apilarían en el mismo sitio.
+.control-contrasena__accion--previa {
+  right: var(--area-tactil);
+}
+
+// ----- Cards ----------------------------------------------------------------
+.card {
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) 0;
+
+  h2 {
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink-900);
+  }
+
+  .card-meta {
+    font-size: var(--text-xs);
+    color: var(--ink-500);
+  }
+}
+
+// ----- Avisos operativos del sistema --------------------------------------
+// Un aviso operativo informa del estado de una tarea o dependencia. No es una
+// notificación personal de la campana, una validación de campo ni un diálogo
+// de confirmación. La clase base mantiene el contrato visual y las variantes
+// solo cambian la semántica; cada pantalla conserva únicamente su ubicación.
+.aviso-sistema.aviso-sistema {
+  --aviso-color: var(--ink-700);
+  --aviso-borde: var(--ink-200);
+  --aviso-fondo: var(--paper);
+
+  display: flex;
+  min-width: 0;
+  min-height: var(--area-tactil);
+  align-items: center;
+  gap: var(--sp-2);
+  // El margen es siempre de la pantalla, nunca del aviso: si la clase global
+  // trajera separación propia, cada pantalla tendría que anularla y volveríamos
+  // a las cinco definiciones locales que esta clase vino a sustituir.
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radius-1);
+  background: var(--aviso-fondo);
+  color: var(--aviso-color);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  box-shadow: var(--shadow-1);
+
+  app-icono {
+    flex: 0 0 auto;
+    color: var(--aviso-color);
+  }
+
+  // La salida de un aviso hereda su color: un enlace azul dentro de un aviso
+  // ámbar mete un segundo matiz donde el mensaje ya tiene el suyo.
+  a {
+    color: inherit;
+    font-weight: 600;
+  }
+}
+
+.aviso-sistema.aviso-sistema--informacion {
+  --aviso-color: var(--ink-700);
+  --aviso-borde: var(--ink-200);
+}
+
+.aviso-sistema.aviso-sistema--atencion {
+  --aviso-color: var(--ambar-700);
+  --aviso-borde: var(--ambar-100);
+}
+
+.aviso-sistema.aviso-sistema--error {
+  --aviso-color: var(--rojo-700);
+  --aviso-borde: var(--rojo-100);
+}
+
+.aviso-sistema.aviso-sistema--exito {
+  --aviso-color: var(--verde-700);
+  --aviso-borde: var(--verde-100);
+}
+
+.aviso-sistema.aviso-sistema--compacto {
+  min-height: 36px;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--text-xs);
+  box-shadow: none;
+}
+
+.aviso-sistema.aviso-sistema--bloque {
+  display: block;
+}
+
+.aviso-sistema__contenido {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.aviso-sistema__accion {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-height: var(--area-tactil);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--azul-700);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ink-50);
+    color: var(--azul-800);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 2px;
+  }
+}
+
+// Chip de conteo (junto a títulos y navegación)
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-1);
+  background: var(--azul-100);
+  color: var(--azul-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+// Identificador presentado como etiqueta (DISENO.md §6).
+//
+// Un código académico conserva su mayúscula porque es una clave literal
+// —ING-401— pero sale de la prosa: lo que chirría no es la mayúscula, es un
+// identificador incrustado en un texto corrido. Los códigos PRY no usan esta
+// clase: no forman parte de la presentación visual del proyecto.
+//
+// Vive aquí porque se comparte entre la taxonomía y sus selectores. Las copias
+// habían derivado: tres rellenos distintos y dos tamaños de letra para lo que
+// tiene que ser el mismo objeto en toda la aplicación.
+//
+// El radio es 4 px y no --radius-1: sobre una etiqueta de 16 px de alto, 6 px
+// la deja prácticamente redonda, y las píldoras están prohibidas (§1).
+.codigo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-0);
+  background: var(--ink-100);
+  color: var(--ink-700);
+  font-family: var(--font-data);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+// Superficie navegable usada por resúmenes de proyectos de distinta escala.
+// Centraliza profundidad e interacción para que una tarjeta completa se lea y
+// se comporte como un único enlace, sin añadir un botón de acción redundante.
+.tarjeta-interactiva {
+  border: var(--border-strong);
+  border-radius: var(--radius-2);
+  background: color-mix(in srgb, var(--azul-50) 42%, var(--paper));
+  box-shadow: var(--shadow-1);
+  color: var(--ink-900);
+  text-decoration: none;
+  transition: var(--dur-1) var(--ease);
+
+  &:hover {
+    border-color: var(--azul-300);
+    background: var(--azul-50);
+    box-shadow: var(--shadow-2);
+    text-decoration: none;
+    transform: translateY(var(--desplazamiento-hover, -2px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-interactiva {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+// Casilla de verificación con su texto. Vive aquí porque la usan el registro y
+// el formulario de proyecto, y son consentimientos: tienen que verse idénticos.
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--ink-700);
+  cursor: pointer;
+
+  input {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--azul-600);
+  }
+}
+
+// ----- Tablas de datos ------------------------------------------------------
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+
+  // Sin versalitas (DISENO.md §6). La cabecera ya se separa del cuerpo por el
+  // fondo, el peso y el filete; la mayúscula sostenida solo añadía ruido en la
+  // fila que menos hay que leer.
+  th {
+    padding: 10px var(--sp-3);
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink-500);
+    background: var(--ink-50);
+    border-bottom: var(--border);
+    white-space: nowrap;
+
+    &:first-child {
+      border-top-left-radius: var(--radius-1);
+    }
+
+    &:last-child {
+      border-top-right-radius: var(--radius-1);
+    }
+  }
+
+  td {
+    padding: 11px var(--sp-3);
+    border-bottom: 1px solid var(--ink-100);
+    color: var(--ink-700);
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    transition: background-color var(--dur-1) var(--ease);
+
+    &:hover {
+      background: var(--azul-50);
+    }
+
+    &:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Punto de color de un estado del flujo.
+//
+// Vive aquí desde D2, cuando los chips de estado dejaron la leyenda del flujo y
+// subieron a la barra de filtros del panel: son dos componentes distintos y el
+// mismo objeto, y una copia por sitio es como los rellenos de `.codigo`
+// acabaron siendo tres. El color nunca porta el significado por sí solo — el
+// rótulo va siempre al lado.
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ink-300);
+}
+
+.dot-borrador {
+  background: var(--dato-inactivo);
+}
+.dot-enviado {
+  background: var(--dato-flujo-1);
+}
+.dot-en_revision {
+  background: var(--dato-flujo-2);
+}
+.dot-devuelto {
+  background: var(--dato-atencion);
+}
+.dot-aprobado {
+  background: var(--dato-exito-1);
+}
+.dot-publicado {
+  background: var(--dato-exito-2);
+}
+.dot-rechazado {
+  background: var(--dato-falla);
+}
+.dot-archivado {
+  background: var(--dato-cerrado);
+}
+
+// Chip-filtro: delineado y silencioso; activo = relleno tenue con borde.
+//
+// Nació en la leyenda del flujo del panel y se comparte desde D2 con la barra
+// de filtros global. La altura es el mínimo táctil del sistema y no un valor
+// propio: se pulsan constantemente y estaban en 28 px.
+.filtro-chip {
+  display: inline-flex;
+  min-height: var(--area-tactil);
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-500);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+
+  b {
+    font-weight: 600;
+    color: var(--ink-700);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    background: var(--ink-50);
+    border-color: var(--ink-200);
+    color: var(--ink-700);
+  }
+
+  &.activo {
+    background: var(--ink-50);
+    border-color: var(--ink-300);
+    color: var(--ink-900);
+
+    b {
+      color: var(--ink-900);
+    }
+  }
+}

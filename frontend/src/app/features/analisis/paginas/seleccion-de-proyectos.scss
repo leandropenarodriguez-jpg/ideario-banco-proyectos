@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+
+  h2 {
+    color: var(--ink-900);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+}
+
+.alcance {
+  margin: 2px 0 0;
+  max-width: 52ch;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--azul-800, var(--azul-700));
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  app-icono {
+    flex: none;
+  }
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-500);
+
+  &:focus-within {
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--ink-900);
+    font: inherit;
+    font-size: var(--text-sm);
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.buscador-limpiar {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink-100);
+  color: var(--ink-600);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ink-200);
+    color: var(--ink-900);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 2px;
+  }
+}
+
+// Lo que la búsqueda deja fuera pero sigue contando. En tono de nota, no de
+// alerta: no hay nada que arreglar, solo algo que saber.
+.fuera-de-vista {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+  color: var(--ink-600);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.rejilla {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.mas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-4);
+}
+
+.mas-cuenta {
+  margin: 0;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+}

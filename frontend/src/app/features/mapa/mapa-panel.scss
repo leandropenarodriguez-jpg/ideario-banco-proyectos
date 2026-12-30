@@ -1,0 +1,667 @@
+.panel-territorio {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  // El mismo alto que la tarjeta, del mismo sitio: con dos números distintos, el
+  // panel se quedaría en 620 mientras el mapa crece y volvería a cortar por
+  // abajo lo que se acaba de dejar de cortar.
+  max-height: var(--alto-mapa, 620px);
+  background: var(--paper);
+  border-left: var(--border);
+  animation: panel-desde-derecha 180ms ease-out;
+}
+@keyframes panel-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+.asa-panel {
+  display: none;
+}
+
+// ----- Las dos fichas apiladas ----------------------------------------------
+//
+// `flex: 1 1 0` con `min-height: 0` es lo que hace que cada ficha se desplace
+// por dentro en vez de estirar el panel: sin la base en cero, una ficha larga
+// empuja a la otra fuera de la vista y el desplazamiento se lo queda el panel
+// entero, que es justo lo contrario de lo que se pedía.
+.ficha-apilada {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+// La ficha abierta pesa más que la lista, pero la lista no desaparece: se
+// sigue viendo dónde estás dentro del departamento mientras lees el proyecto.
+// `:not(.plegada)` no es un adorno: sin él, esta regla —tres clases— le gana por
+// especificidad al `flex: none` del acordeón —dos—, así que la ficha plegada
+// seguía creciendo con factor 2 y se quedaba con el sitio que acababa de soltar.
+// Medido: el departamento desplegado seguía enseñando 32 px de 293.
+.panel-territorio.con-ficha .ficha-proyecto:not(.plegada) {
+  // 2 a 1 y no 1,35 a 1: lo que se acaba de pedir es el proyecto, y la ficha
+  // del departamento sigue entera un poco más abajo.
+  flex-grow: 2;
+}
+.panel-territorio.con-ficha .ficha-departamento {
+  border-top: var(--border);
+}
+// ----- El acordeón -----------------------------------------------------------
+//
+// La ficha plegada deja de pelear por el alto: se queda con lo que ocupa su
+// cabecera. Es lo que devuelve a la otra la columna entera.
+.ficha-apilada.plegada {
+  flex: none;
+}
+// Y la cabecera plegada es una fila, no un párrafo: la nota de por qué las gotas
+// suman más que el total es de cuando se está leyendo el departamento, no de
+// cuando solo se dice dónde estás.
+.ficha-apilada.plegada .nota-conteo {
+  display: none;
+}
+// El chevron apunta hacia abajo: lo que va a hacer es abrir hacia abajo. El
+// icono del sistema mira a la derecha, así que se gira una vez y en un solo
+// sitio.
+.desplegar-ficha app-icono {
+  rotate: 90deg;
+}
+.cabecera-apilada {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: var(--border);
+  background: var(--paper);
+}
+.cabecera-apilada > div {
+  min-width: 0;
+}
+.cabecera-apilada span {
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.cabecera-apilada h2 {
+  color: var(--ink-900);
+  font-size: var(--text-md);
+  line-height: 1.3;
+}
+// Dos líneas y corta. La cabecera es fija: un título de cinco líneas se comería
+// la ficha que encabeza sin dejar ver ni el primer dato.
+.ficha-proyecto .cabecera-apilada h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ficha-departamento .cabecera-apilada h2 {
+  font-size: var(--text-lg);
+}
+.cabecera-apilada p {
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+}
+
+// Aclara el recuento de arriba, así que va debajo y más apagada: si pesara lo
+// mismo competiría con la cifra que explica. No baja de `--ink-500`, que es el
+// último tono legible del sistema sobre papel (DISENO.md §3).
+.cabecera-apilada .nota-conteo {
+  margin-top: 4px;
+  max-width: 34ch;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.cabecera-apilada button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-500);
+  cursor: pointer;
+}
+.cabecera-apilada button:hover {
+  background: var(--ink-50);
+  color: var(--ink-900);
+}
+// Los dos mandos de la ficha, juntos y sin separación: son de la misma familia
+// —operan sobre esta ficha— y el hueco entre ellos solo serviría para que el
+// dedo cayera en medio.
+.mandos-ficha {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+.panel-cargando {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+.panel-estado {
+  padding: var(--sp-4);
+}
+.cuerpo-departamento,
+.detalle-proyecto {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4);
+
+  // La señal de que el contenido sigue.
+  //
+  // Cortado a ras y sin barra visible, un cuerpo desplazable se lee como un
+  // cuerpo completo mal maquetado: no hay nada que diga que hay más. Esta es la
+  // técnica de las dos capas de fondo: las tapaderas de papel viajan CON el
+  // contenido (`local`) y las sombras se quedan pegadas al marco (`scroll`), así
+  // que la sombra solo asoma cuando la tapadera se ha ido, o sea, exactamente
+  // cuando queda algo fuera. Sin una línea de JavaScript y sin medir nada.
+  background:
+    linear-gradient(var(--paper) 30%, rgb(255 255 255 / 0)) center top / 100% 20px no-repeat local,
+    linear-gradient(rgb(255 255 255 / 0), var(--paper) 70%) center bottom / 100% 20px no-repeat
+      local,
+    radial-gradient(farthest-side at 50% 0, rgb(13 27 46 / 12%), rgb(13 27 46 / 0)) center top /
+      100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(13 27 46 / 12%), rgb(13 27 46 / 0)) center bottom /
+      100% 8px no-repeat scroll;
+}
+.cuerpo-departamento {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+  // Este cuerpo NUNCA se desliza de lado: lo que se desplaza en horizontal es
+  // la tira de objetivos, ella sola. Hay que decirlo porque CSS no deja tener
+  // un eje con desplazamiento y el otro en `visible` —al declarar
+  // `overflow-y: auto` arriba, el eje horizontal pasa a `auto` sin que nadie lo
+  // pida—, y basta con que un hijo se pase de ancho para que la lista de
+  // proyectos y la barra de estados se vayan de lado con él.
+  //
+  // Se declara `clip` porque es lo que se quiere decir —recorta y no crea
+  // contenedor de desplazamiento—, aunque el navegador lo resuelva a `hidden`:
+  // la propia especificación lo convierte cuando el otro eje sí se desplaza.
+  // Comprobado en pantalla: el valor calculado sale `hidden` y el cuerpo no se
+  // mueve de lado. Lo que importa es lo segundo.
+  overflow-x: clip;
+}
+.cuerpo-departamento > h3 {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: var(--text-base);
+}
+// Aquí vivían las reglas de `.lista-proyectos` y su rótulo: la lista de
+// proyectos que este panel enseñaba antes de que se quitara por duplicar entera
+// la de debajo del mapa. Ochenta y cinco líneas que ya no casaban con ningún
+// elemento de ninguna plantilla.
+//
+// Se borran y no se dejan «por si acaso» porque en este mismo archivo eso ya
+// costó un fallo: una regla huérfana de la ficha antigua ganaba por especificidad
+// y recortaba los valores de los parámetros a «inn». El CSS que no se pinta no se
+// puede probar, así que no se ve venir.
+
+// ----- Reparto por estado ----------------------------------------------------
+//
+// Una barra y una lista de claves, no ocho insignias sueltas: lo que se quiere
+// saber de un departamento es la proporción, y una proporción se lee de un
+// vistazo cuando los tramos comparten una misma longitud.
+.reparto-estados h3 {
+  margin-bottom: var(--sp-2);
+  color: var(--ink-900);
+  font-size: var(--text-sm);
+}
+.barra-estados {
+  display: flex;
+  overflow: hidden;
+  height: 10px;
+  border-radius: var(--radius-0);
+  background: var(--ink-100);
+}
+.barra-estados > span {
+  flex-basis: 0;
+  min-width: 3px;
+}
+.claves-estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.claves-estados li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+}
+.claves-estados li > span {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+.claves-estados b {
+  color: var(--ink-900);
+  font-weight: 600;
+}
+.alcance-reparto {
+  margin-top: var(--sp-2);
+  color: var(--ambar-700);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+// El color de cada estado, declarado una sola vez. La barra y sus claves lo
+// comparten porque describen lo mismo; que pudieran divergir sería el error.
+.barra-estados > span[data-estado='borrador'],
+.claves-estados li > span[data-estado='borrador'] {
+  background: var(--dato-inactivo);
+}
+.barra-estados > span[data-estado='enviado'],
+.claves-estados li > span[data-estado='enviado'] {
+  background: var(--dato-flujo-1);
+}
+.barra-estados > span[data-estado='en_revision'],
+.claves-estados li > span[data-estado='en_revision'] {
+  background: var(--dato-flujo-2);
+}
+.barra-estados > span[data-estado='devuelto'],
+.claves-estados li > span[data-estado='devuelto'] {
+  background: var(--dato-atencion);
+}
+.barra-estados > span[data-estado='aprobado'],
+.claves-estados li > span[data-estado='aprobado'] {
+  background: var(--dato-exito-1);
+}
+.barra-estados > span[data-estado='publicado'],
+.claves-estados li > span[data-estado='publicado'] {
+  background: var(--dato-exito-2);
+}
+.barra-estados > span[data-estado='rechazado'],
+.claves-estados li > span[data-estado='rechazado'] {
+  background: var(--dato-falla);
+}
+.barra-estados > span[data-estado='archivado'],
+.claves-estados li > span[data-estado='archivado'] {
+  background: var(--dato-cerrado);
+}
+.ods-zona-estado:not(.aviso-sistema) {
+  margin: 0;
+  padding: var(--sp-3);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.ods-zona-estado.aviso-sistema {
+  margin: 0;
+}
+// ----- Fotografía de la zona -------------------------------------------------
+//
+// Va arriba y ocupa el ancho, como en una ficha de lugar: sitúa antes de leer.
+// Cuando el servidor no la manda, el bloque no existe —ni marco, ni hueco
+// reservado—, así que la ficha empieza por el código y no parece incompleta.
+.foto-zona {
+  margin: 0 0 var(--sp-3);
+  overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+}
+.foto-zona img {
+  display: block;
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+}
+.foto-zona figcaption {
+  padding: 6px var(--sp-2);
+  border-top: var(--border);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.detalle-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.autor,
+.resumen {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+// Antes iba pegada al título; ahora el título está en la cabecera, así que la
+// autoría abre el cuerpo y necesita su propio aire.
+.autor {
+  margin-top: var(--sp-2);
+  color: var(--ink-500);
+  font-size: var(--text-sm);
+}
+.resumen {
+  margin-top: var(--sp-3);
+  color: var(--ink-700);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.autor app-icono,
+.resumen app-icono {
+  margin-top: 2px;
+}
+// Aquí vivían cinco reglas de una ficha anterior —`.detalle-proyecto dl`,
+// `dl div`, `dt`, `dd` y `.datos-proyecto dt`— que ponían cada dato en dos
+// columnas de 88 px más el resto. Ese marcado ya no existe: `.datos-proyecto`
+// no aparece en ninguna plantilla y el único `dl` que queda dentro de la ficha
+// es el de los parámetros.
+//
+// No estaban muertas del todo: seguían ganando por especificidad sobre las del
+// bloque nuevo, y le partían cada valor dentro de una celda de 110 px —
+// «innovación» salía como «inn»—. Se retiran, que es lo que había que hacer, en
+// vez de escribir un selector más largo para taparlas.
+.bloque-ficha {
+  margin-top: var(--sp-4);
+}
+.bloque-ficha h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: var(--sp-2);
+  color: var(--ink-900);
+  font-size: var(--text-sm);
+}
+.bloque-ficha > p,
+.objetivos-proyecto li {
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.objetivos-proyecto > strong {
+  display: block;
+  margin-top: var(--sp-2);
+  color: var(--ink-500);
+  font-size: 11px;
+}
+.objetivos-proyecto ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.fechas-proyecto dl {
+  margin: 0;
+}
+.adjuntos-publicos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adjuntos-publicos a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--sp-2);
+  align-items: center;
+  padding: 7px;
+  color: var(--azul-700);
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+.adjuntos-publicos a:hover {
+  background: var(--ink-50);
+}
+.adjuntos-publicos small {
+  color: var(--ink-500);
+  font-size: 10px;
+}
+.adjuntos-publicos app-icono {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.ods-proyecto h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-900);
+  font-size: var(--text-sm);
+}
+.ods-proyecto ul {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ods-proyecto li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: var(--sp-2);
+  align-items: start;
+  padding: var(--sp-2);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+}
+.numero-ods {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-0);
+  background: var(--ods-color);
+  color: var(--ods-texto);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.ods-proyecto strong {
+  color: var(--ink-900);
+  font-size: var(--text-xs);
+}
+.ods-proyecto p {
+  margin-top: 2px;
+  color: var(--ink-600);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.origen {
+  display: inline-flex;
+  grid-column: 2;
+  align-items: center;
+  gap: 4px;
+  color: var(--violeta-700);
+  font-size: 10px;
+}
+.cargar-mas {
+  width: 100%;
+  margin-top: var(--sp-2);
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--azul-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cargar-mas:hover:not(:disabled) {
+  background: var(--ink-50);
+}
+.error-mas {
+  margin-top: var(--sp-2);
+}
+// Los parámetros del proyecto, en tres columnas.
+//
+// **El dato manda; el rótulo se apaga.** El rótulo es la constante —«Categoría»
+// dice lo mismo en los cuarenta proyectos— y el valor es lo único que cambia y
+// lo único que se lee. Destacar el rótulo obliga a saltárselo para llegar a la
+// información, que es trabajo de más en cada celda.
+//
+// Se probó al revés —rótulo en negrita y grande sobre el dato— y se corrigió el
+// mismo día: solo se defiende cuando alguien BUSCA un campo concreto en una hoja
+// de características, y esto no es eso. Aquí se mira la ficha para saber qué es
+// el proyecto que se acaba de abrir en el mapa.
+//
+// Tres columnas donde caben, y dos donde no. `auto-fit` con un mínimo de 92 px
+// da tres en el panel normal (99 px por celda) y tres en el ampliado (116), y
+// baja a dos solo si algún día el panel se estrecha por debajo de unos 300 px.
+// Clavar tres a la fuerza es lo que parte «9 sept 2025» en dos renglones el día
+// que cambie el ancho.
+.parametros-proyecto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  // Mucho más aire entre filas que entre columnas —24 contra 8—. Es lo que hace
+  // que la rejilla se lea por FILAS y no como una nube de nueve datos sueltos:
+  // con el mismo hueco en los dos ejes, el ojo no sabe si «Cargado» pertenece a
+  // la fila de arriba o a la de abajo.
+  gap: var(--sp-5) var(--sp-2);
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-5) var(--sp-3);
+  border-radius: var(--radius-2);
+  background: var(--ink-50);
+  text-align: center;
+
+  > div {
+    min-width: 0;
+  }
+
+  // El rótulo, en tinta apagada y pequeño. Está para decir qué es lo de debajo,
+  // no para competir con ello.
+  dt {
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  // El dato: lo grande y lo oscuro de la celda. Se le permite partir en dos
+  // líneas —«Ingeniería y Tecnología» no cabe en 100 px— pero no más, para que
+  // las filas de la rejilla no se descuadren entre sí.
+  dd {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 2px 0 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--ink-900);
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+}
+
+// De qué va el proyecto. Prosa, no datos: por eso va sobre papel y con
+// interlineado de lectura, no dentro del bloque gris de los parámetros.
+//
+// Se recorta a seis líneas con un desvanecido al final en vez de cortar en seco
+// con puntos suspensivos: el degradado dice «sigue» sin ocupar una línea para
+// decirlo, y la ficha completa está a un clic justo debajo.
+.resumen-proyecto {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: var(--border);
+
+  h4 {
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  p {
+    position: relative;
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 5px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    color: var(--ink-700);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+}
+
+// La acción, alineada a la izquierda y del tamaño de un botón de diálogo. A
+// todo el ancho parecía la conclusión de la ficha, cuando es solo la salida
+// hacia ella.
+//
+// Y va fija al PIE de la ficha, fuera del cuerpo que se desplaza: medido, con
+// la acción dentro quedaba 262 px por debajo del corte y no se veía sin bajar
+// hasta el final. Es el mismo reparto que el diálogo de un objetivo —cabecera y
+// pie quietos, cuerpo desplazándose— y por el mismo motivo.
+.detalle-acciones {
+  display: flex;
+  flex: none;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: var(--border);
+  background: var(--paper);
+}
+
+@media (max-width: 1040px) {
+  .panel-territorio {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 7;
+    // Alto definido, no solo un máximo.
+    //
+    // En escritorio el panel es una columna de la rejilla y recibe su alto de
+    // ella. Aquí flota, así que se mediría por su contenido: dos fichas con
+    // `flex-basis: 0` no se encogen —el factor de encogimiento se escala por la
+    // base y sale cero—, así que cada una se quedaba con su alto natural y la de
+    // abajo terminaba fuera del panel, recortada y sin poder pulsarse.
+    //
+    // El `100%` es del contenedor del mapa: la hoja nunca puede ser más alta que
+    // la superficie sobre la que se despliega.
+    height: min(calc(var(--alto-ventana-dinamico) * 0.46), 440px, 100%);
+    max-height: 100%;
+    border-top: var(--border);
+    border-left: 0;
+    border-radius: var(--radius-3) var(--radius-3) 0 0;
+    box-shadow: var(--shadow-pop);
+    transition: height 180ms ease;
+  }
+  .panel-territorio.expandido {
+    height: min(calc(var(--alto-ventana-dinamico) * 0.82), 760px, 100%);
+  }
+  // En una hoja de media pantalla no caben dos fichas a partes iguales. La
+  // ficha abierta se queda con la mayor parte y la lista baja a una franja
+  // desplazable: no se va, pero deja de competir. El reparto está medido para
+  // que en la franja quepan dos filas enteras; con una sola no se lee como una
+  // lista y nadie descubre que se puede recorrer.
+  .panel-territorio.con-ficha .ficha-proyecto {
+    flex-grow: 1.8;
+  }
+  .asa-panel {
+    display: grid;
+    flex: 0 0 28px;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-3) var(--radius-3) 0 0;
+    background: var(--paper);
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .asa-panel > span {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--ink-300);
+  }
+  .asa-panel:focus-visible {
+    outline: 2px solid var(--azul-600);
+    outline-offset: -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-territorio {
+    animation: none;
+  }
+}

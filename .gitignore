@@ -1,0 +1,16 @@
+
+# Registro del arranque local
+iniciar-ideario.log
+
+# Configuración local de herramientas de asistencia. No es código del proyecto:
+# cada quien tiene la suya y no debe viajar en la entrega al cliente.
+.claude/
+
+# Capturas de verificación del mapa: son prueba de una sesión, no fuente.
+frontend/capturas-mapa/
+frontend/capturas-portada/
+frontend/capturas-mapa-ampliado/
+
+# Memoria de trabajo del asistente: es local de cada máquina y contiene
+# notas de otros proyectos ajenos a este repositorio. No se versiona.
+MEMORIA/

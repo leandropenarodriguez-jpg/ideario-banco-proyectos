@@ -1,0 +1,137 @@
+<div class="campana">
+  <button
+    type="button"
+    class="accion-icono"
+    [attr.aria-label]="
+      noLeidas()
+        ? plural(noLeidas(), 'notificación sin leer', 'notificaciones sin leer')
+        : 'Notificaciones'
+    "
+    [attr.aria-expanded]="abierta()"
+    (click)="alternar()"
+  >
+    <app-icono nombre="campana" [tamano]="18" />
+    <!-- Sin dato no hay punto: el contador cuenta o no se pinta. -->
+    @if (noLeidas()) {
+      <span class="punto tnum" aria-hidden="true">{{ noLeidas() }}</span>
+    }
+  </button>
+
+  @if (abierta()) {
+    <div class="velo" (click)="cerrar()" aria-hidden="true"></div>
+
+    <div
+      class="panel-avisos card"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Notificaciones"
+      appFocoModal
+      (cerrar)="cerrar()"
+    >
+      <header class="panel-cabecera">
+        <h2>Notificaciones</h2>
+        <div class="panel-acciones">
+          @if (noLeidas()) {
+            <button type="button" class="marcar-todas" (click)="marcarTodas()">
+              Marcar todas como leídas
+            </button>
+          }
+          @if (avisos().length) {
+            <button
+              type="button"
+              class="eliminar-todas"
+              aria-label="Eliminar todas las notificaciones"
+              title="Eliminar todas las notificaciones"
+              [disabled]="accionEnCurso() === 'todas'"
+              (click)="eliminarTodas()"
+            >
+              <app-icono nombre="papelera" [tamano]="14" />
+              Eliminar todas
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (mensajeAccion()) {
+        <p class="mensaje-accion" role="status">{{ mensajeAccion() }}</p>
+      }
+      @switch (estado()) {
+        @case ('cargando') {
+          <p class="visually-hidden" role="status">Cargando las notificaciones…</p>
+          <div class="skel" aria-hidden="true">
+            @for (i of [1, 2, 3]; track i) {
+              <app-skeleton alto="48px" />
+            }
+          </div>
+        }
+
+        @case ('error') {
+          <app-estado-error
+            titulo="No se pudieron cargar las notificaciones"
+            [detalle]="mensajeError()"
+            (reintentar)="cargar()"
+          />
+        }
+
+        @default {
+          @if (!avisos().length) {
+            <app-estado-vacio
+              titulo="No tienes notificaciones"
+              detalle="Aquí aparecerá lo que pase con tus proyectos y con tu trabajo pendiente."
+              icono="check"
+            />
+          } @else {
+            @for (grupo of porDia(); track grupo.dia) {
+              <section class="grupo-del-dia">
+                <h3>{{ grupo.dia }}</h3>
+                <ul>
+                  @for (aviso of grupo.avisos; track aviso.id) {
+                    <li>
+                      <div class="aviso" [class.sin-leer]="!aviso.leida">
+                        <button type="button" class="aviso-enlace" (click)="abrir(aviso)">
+                          <span class="aviso-cuerpo">
+                            <span class="aviso-texto">{{ texto(aviso) }}</span>
+                            <span class="aviso-origen">
+                              @if (aviso.tituloProyecto) {
+                                {{ aviso.tituloProyecto }}
+                              } @else if (aviso.nombreCuenta) {
+                                {{ aviso.nombreCuenta }}
+                              }
+                            </span>
+                          </span>
+                        </button>
+                        @if (!aviso.leida) {
+                          <span class="marca-sin-leer" aria-label="Sin leer"></span>
+                          <button
+                            type="button"
+                            class="aviso-accion"
+                            aria-label="Marcar como leída"
+                            title="Marcar como leída"
+                            [disabled]="accionEnCurso() === aviso.id"
+                            (click)="marcarUna(aviso)"
+                          >
+                            <app-icono nombre="check" [tamano]="16" />
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="aviso-accion eliminar"
+                          aria-label="Eliminar notificación"
+                          title="Eliminar notificación"
+                          [disabled]="accionEnCurso() === aviso.id"
+                          (click)="eliminar(aviso)"
+                        >
+                          <app-icono nombre="papelera" [tamano]="16" />
+                        </button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          }
+        }
+      }
+    </div>
+  }
+</div>

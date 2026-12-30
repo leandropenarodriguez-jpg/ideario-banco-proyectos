@@ -1,0 +1,324 @@
+<section class="cuentas" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando las cuentas…</p>
+      <div class="card skel-bloque" aria-hidden="true">
+        <app-skeleton ancho="240px" alto="16px" />
+        @for (fila of [1, 2, 3, 4, 5]; track fila) {
+          <app-skeleton alto="52px" />
+        }
+      </div>
+    }
+
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudieron cargar las cuentas"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+
+    @default {
+      <!-- ===== Lo que espera acción encabeza la pantalla ===== -->
+      @if (pendientes().length) {
+        <section class="card pendientes">
+          <div class="card-head">
+            <h2>Esperan aprobación</h2>
+            <p class="card-meta">
+              {{ plural(pendientes().length, 'cuenta de profesor', 'cuentas de profesor') }}
+              sin resolver · no pueden iniciar sesión hasta entonces
+            </p>
+          </div>
+          <ul class="lista">
+            @for (cuenta of pendientes(); track cuenta.id) {
+              <li>
+                <div class="fila-cuenta fila-pendiente">
+                  <span class="avatar" aria-hidden="true">{{ iniciales(cuenta.nombre) }}</span>
+                  <span class="fila-cuerpo">
+                    <span class="fila-nombre">{{ cuenta.nombre }}</span>
+                    <span class="fila-sub">
+                      {{ cuenta.correo }}
+                      @if (cuenta.institucion) {
+                        · {{ cuenta.institucion }}
+                      }
+                    </span>
+                  </span>
+                  <span class="nota-inerte">
+                    <app-icono nombre="reloj" [tamano]="13" />
+                    Pendiente de resolver
+                  </span>
+                  <span class="col-acciones">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      (click)="abrirResolucion(cuenta, true, $event)"
+                    >
+                      Aprobar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="abrirResolucion(cuenta, false, $event)"
+                    >
+                      Rechazar
+                    </button>
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- ===== Directorio ===== -->
+      <section class="card">
+        <div class="card-head">
+          <h2>
+            Cuentas <span class="chip tnum">{{ cuentas().length }}</span>
+          </h2>
+          <div class="card-head-acciones">
+            @if (suspendidas()) {
+              <p class="card-meta">{{ plural(suspendidas(), 'suspendida', 'suspendidas') }}</p>
+            }
+            <a class="enlace-auditoria" routerLink="/admin/auditoria/autorrevisiones">
+              <app-icono nombre="documento" [tamano]="14" />
+              Ver autorrevisiones
+            </a>
+          </div>
+        </div>
+
+        <div class="filtros">
+          <label class="buscador">
+            <app-icono nombre="buscar" [tamano]="15" />
+            <input
+              type="search"
+              placeholder="Buscar por nombre o correo…"
+              aria-label="Buscar cuentas"
+              [ngModel]="texto()"
+              (ngModelChange)="texto.set($event)"
+              (keydown.enter)="cargar()"
+            />
+          </label>
+          <select
+            aria-label="Filtrar por rol"
+            [ngModel]="filtroRol()"
+            (ngModelChange)="filtroRol.set($event); cargar()"
+          >
+            <option value="">Todos los roles</option>
+            <option value="administrador">Administradores</option>
+            <option value="profesor">Profesores</option>
+            <option value="estudiante">Estudiantes</option>
+          </select>
+        </div>
+
+        @if (!resto().length) {
+          <app-estado-vacio
+            titulo="Ninguna cuenta coincide"
+            detalle="Ajusta el texto de búsqueda o quita el filtro de rol para ver el resto."
+            icono="usuarios"
+          />
+        } @else {
+          <div class="lista-cabecera" aria-hidden="true">
+            <span></span>
+            <span>Cuenta</span>
+            <span>Rol</span>
+            <span>Estado</span>
+            <span>Alta</span>
+            <span>Acciones</span>
+          </div>
+          <ul class="lista">
+            @for (cuenta of resto(); track cuenta.id) {
+              <li>
+                <div
+                  class="fila-cuenta"
+                  [class.sel]="cuenta.id === seleccionada()"
+                  (click)="seleccionar(cuenta)"
+                >
+                  <span class="avatar" aria-hidden="true">{{ iniciales(cuenta.nombre) }}</span>
+
+                  <span class="fila-cuerpo">
+                    <span class="fila-nombre">
+                      {{ cuenta.nombre }}
+                      @if (esMia(cuenta)) {
+                        <span class="marca-propia">Yo</span>
+                      }
+                      @if (cuenta.nivelSuperior) {
+                        <span class="marca-superior">Nivel superior</span>
+                      }
+                    </span>
+                    <span class="fila-sub">{{ cuenta.correo }}</span>
+                  </span>
+
+                  <span class="col-rol">{{ etiquetaRol[cuenta.rol] }}</span>
+
+                  <span class="col-estado">
+                    @if (cuenta.estadoCuenta === 'rechazada') {
+                      <span class="estado-cuenta estado-rechazada">
+                        <span class="estado-punto" aria-hidden="true"></span>
+                        Rechazada
+                      </span>
+                    } @else if (cuenta.suspension !== 'ninguna') {
+                      <span class="estado-cuenta estado-suspendida">
+                        <span class="estado-punto" aria-hidden="true"></span>
+                        {{ etiquetaSuspension[cuenta.suspension] }}
+                      </span>
+                    } @else if (!cuenta.activa) {
+                      <span class="estado-cuenta estado-inactiva">
+                        <span class="estado-punto" aria-hidden="true"></span>
+                        Desactivada
+                      </span>
+                    } @else {
+                      <span class="estado-cuenta estado-activa">
+                        <span class="estado-punto" aria-hidden="true"></span>
+                        Activa
+                      </span>
+                    }
+                  </span>
+
+                  <span class="col-fecha tnum">{{ cuenta.creadaEl | date: 'd MMM y' }}</span>
+
+                  <!-- Las acciones sobre nivel superior se deshabilitan con el
+                       motivo a la vista; ocultarlas parecería un fallo. -->
+                  <span class="col-acciones">
+                    @if (cuenta.nivelSuperior) {
+                      <span
+                        class="cuenta-protegida"
+                        role="note"
+                        title="Una cuenta de nivel superior no se modifica desde la interfaz"
+                      >
+                        <app-icono nombre="apagar" [tamano]="13" />
+                        Protegida
+                      </span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        (click)="abrirCambioDeRol(cuenta, $event)"
+                      >
+                        Cambiar rol
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        (click)="abrirSuspension(cuenta, $event)"
+                      >
+                        {{ cuenta.suspension === 'ninguna' ? 'Suspender' : 'Restituir' }}
+                      </button>
+                    }
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+
+  <!-- ===== Confirmación: dice qué implica, no «¿estás seguro?» ===== -->
+  @if (confirmacion(); as c) {
+    <div class="velo" (click)="cerrar()" aria-hidden="true"></div>
+    <div
+      class="modal card"
+      role="dialog"
+      aria-modal="true"
+      appFocoModal
+      (cerrar)="cerrar()"
+      [attr.aria-label]="tituloConfirmacion(c)"
+    >
+      <header class="modal-cabecera">
+        <h2>{{ tituloConfirmacion(c) }}</h2>
+        <button type="button" class="accion-icono" aria-label="Cerrar" (click)="cerrar()">
+          <app-icono nombre="cerrar" [tamano]="16" />
+        </button>
+      </header>
+
+      <form class="modal-cuerpo" (submit)="$event.preventDefault(); confirmar()">
+        @if (c.tipo === 'aprobacion') {
+          <p class="explicacion">
+            @if (c.aprobar) {
+              La cuenta podrá iniciar sesión y operar como profesor.
+            } @else {
+              La cuenta quedará rechazada y no podrá iniciar sesión. Esta resolución quedará
+              registrada.
+            }
+          </p>
+        } @else if (c.tipo === 'rol') {
+          <p class="explicacion">
+            Ahora es <b>{{ etiquetaRol[c.cuenta.rol] }}</b
+            >. El cambio es inmediato y no necesita aprobación de nadie. Sus proyectos y su
+            historial no se tocan.
+          </p>
+          <div class="field">
+            <label for="nuevo-rol">Nuevo rol</label>
+            <select
+              id="nuevo-rol"
+              class="input"
+              [ngModel]="rolElegido()"
+              (ngModelChange)="rolElegido.set($event)"
+              name="rol"
+            >
+              <option value="estudiante">Estudiante</option>
+              <option value="profesor">Profesor</option>
+              <option value="administrador">Administrador</option>
+            </select>
+          </div>
+        } @else {
+          <div class="field">
+            <label for="grado">Qué se le restringe</label>
+            <select
+              id="grado"
+              class="input"
+              [ngModel]="gradoElegido()"
+              (ngModelChange)="gradoElegido.set($event)"
+              name="grado"
+            >
+              <option value="envio">Solo enviar proyectos</option>
+              <option value="total">Todo el acceso</option>
+              <option value="ninguna">Nada · levantar la suspensión</option>
+            </select>
+          </div>
+          <!-- La diferencia entre los dos grados se explica, no se adivina -->
+          <p class="explicacion">{{ explicacionSuspension[gradoElegido()] }}</p>
+          <p class="nota">
+            Suspender no es desactivar: la cuenta sigue existiendo con todo lo suyo y esto se puede
+            levantar cuando quieras.
+          </p>
+
+          <div class="field">
+            <label for="motivo">Motivo</label>
+            <textarea
+              id="motivo"
+              class="input"
+              rows="3"
+              name="motivo"
+              [ngModel]="motivo()"
+              (ngModelChange)="motivo.set($event)"
+            ></textarea>
+            <p class="field-hint">Queda registrado en la bitácora con tu nombre y la fecha.</p>
+          </div>
+        }
+
+        @if (errorAccion()) {
+          <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+            <app-icono nombre="alerta" [tamano]="16" />
+            {{ errorAccion() }}
+          </p>
+        }
+
+        <footer class="modal-pie">
+          <button type="button" class="btn btn-ghost" (click)="cerrar()">Cancelar</button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="guardando() || (c.tipo === 'suspension' && !motivoValido())"
+          >
+            {{ guardando() ? 'Guardando…' : 'Confirmar' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  }
+</section>

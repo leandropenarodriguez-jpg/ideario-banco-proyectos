@@ -1,0 +1,131 @@
+# Montaje completo del backend en modo producción.
+#
+# Sirve para dos cosas:
+#
+#   1. Probar en tu máquina, antes de subir nada, que la imagen y el perfil
+#      `prod` arrancan de verdad. Los fallos de configuración de producción
+#      —una variable que falta, una migración que no corre, el bucket que no
+#      existe— se descubren aquí en un minuto, y no peleándose con los registros
+#      de un proveedor remoto.
+#   2. Levantar el sistema entero en una máquina virtual, si más adelante se
+#      pasa a una. En ese caso hay que añadir delante un proxy con TLS.
+#
+# Uso:
+#   cp .env.prod.example .env.prod   (y rellenarlo)
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod ps
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f backend
+#
+# Al terminar la prueba:
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod down -v
+
+name: ideario-prod
+
+services:
+  postgres:
+    image: postgres:16.14-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+    # Sin `ports`: nadie fuera de la red del compose necesita hablar con la base
+    # de datos. En el compose de desarrollo sí se expone, porque ahí te conectas
+    # con un cliente; aquí exponerlo solo añade superficie de ataque.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_prod_data:/data
+    # La consola de administración tampoco se publica. En desarrollo es cómoda;
+    # en producción es un panel de administración de tus archivos abierto a
+    # internet.
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  minio-init:
+    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb --ignore-existing "local/$${MINIO_BUCKET}"
+        mc anonymous set none "local/$${MINIO_BUCKET}"
+        mc stat "local/$${MINIO_BUCKET}"
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      PORT: 8080
+
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL}
+      JWT_REFRESH_TOKEN_TTL: ${JWT_REFRESH_TOKEN_TTL}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_REGION: ${S3_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_PATH_STYLE_ACCESS: ${S3_PATH_STYLE_ACCESS}
+
+      MAPA_STYLE_URL: ${MAPA_STYLE_URL}
+      MAPA_HEAT_MINIMUM_TOTAL_PROJECTS: ${MAPA_HEAT_MINIMUM_TOTAL_PROJECTS}
+      MAPA_HEAT_MINIMUM_MUNICIPALITIES: ${MAPA_HEAT_MINIMUM_MUNICIPALITIES}
+      MAPA_HEAT_MINIMUM_WEIGHT: ${MAPA_HEAT_MINIMUM_WEIGHT}
+      MAPA_HEAT_LOW_THRESHOLD: ${MAPA_HEAT_LOW_THRESHOLD}
+      MAPA_HEAT_MEDIUM_THRESHOLD: ${MAPA_HEAT_MEDIUM_THRESHOLD}
+      MAPA_HEAT_HIGH_THRESHOLD: ${MAPA_HEAT_HIGH_THRESHOLD}
+
+      ANALISIS_ENDPOINT: ${ANALISIS_ENDPOINT}
+      ANALISIS_API_KEY: ${ANALISIS_API_KEY}
+      ANALISIS_MODELO: ${ANALISIS_MODELO}
+    ports:
+      # Solo en la interfaz local: esto es una prueba en tu máquina, no un
+      # servicio publicado. En una máquina virtual, delante va un proxy con TLS.
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_prod_data:
+  minio_prod_data:

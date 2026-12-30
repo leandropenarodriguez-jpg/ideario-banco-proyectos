@@ -1,0 +1,313 @@
+:host {
+  display: block;
+}
+
+/* Los campos repiten el patrón del formulario porque el encapsulado de Angular
+   no deja que los estilos del padre lleguen aquí. Es lo mismo que hace
+   `selector-ods`, y los valores salen de los tokens: no hay un segundo criterio,
+   hay una segunda copia obligada por el marco. */
+.campo {
+  display: block;
+}
+
+.campo-etiqueta {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.campo-ayuda {
+  margin: 0 0 10px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.campo input,
+.punto-agregar select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  color: var(--ink-900);
+
+  &:focus {
+    outline: none;
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  &:disabled {
+    background: var(--ink-50);
+    color: var(--ink-400);
+  }
+}
+
+.campo-error {
+  margin: 10px 0 0;
+  font-size: var(--text-xs);
+  color: var(--rojo-700);
+}
+
+/* ---------------------------------------------------------- lugares */
+
+.punto-vacio {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 32px 20px;
+  border: 1px dashed var(--ink-200);
+  border-radius: var(--radius-2);
+  background: var(--ink-50);
+  text-align: center;
+  color: var(--ink-500);
+
+  p {
+    margin: 0;
+    font-size: var(--text-base);
+    color: var(--ink-700);
+  }
+}
+
+.punto-nota {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.punto-lugares {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* Toda la pastilla es el objetivo, no solo el texto: es el control que más se
+   pulsa de la pantalla y encogerlo al ancho de la palabra lo haría más difícil
+   de acertar cuanto más corto es el nombre del municipio. */
+/* `--area-tactil` y no una altura propia: es un control de selección que se
+   pulsa constantemente, y el sistema ya fija en 44 px el área mínima de
+   cualquier cosa pulsable. Un objetivo más pequeño no ahorra sitio, ahorra
+   aciertos. */
+.lugar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--area-tactil);
+  padding: 0 12px;
+  border: var(--border-strong);
+  border-radius: var(--radius-1) 0 0 var(--radius-1);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--ink-700);
+  cursor: pointer;
+
+  &:last-child {
+    border-radius: var(--radius-1);
+  }
+}
+
+.lugar--situado {
+  color: var(--verde-700);
+}
+
+.lugar--activo {
+  border-color: var(--azul-600);
+  background: var(--azul-50);
+  color: var(--azul-800);
+  font-weight: 600;
+}
+
+.lugar-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: var(--area-tactil);
+  border: var(--border-strong);
+  border-left: none;
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  background: var(--paper);
+  color: var(--ink-400);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--rojo-600);
+  }
+}
+
+.punto-agregar {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+
+  select {
+    width: auto;
+    min-width: 190px;
+    height: var(--area-tactil);
+    font-size: var(--text-sm);
+  }
+}
+
+.punto-instruccion {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+  color: var(--ink-700);
+}
+
+/* ---------------------------------------------------------- mapa */
+
+.punto-visor {
+  position: relative;
+  border: var(--border);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+}
+
+/**
+ * MapLibre mide su lienzo con `getBoundingClientRect`/`ResizeObserver`, que
+ * bajo el `zoom` de la raíz devuelven un tamaño **ya reducido**, mientras que
+ * el lienzo interno se queda con el tamaño **sin reducir**. El mapa se pinta
+ * bien —WebGL usa su propio tamaño de principio a fin—, pero pulsar para
+ * situar un punto no: MapLibre traduce el píxel de la pantalla a coordenada
+ * como si el lienzo fuera un 25 % más grande de lo que se ve, y el punto cae
+ * lejos de donde se pulsó (medido: un clic en el centro visible resolvía a
+ * más de 100 km de Santa Marta).
+ *
+ * Se corrige anulando el zoom heredado justo en este lienzo —con el mismo
+ * `--zoom-app` que usa el resto de la plataforma para esta cuenta, nunca un
+ * 0.8 suelto— para que, dentro de él, medir y pintar vuelvan a coincidir. El
+ * marco (`.punto-visor`, con su borde y su radio) se queda fuera a propósito:
+ * es un panel más y tiene que verse igual que cualquier otro.
+ */
+.punto-visor-lienzo {
+  height: calc(380px * var(--zoom-app));
+  zoom: calc(1 / var(--zoom-app));
+}
+
+mgl-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.punto-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--area-tactil);
+    height: var(--area-tactil);
+    border: none;
+    background: transparent;
+    color: var(--ink-700);
+    cursor: pointer;
+
+    & + button {
+      border-top: var(--border);
+    }
+  }
+}
+
+/* Gota, no círculo: es la misma forma con la que el mapa territorial marca un
+   proyecto, y la punta señala el píxel exacto en vez de dejar al autor
+   adivinando qué parte de la marca es el punto. */
+.chincheta {
+  display: block;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid var(--paper);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--ink-400);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+
+.chincheta--activa {
+  width: 22px;
+  height: 22px;
+  background: var(--azul-600);
+  cursor: grab;
+}
+
+/* ---------------------------------------------------------- coordenada */
+
+.punto-coordenada {
+  margin-top: 14px;
+}
+
+.punto-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+
+  .campo {
+    width: 150px;
+  }
+
+  .btn {
+    height: 40px;
+  }
+}
+
+.punto-resumen {
+  margin: 10px 0 0;
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.punto-cargando {
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .punto-visor-lienzo {
+    height: calc(300px * var(--zoom-app));
+  }
+
+  .punto-agregar {
+    margin-left: 0;
+    width: 100%;
+
+    select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}

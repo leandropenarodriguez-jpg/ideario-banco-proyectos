@@ -1,0 +1,334 @@
+================================================================================
+IDEARIO — BLOQUE 2.A · MOTOR DE ANÁLISIS
+29 de julio de 2026 · Ana Karina Rivera
+
+ESTADO: los siete criterios de verificación del enunciado están cubiertos.
+Lo que queda —y no es del enunciado— está en la sección 6.
+================================================================================
+
+
+--------------------------------------------------------------------------------
+1. INVESTIGACIÓN PREVIA — QUÉ MIRÉ Y QUÉ ELEGÍ
+--------------------------------------------------------------------------------
+
+TROCEADO
+--------
+
+La evidencia se contradice, y conviene registrarlo para que nadie reabra la
+discusión creyendo que hay consenso:
+
+  - NAACL 2025 Findings: trozos fijos de 200 palabras igualan o superan al
+    troceado semántico, y su coste no se justifica.
+    https://arxiv.org/html/2606.00881v1
+
+  - Evaluación transversal de 36 métodos de segmentación, seis dominios, cinco
+    modelos de embeddings: el troceado consciente del contenido sí mejora, con
+    Paragraph Group Chunking a la cabeza (nDCG@5 ≈ 59%).
+    https://arxiv.org/html/2603.06976
+
+ELEGIDO: grupos de párrafo con 10% de solapamiento. Descartado el troceado
+semántico asistido por modelo.
+
+POR QUÉ: el solapamiento del 10% es la línea base de producción respaldada para
+no perder contexto en la frontera del bloque. Y lo que se analiza aquí no es un
+corpus de recuperación sino una ficha estructurada más sus adjuntos: las
+fronteras naturales ya vienen dadas por el documento, así que pagar troceado por
+modelo sería gastar donde menos rinde.
+
+IMPLEMENTADO: jerarquía de corte párrafo → frase. Nunca a mitad de palabra, con
+prueba que lo comprueba bloque a bloque. Otra prueba verifica que ninguna marca
+del texto original se pierde, porque lo que se pierde ahí ya no se analiza nunca.
+
+
+SÍNTESIS JERÁRQUICA
+-------------------
+
+Iguala o supera ligeramente al procesamiento de contexto completo a coste
+sustancialmente menor. Se mantuvo el método del enunciado; la evidencia lo apoya.
+
+DECISIÓN PROPIA: la síntesis toma la MENOR confianza de los bloques, no la media.
+Promediar dejaría que dos observaciones seguras taparan una insegura, y el
+ingeniero leería como firme algo que no lo es.
+
+
+SALIDA ESTRUCTURADA — EL HALLAZGO QUE CAMBIÓ EL DISEÑO
+------------------------------------------------------
+
+  - JSONSchemaBench: https://arxiv.org/pdf/2501.10868
+  - Structured Output Benchmark: https://arxiv.org/pdf/2604.25359
+
+Todos los modelos superan el 84% de JSON válido. NINGUNO pasa del 80,4% de
+exactitud de valores. Esa brecha es alucinación DENTRO del esquema: JSON
+impecable con contenido que no está en ninguna parte. Los bancos que solo miden
+esquema no la detectan.
+
+  - «Let Me Speak Freely?»: https://arxiv.org/pdf/2408.02442
+    Forzar formato puede degradar el razonamiento.
+
+CONSECUENCIA: validar el esquema es necesario y NO suficiente. El anti-invención
+no puede ser una súplica en el prompt. Implementado como algo verificable:
+
+  1. Cada hallazgo cita su origen: campo de la ficha o índice de bloque.
+  2. Una pasada propia comprueba que la cita apunta a algo que existe.
+  3. Lo que no se rastrea se descarta.
+  4. Una dimensión que se queda sin hallazgos pasa a AUSENTE — sostener una
+     valoración cuyos apoyos resultaron inventados sería heredar la invención.
+
+El ORDEN importa: primero se descarta lo no rastreable y solo después se exige la
+rúbrica completa. Al revés, una rúbrica que pasa el conteo podría estar sostenida
+entera por hallazgos inventados.
+
+
+DEPENDENCIAS
+------------
+
+  - Apache PDFBox 3.0.8 — https://pdfbox.apache.org/security.html
+    Las CVE de entidades externas XML son de las ramas 1.8.x y 2.0.x.
+  - Apache POI 5.5.1 — ZipSecureFile, con setMinInflateRatio y setMaxEntrySize.
+  - CERT IDS04-J — java.util.zip no protege por sí solo.
+    https://wiki.sei.cmu.edu/confluence/spaces/java/pages/88487470/IDS04-J.+Safely+extract+files+from+ZipInputStream
+
+
+--------------------------------------------------------------------------------
+2. PRUEBAS
+--------------------------------------------------------------------------------
+
+$ ./mvnw.cmd verify
+    [INFO] Tests run: 477, Failures: 0, Errors: 0, Skipped: 0
+    [INFO] BUILD SUCCESS
+    [INFO] Total time:  08:53 min
+
+Eran 351 al empezar el bloque. LA SUITE ENTERA CORRE SIN LLAMAR A NINGÚN
+PROVEEDOR EXTERNO: el orquestador pasa por el motor determinista, que vive en
+las fuentes de prueba. Está ahí y no en main a propósito — si viviera en main,
+bastaría una configuración equivocada para que producción analizara con
+respuestas de mentira sin que nada fallara.
+
+El adaptador HTTP sí se ejercita contra un servidor de verdad: uno levantado en
+la propia prueba (com.sun.net.httpserver, JDK, sin dependencias). Así se
+comprueban de verdad los códigos de estado, la cabecera Retry-After y el corte
+por tiempo. Un doble del cliente HTTP habría dado por buena la clasificación de
+fallos sin haberla ejercitado nunca.
+
+Fallos reales por el camino:
+
+    ERROR: relation "idx_project_analyses_project_id" already exists
+        Lo creaba la V1.
+
+    [FK sin índice: analysis_settings.updated_by]
+    [FK sin índice: project_analyses.edited_by]
+        AGENTS.md §6 exige índice en toda clave foránea.
+
+    InfrastructureIntegrationTest: FK sin índice
+        El índice de analysis_settings.faculty_id era PARCIAL y esa comprobación
+        los excluye a propósito: un índice parcial no resuelve el borrado de la
+        fila referenciada.
+
+    DuplicateMappingException: ProjectAnalysisEntity duplicada
+        Quedaba un esbozo sin usar en project.domain desde los cimientos. La
+        tabla es del módulo analysis; se retiró el esbozo.
+
+    Bomba de descompresión: la prueba esperaba que saltara el control de RATIO y
+    saltó el de TAMAÑO. Se comprobó por qué antes de tocar nada: el corte por
+    tamaño ocurre mientras se lee, así que la bomba nunca se materializa en
+    memoria. Ese orden es mejor que el que yo había asumido, así que se corrigió
+    la aserción y se añadió una segunda prueba que sí ejercita el ratio.
+
+    [el análisis se quedaba en «pendiente» para siempre]
+        Lo destaparon las pruebas de API, y no antes porque hasta entonces nada
+        recorría el camino asíncrono entero. `ejecutarTrasConfirmar` llamaba a
+        `ejecutar` sobre `this`: llamada interna, así que @Async y @Transactional
+        se quedaban en el proxy y no se aplicaban. El análisis corría en el hilo
+        de la petición, sin transacción, y nada de lo que hacía se guardaba. El
+        disparo vive ahora en AnalisisDeProyectoService, que es otro bean.
+
+    [analysis_settings desaparecía entre pruebas]
+        El TRUNCATE ... CASCADE del banco de pruebas se llevaba por delante el
+        ajuste global que siembra la V12, porque la tabla referencia a faculties
+        y a users. La limpieza lo repone, para que el punto de partida de cada
+        prueba sea el de una base recién migrada.
+
+
+--------------------------------------------------------------------------------
+3. CRITERIOS DE VERIFICACIÓN DEL ENUNCIADO
+--------------------------------------------------------------------------------
+
+  [x] La suite completa corre sin llamar a ningún proveedor externo.
+  [x] Una salida que no cumple el esquema no se guarda.
+      AnalizadorDeProyectoTest.unaSalidaQueNoCumpleElEsquemaNoSeGuarda
+      y seReintentaElNumeroAcotadoDeVeces (3 llamadas, ni una más).
+  [x] Un documento sin una sección produce «ausente», no contenido inventado.
+      unaSeccionAusenteSeReportaComoAusenteYNoSeRellena
+  [x] Una bomba de descompresión se rechaza sin agotar memoria ni disco.
+      unaBombaDeDescompresionSeRechazaSinAgotarMemoria
+  [x] En semiautomático, la edición conserva el original recuperable.
+      edited_json junto a result_json; la respuesta expone los dos.
+  [x] Sin clave configurada el sistema arranca y reporta el análisis
+      deshabilitado con mensaje comprensible. MotorDeshabilitadoTest, 5 pruebas.
+  [x] Una decisión automática se distingue de una humana en el historial.
+      AnalisisApiTest.enAutomaticoLaDecisionQuedaMarcadaYApuntaAlAnalisis y
+      elHistorialDistingueLaDecisionAutomaticaDeLaHumana: `automated` y
+      `analysis_id` quedan escritos y GET /proyectos/{id}/historial los expone.
+      Guardar la marca y no mostrarla dejaría el nombre del administrador
+      firmando lo que no leyó.
+
+
+--------------------------------------------------------------------------------
+4. DECISIONES DE DISEÑO
+--------------------------------------------------------------------------------
+
+- El modo arranca en MANUAL. Encender la IA es una decisión explícita, no lo que
+  ocurre por no configurar nada.
+
+- El modo es tabla propia con anulación por facultad, no una columna en
+  `faculties`: es política de operación, no un atributo de la facultad.
+
+- Cambiar el modo exige nivel superior Y reautenticación, igual que la carga
+  masiva de taxonomía. Entregar decisiones a una máquina no puede quedar a un
+  clic de una sesión abierta y desatendida.
+
+- El lanzamiento devuelve 202. Un 200 con resultado obligaría a bloquear un hilo
+  durante un minuto.
+
+- La ejecución se dispara tras confirmar la transacción del encolado. Dentro, un
+  rollback dejaría un análisis corriendo sobre una fila inexistente.
+
+- La ficha viaja en CADA bloque: dimensiones como la coherencia entre problema,
+  objetivos y metodología no se pueden juzgar sobre un trozo suelto.
+
+- Los índices de bloque corren entre documentos. Dos bloques con el mismo número
+  harían ambigua cualquier cita.
+
+- Ni la ficha, ni el texto, ni la respuesta del modelo, ni la clave del proveedor
+  aparecen en ningún toString ni en ningún log. Se registran tipos y conteos.
+
+- Reintento y protocolo van en clases distintas. El adaptador sabe hablar; el
+  MotorResiliente sabe cuándo insistir. Juntarlos obligaría a reimplementar la
+  política de reintento en cada proveedor nuevo, que es lo que el puerto evita.
+
+- Solo se reintenta el fallo PASAJERO. Una clave rechazada o una petición mal
+  formada fallarán igual las veces que se repitan: insistir ahí solo alarga la
+  espera del administrador y gasta cuota. La diferencia vive en el TIPO de la
+  excepción y no en el texto del mensaje: leer mensajes para decidir se rompe en
+  cuanto alguien reescribe uno.
+
+- El cortafuegos tiene TRES situaciones, no dos. Pasado el descanso deja salir
+  UNA llamada de prueba, no la cola entera. Si falla, se cierra de inmediato sin
+  esperar a acumular el umbral otra vez. Reabrir de golpe mandaría contra un
+  proveedor todavía caído toda la cola que se hubiera acumulado.
+
+- Lo que pida el proveedor manda sobre la espera propia: un 429 con Retry-After
+  es él diciendo cuándo volver, e ignorarlo es la forma más rápida de que corte
+  del todo.
+
+- La temperatura va a cero. Sin eso, dos análisis del mismo proyecto pueden
+  decir cosas distintas y nadie puede explicar por qué, que es exactamente lo
+  que no se le puede defender a un autor.
+
+- LA MÁQUINA NO RECHAZA NUNCA. Rechazar es terminal —solo un nivel superior lo
+  deshace— y cerrarle la puerta a un proyecto por lo que dijo un modelo es la
+  decisión de más peso que este sistema puede tomar. Devolver es reversible,
+  deja al autor algo que corregir y pone a una persona de vuelta en el circuito.
+  El servicio de validación recibe un BOOLEANO y no una ReviewDecision, para que
+  el rechazo automático no sea una opción que haya que prohibir sino una que no
+  se puede expresar.
+
+- Se devuelve, y no se aprueba, ante una dimensión ausente, una confianza baja o
+  una rúbrica incompleta. Ausente significa que el proyecto no aporta con qué
+  juzgar; aprobar igual sería aprobar lo que nadie ha leído.
+
+- La decisión automática corre en TRANSACCIÓN PROPIA. Si compartiera con el
+  análisis, un administrador que moviera el proyecto mientras el modelo trabaja
+  tiraría abajo también el análisis recién terminado, que es válido y costó
+  dinero. Separadas, lo peor que pasa es que el análisis quede esperando a una
+  persona: el fallo cae del lado seguro.
+
+
+--------------------------------------------------------------------------------
+5. LO QUE QUEDA HECHO
+--------------------------------------------------------------------------------
+
+V12: modo global anulable por facultad con índices únicos parciales que impiden
+dos ajustes globales; estados del análisis; auditoría de coste, modelo y versión
+del prompt; edited_json; marca `automated` y `analysis_id`; caché de texto.
+
+Puerto MotorDeAnalisis con su configuración tipada. Sin clave, el sistema arranca
+y explica por qué no analiza.
+
+Extracción de PDF y DOCX con topes de tamaño y páginas; lo no analizable se
+registra con motivo. Defensas del comprimido según IDS04-J. Extracción aislada
+del hilo de petición, que se INTERRUMPE al agotarse el tiempo, y cacheada por
+adjunto.
+
+Troceado por grupos de párrafo con solapamiento. Ensamblado del insumo con la
+ficha como fuente principal.
+
+Lector estricto de la salida, verificador de citas, sintetizador y orquestador
+con reintento acotado.
+
+Cinco endpoints, asíncronos, con la edición junto al original, y sus pruebas de
+recorrido HTTP completo: códigos, autorización por rol y lo que queda escrito.
+
+Adaptador HTTP con reintento de espera creciente y cortafuegos. Techo de gasto
+que detiene el análisis en vez de dejarlo consumir.
+
+Decisión automática marcada, apuntando a su análisis y visible en el historial.
+
+
+--------------------------------------------------------------------------------
+6. LO QUE QUEDA — Y NO ES DEL ENUNCIADO
+--------------------------------------------------------------------------------
+
+- NADIE HA HABLADO CON UN PROVEEDOR DE VERDAD. El adaptador está probado contra
+  un servidor HTTP levantado en la propia prueba, pero no contra un servicio
+  real: no hay clave y llamar a uno cuesta dinero. Lo que eso deja sin verificar
+  es concreto y conviene decirlo: que el proveedor elegido acepte exactamente
+  este cuerpo de petición, y que su salida guiada por esquema encaje con la
+  rúbrica sin ajustes. El protocolo es el común de la familia, pero cada
+  proveedor tiene sus detalles.
+
+- EL MODO POR FACULTAD NO SE PUEDE CAMBIAR DESDE FUERA. La tabla lo soporta y el
+  servicio tiene los métodos, pero solo hay endpoint para el modo global. El
+  global sí se cambia desde el panel, con reautenticación.
+
+
+--------------------------------------------------------------------------------
+7. LA PANTALLA (29 de julio)
+--------------------------------------------------------------------------------
+
+El análisis se lanza y se lee desde la ficha del proyecto, en la columna
+principal. Comprimirlo en la lateral obligaría a esconder las citas, que son lo
+único que permite comprobar lo que dice.
+
+CADA HALLAZGO SALE CON SU CITA, TRADUCIDA. El backend guarda
+`origenReferencia: "metodologia"`; la pantalla muestra «Metodología». Un
+`origenReferencia` no le dice nada a quien revisa; el nombre del campo le dice
+dónde mirar. Un campo desconocido se muestra tal cual en vez de esconderse: más
+vale una etiqueta fea que un hallazgo que parece no tener origen.
+
+La corrección humana existe, y con una asimetría deliberada: los hallazgos se
+pueden QUITAR pero no ESCRIBIR. Cada uno lleva la cita que lo hace rastreable, y
+dejar inventar uno obligaría a inventar también su origen; entonces la cita
+dejaría de significar «esto se puede comprobar». Retirarlo, en cambio, dice «esta
+evidencia no se sostiene», que es una corrección. Es la misma asimetría que hace
+que la máquina pueda devolver pero no rechazar.
+
+El original de la máquina se conserva y se puede volver a mirar desde el pie.
+Guardarlo sin dejar compararlo lo convertiría en un dato muerto en la base.
+
+DOS FALLOS QUE ESTO DESTAPÓ, y que valen más que la pantalla:
+
+    La ejecución asíncrona no corría. El ejecutor se llamaba a sí mismo, así que
+    @Async y @Transactional se quedaban en el proxy: el análisis corría en el
+    hilo de la petición, sin transacción, y se quedaba en «pendiente» para
+    siempre. Nada lo había recorrido entero hasta que hubo pruebas de API.
+
+    La página de detalle no tenía ni un enlace en toda la aplicación. La ruta
+    existía y solo se llegaba escribiendo la URL. Construir una pantalla y no
+    dejarle puerta es un fallo que no aparece en ninguna prueba.
+
+Y como sin clave no se puede generar un análisis de verdad —y una pantalla que
+solo se puede mirar vacía no se puede juzgar—, el perfil `demo` siembra dos ya
+completados: uno limpio y otro con una dimensión ausente y otra de confianza
+baja. El modelo se llama `demostracion-sin-proveedor` y la pantalla enseña ese
+nombre, así que no hay forma de confundirlo con la salida de un modelo real.

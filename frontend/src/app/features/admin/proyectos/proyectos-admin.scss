@@ -1,0 +1,276 @@
+:host {
+  // La pantalla se acota al alto de la ventana y NO crece: es lo que permite
+  // que el catálogo se desplace por dentro. Si creciera, la barra de la página
+  // se llevaría los filtros y la ficha hacia arriba justo cuando se están
+  // usando para recorrerlo.
+  //
+  // El alto se compone con los tokens del armazón —su cabecera y el relleno de
+  // `.contenido-principal`— y no con un número medido a ojo: si el armazón
+  // cambia de altura, esto le sigue. Un `max-height: 100%` no serviría, porque
+  // ningún ancestro tiene alto propio contra el que resolver ese porcentaje.
+  // Esta pantalla se sale del tope de 1280 px del armazón, **solo ella**.
+  //
+  // Es una excepción declarada a `DISENO.md`: ese tope existe para que un texto
+  // largo no se lea de pared a pared, y aquí no hay texto largo sino una
+  // rejilla de fichas. Encajonada en 1280 px sobre un monitor ancho, la rejilla
+  // aprieta las tarjetas y deja trescientos píxeles muertos a cada lado.
+  //
+  // Se hace con márgenes negativos calculados desde los tokens del propio
+  // armazón —**no se toca el armazón**, que es de todas las pantallas—. El
+  // `clamp` impide los dos extremos: nunca más estrecha que su contenedor y
+  // nunca desbordando en una ventana pequeña.
+  --ancho-disponible: calc(var(--ancho-ventana) - var(--sidebar-w) - var(--sp-5) * 2);
+  --desborde: clamp(0px, calc((var(--ancho-disponible) - 100%) / 2), 220px);
+
+  display: flex;
+  height: calc(var(--alto-ventana-dinamico) - var(--header-h) - var(--sp-5) * 2);
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin-inline: calc(var(--desborde) * -1);
+}
+
+// ----- Barra de búsqueda y filtros ------------------------------------------
+
+.filtros {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+// La entrada al análisis se alinea a la derecha, debajo de los filtros: es una
+// salida a otro sitio, no un filtro más, y ponerla en la fila los haría
+// competir.
+.entrada-analisis {
+  justify-self: end;
+}
+
+/**
+ * En la cara pública no hay filtros —los trae el repositorio incrustado— y esta
+ * fila solo sostiene el conmutador. El buscador, las cuatro fichas y el panel de
+ * periodo viven ahora en `app-barra-de-filtros`, con sus propios estilos.
+ */
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+// ----- Catálogo --------------------------------------------------------------
+
+.reparto {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.catalogo {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.catalogo__cabecera {
+  display: flex;
+  // `flex-start` y no `baseline`: el título lleva debajo una línea de alcance,
+  // así que su bloque es más alto que el recuento y alinearlos por la primera
+  // base de texto dejaba el recuento colgando a media altura.
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+
+  h2 {
+    color: var(--ink-900);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+}
+
+// Al final de la fila de filtros, empujado a la derecha: es de otra naturaleza
+// que las fichas —no recorta el catálogo, cambia de catálogo— y separarlo evita
+// leerlo como un filtro más.
+.vista-cambio {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 3px;
+  border: var(--border);
+  // Cápsula, pero contenida: el radio se calcula sobre la altura para que los
+  // extremos sean arcos y no medias circunferencias. `999px` daría la píldora
+  // que `DISENO.md` no quiere.
+  border-radius: 10px;
+  background: var(--ink-50);
+
+  button {
+    position: relative;
+    z-index: 1;
+    min-height: 30px;
+    padding: 0 var(--sp-3);
+    border: 0;
+    background: transparent;
+    color: var(--ink-500);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 160ms var(--ease);
+
+    &[aria-pressed='true'] {
+      color: var(--azul-800);
+    }
+
+    &:hover[aria-pressed='false'] {
+      color: var(--ink-900);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--azul-600);
+      outline-offset: -2px;
+      border-radius: 8px;
+    }
+  }
+}
+
+// La pastilla se desplaza en vez de aparecer y desaparecer: el movimiento es lo
+// que dice que son dos posiciones de un mismo control.
+.vista-cambio__pastilla {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border: var(--border);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  transition: transform 180ms var(--ease);
+}
+
+.vista-cambio--publica .vista-cambio__pastilla {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vista-cambio__pastilla {
+    transition: none;
+  }
+}
+
+// Qué contiene esta pantalla, dicho una vez y en voz baja: es contexto, no un
+// aviso, así que no compite con el título ni con las tarjetas.
+.catalogo__alcance {
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+
+  a {
+    color: var(--azul-700);
+    font-weight: 600;
+
+    &:hover {
+      color: var(--azul-800);
+    }
+  }
+}
+
+.catalogo__recuento {
+  color: var(--ink-500);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/** Aquí está el desplazamiento propio del catálogo. */
+.catalogo__lienzo {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  // Un contenedor con desplazamiento recorta en su borde de relleno: una tarjeta
+  // que se levanta 2 px al pasar el cursor —y que proyecta sombra y saca un
+  // anillo de foco 4 px por fuera— pierde el canto contra el borde de arriba y
+  // parece cortada. El aire vertical es exactamente el sitio de ese relieve, no
+  // una separación estética.
+  padding-block: var(--sp-2);
+  // Aire a la derecha para que la barra de desplazamiento no toque las fichas.
+  padding-right: var(--sp-3);
+  // La última fila visible se corta: es el desplazamiento haciendo su trabajo, y
+  // esconderla del todo sería peor —el catálogo parecería terminar en la fila de
+  // arriba cuando quedan proyectos debajo—. Lo que no puede es cortarse a
+  // cuchillo, porque entonces parece un fallo de maquetación en vez de una
+  // lista que sigue. Se desvanece.
+  //
+  // El desvanecido mide lo mismo que el relleno inferior de la rejilla, así que
+  // al llegar al final cae **entero sobre ese hueco** y no llega a apagar ni un
+  // píxel de la última tarjeta. Si los dos valores dejan de coincidir, el final
+  // del recorrido se vería atenuado sin motivo.
+  mask-image: linear-gradient(to top, transparent 0, #000 var(--sp-6));
+}
+
+/**
+ * Tres columnas fijas y no «las que quepan».
+ *
+ * Con `auto-fill` la rejilla mete cuatro columnas en cuanto hay sitio, y cuatro
+ * tarjetas en dos tercios de pantalla dejan cada título en una franja donde no
+ * cabe ni media frase: se corta con puntos suspensivos y hay que abrir el
+ * proyecto para saber de qué va, que es justo lo que un catálogo tiene que
+ * evitar. A tres, la tarjeta gana un tercio de ancho y el título entra entero.
+ *
+ * `minmax(0, 1fr)` y no `1fr`: el mínimo por defecto de una columna es el ancho
+ * de su contenido, así que un título largo sin cortar ensancharía la columna y
+ * desbordaría la rejilla en lugar de partirse.
+ */
+.catalogo__rejilla {
+  display: grid;
+  gap: var(--sp-4);
+  // Coincide con el desvanecido del lienzo, a propósito: ver `.catalogo__lienzo`.
+  padding-bottom: var(--sp-6);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+// Al final de la rejilla y centrado: es el pie del recorrido, no una acción de
+// la pantalla. Va dentro del lienzo que se desplaza, así que aparece cuando se
+// llega abajo y no compite con los filtros.
+.catalogo__mas {
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--sp-4);
+}
+
+// ----- Estrecho --------------------------------------------------------------
+
+/** Dos columnas antes que apretar tres en una franja de portátil pequeño. */
+@media (max-width: 1180px) {
+  .catalogo__rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/**
+ * Por debajo de este ancho, un tercio de columna no es una ficha: es una franja
+ * donde el título del proyecto se parte en cinco líneas. Se apila, y entonces el
+ * desplazamiento vuelve a ser el de la página, que es lo natural cuando hay una
+ * sola columna. La rejilla recupera las que quepan porque ya dispone del ancho
+ * completo.
+ */
+@media (max-width: 1024px) {
+  :host {
+    height: auto;
+  }
+
+  .catalogo__lienzo {
+    overflow-y: visible;
+    padding-right: 0;
+    // Sin desplazamiento propio no hay nada que se corte, y el desvanecido
+    // apagaría el final de una lista que termina de verdad.
+    mask-image: none;
+  }
+
+  .catalogo__rejilla {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}

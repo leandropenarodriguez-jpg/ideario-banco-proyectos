@@ -1,0 +1,418 @@
+// Gestión de cuentas. Mismo lenguaje del sistema: papel blanco, borde fino,
+// poca masa de color. Listas sin filetes (DISENO.md §5): separan el ritmo y el
+// relleno, no una línea.
+
+.cuentas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.skel-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+// ----- Filtros --------------------------------------------------------------
+.filtros {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) 0;
+  flex-wrap: wrap;
+
+  select {
+    min-height: var(--area-tactil);
+    padding: 0 var(--sp-2);
+    border: var(--border-strong);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--ink-700);
+  }
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 220px;
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-500);
+
+  &:focus-within {
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  input {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--ink-900);
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+// ----- Lista ----------------------------------------------------------------
+.lista {
+  margin: 0;
+  padding: var(--sp-2) 0;
+  list-style: none;
+}
+
+.lista-cabecera {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 110px 190px 100px 250px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-1);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.fila-cuenta {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 110px 190px 100px 250px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 9px var(--sp-4);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-50);
+  }
+
+  // Selección: azul plano. Sin borde, sin sombra, sin barra lateral.
+  &.sel {
+    background: var(--azul-100);
+
+    .fila-nombre {
+      color: var(--azul-800);
+    }
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.fila-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fila-nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-900);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila-sub {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-rol,
+.col-fecha {
+  font-size: var(--text-sm);
+  color: var(--ink-500);
+}
+
+.col-acciones {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-start;
+}
+
+.estado-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 24px;
+  padding: 0 8px;
+  background: var(--paper);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  font-size: var(--text-xs);
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+.estado-punto {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink-400);
+}
+
+.estado-activa .estado-punto {
+  background: var(--verde-600);
+}
+
+.estado-suspendida .estado-punto {
+  background: var(--ambar-600);
+}
+
+.estado-rechazada .estado-punto {
+  background: var(--rojo-600);
+}
+
+.estado-inactiva .estado-punto {
+  background: var(--ink-400);
+}
+
+.cuenta-protegida {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 8px;
+  background: var(--paper);
+  border: 1px solid var(--violeta-600);
+  border-radius: var(--radius-1);
+  font-size: var(--text-xs);
+  color: var(--violeta-700);
+}
+// ----- Marcas ---------------------------------------------------------------
+// Delineadas, no rellenas: poca masa de color.
+.marca-superior {
+  padding: 1px 6px;
+  border: 1px solid var(--violeta-600);
+  border-radius: var(--radius-1);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--violeta-700);
+}
+
+.marca-propia {
+  padding: 1px 6px;
+  border: 1px solid var(--azul-600);
+  border-radius: var(--radius-1);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--azul-700);
+}
+
+.marca-suspension {
+  padding: 2px 7px;
+  border: 1px solid var(--ambar-600);
+  border-radius: var(--radius-1);
+  font-size: var(--text-xs);
+  color: var(--ambar-700);
+}
+
+.marca-inactiva {
+  font-size: var(--text-xs);
+  color: var(--ink-400);
+}
+
+.marca-normal {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+/* La acción imposible se explica en vez de desaparecer. */
+.nota-inerte {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 260px;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--ink-500);
+  text-align: right;
+}
+
+// ----- Pendientes -----------------------------------------------------------
+.pendientes {
+  border-color: var(--ambar-600);
+
+  .card-head h2 {
+    color: var(--ambar-700);
+  }
+}
+
+.fila-pendiente {
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  cursor: default;
+
+  &:hover {
+    background: var(--ambar-100);
+  }
+
+  .avatar {
+    border-color: var(--ambar-600);
+    color: var(--ambar-700);
+  }
+}
+
+// ----- Modal ----------------------------------------------------------------
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(13, 27, 46, 0.32);
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 41;
+  width: min(480px, calc(var(--ancho-ventana) - var(--sp-5) * 2));
+  translate: -50% -50%;
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-pop);
+}
+
+.modal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) 0;
+
+  h2 {
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+}
+
+.modal-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.explicacion {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--ink-700);
+}
+
+.nota {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0 var(--sp-4);
+}
+
+.accion-icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: var(--area-tactil);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: none;
+  color: var(--ink-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ink-100);
+    color: var(--ink-700);
+  }
+}
+
+textarea.input {
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+// En estrecho se replantea la fila, no se desborda.
+@media (max-width: 1000px) {
+  .lista-cabecera {
+    display: none;
+  }
+  .fila-cuenta {
+    grid-template-columns: 34px minmax(0, 1fr);
+    row-gap: var(--sp-2);
+  }
+
+  .col-rol,
+  .col-estado,
+  .col-fecha,
+  .col-acciones {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .nota-inerte {
+    max-width: none;
+    text-align: left;
+  }
+}
+
+.card-head-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.enlace-auditoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--azul-700);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 620px) {
+  .card-head-acciones {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+}

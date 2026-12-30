@@ -1,0 +1,195 @@
+<app-cabecera-publica destino="/" />
+
+<main class="pagina" id="contenido-principal">
+  <header class="intro">
+    <p class="kicker">Referencia abierta</p>
+    <h1>Los 17 Objetivos de Desarrollo Sostenible</h1>
+    <p class="entrada">
+      Son el marco con el que el mundo mide si un proyecto deja algo mejor de lo que encontró. Aquí
+      está cada uno explicado desde lo que tendría que tener tu proyecto para aportarle: qué busca,
+      cómo se traduce en una intervención y en qué se nota que la contribución es real y no de
+      oídas.
+    </p>
+    <p class="entrada-fina">
+      Esta guía es de consulta abierta y no la escribe una inteligencia artificial. La elección de
+      tus ODS la haces tú.
+    </p>
+  </header>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <div class="rejilla" aria-hidden="true">
+        @for (hueco of [1, 2, 3, 4, 5, 6, 7, 8]; track hueco) {
+          <app-skeleton alto="76px" />
+        }
+      </div>
+      <p class="visually-hidden" aria-live="polite">Cargando los objetivos.</p>
+    }
+
+    @case ('error') {
+      <app-estado-error
+        titulo="No se pudo cargar la guía"
+        detalle="No fue posible consultar el catálogo de objetivos. Inténtalo de nuevo."
+        (reintentar)="cargar()"
+      />
+    }
+
+    @default {
+      <!--
+        Los diecisiete, enteros y a la vista. Es la parte que arregla el problema
+        del carrusel: nada queda a trece pulsaciones de distancia.
+      -->
+      <section class="bloque" aria-labelledby="titulo-rejilla">
+        <h2 id="titulo-rejilla">Los diecisiete, de un vistazo</h2>
+        <ul class="rejilla">
+          @for (objetivo of catalogo(); track objetivo.numero) {
+            <li>
+              <button
+                type="button"
+                class="tarjeta-ods"
+                [class.elegido]="esElegido(objetivo.numero)"
+                [attr.aria-current]="esElegido(objetivo.numero) ? 'true' : null"
+                (click)="elegir(objetivo.numero)"
+              >
+                <span
+                  class="chapa"
+                  [style.background]="objetivo.color"
+                  [style.color]="objetivo.tinta"
+                >
+                  <span class="chapa-numero">{{ objetivo.numero }}</span>
+                  <app-icono [nombre]="objetivo.icono" [tamano]="20" />
+                </span>
+                <span class="tarjeta-texto">
+                  <span class="tarjeta-nombre">{{ objetivo.nombre }}</span>
+                  @if (objetivo.ficha) {
+                    <span class="tarjeta-resumen">{{ objetivo.ficha.queBusca }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- ===== El recorrido en detalle ===== -->
+      @if (elegido(); as objetivo) {
+        <section class="detalle" aria-labelledby="titulo-detalle" (keydown)="alPulsarTecla($event)">
+          <div class="detalle-barra">
+            <h2 id="titulo-detalle">En detalle</h2>
+            <div class="recorrido">
+              <!--
+                Posición escrita, no puntitos: «4 de 17» se lee de una vez, y
+                diecisiete puntos no los cuenta nadie.
+              -->
+              <p class="posicion tnum">{{ posicion() }} de {{ total() }}</p>
+              <button
+                type="button"
+                class="paso"
+                aria-label="Objetivo anterior"
+                (click)="anterior()"
+              >
+                <app-icono nombre="chevron" [tamano]="18" />
+              </button>
+              <button
+                type="button"
+                class="paso siguiente"
+                aria-label="Objetivo siguiente"
+                (click)="siguiente()"
+              >
+                <app-icono nombre="chevron" [tamano]="18" />
+              </button>
+            </div>
+          </div>
+
+          <article
+            class="card panel"
+            tabindex="-1"
+            #panelDetalle
+            [attr.aria-label]="'Objetivo ' + objetivo.numero + ': ' + objetivo.nombre"
+          >
+            <!-- El cambio de panel se anuncia; el foco ya está aquí dentro. -->
+            <p class="visually-hidden" aria-live="polite">
+              Objetivo {{ objetivo.numero }} de {{ total() }}: {{ objetivo.nombre }}.
+            </p>
+
+            <header class="panel-cabecera">
+              <span
+                class="chapa chapa-grande"
+                [style.background]="objetivo.color"
+                [style.color]="objetivo.tinta"
+              >
+                <span class="chapa-numero">{{ objetivo.numero }}</span>
+                <app-icono [nombre]="objetivo.icono" [tamano]="28" />
+              </span>
+              <div>
+                <p class="panel-kicker">Objetivo {{ objetivo.numero }}</p>
+                <h3>{{ objetivo.nombre }}</h3>
+              </div>
+            </header>
+
+            @if (objetivo.ficha; as ficha) {
+              <div class="panel-cuerpo">
+                <p class="que-busca">{{ ficha.queBusca }}</p>
+
+                <div class="apartado">
+                  <h4>En un proyecto</h4>
+                  <p>{{ ficha.enUnProyecto }}</p>
+                </div>
+
+                <div class="apartado">
+                  <h4>Un ejemplo</h4>
+                  <p class="ejemplo">{{ ficha.ejemplo }}</p>
+                </div>
+
+                <div class="apartado">
+                  <h4>Se nota en que…</h4>
+                  <ul class="senales">
+                    @for (senal of ficha.senales; track senal) {
+                      <li>
+                        <app-icono nombre="check" [tamano]="15" />
+                        <span>{{ senal }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+
+                @if (avisoDePrecision(); as aviso) {
+                  <p class="aviso-sistema aviso-sistema--atencion aviso-sistema--bloque">
+                    {{ aviso }}
+                  </p>
+                }
+              </div>
+            } @else {
+              <p class="panel-cuerpo">
+                Este objetivo todavía no tiene ficha en la guía. Su nombre y su color son los
+                oficiales.
+              </p>
+            }
+
+            <footer class="venta">
+              <h4>¿Cómo aplicaría a mi proyecto?</h4>
+              <p>
+                El análisis lee tu ficha y tus documentos y <b>propone</b> qué objetivos podrían
+                aplicar, <b>señalando el párrafo</b> en el que se apoya cada uno y diciéndote
+                <b>cuándo no está seguro</b>. No decide por ti: la declaración sigue siendo tuya.
+              </p>
+
+              @if (!autenticado()) {
+                <div class="venta-acciones">
+                  <a class="btn btn-secondary" routerLink="/acceso">Entrar</a>
+                  <a class="btn btn-ghost" routerLink="/registro">Crear cuenta</a>
+                </div>
+              } @else {
+                <div class="venta-acciones">
+                  <a class="btn btn-secondary btn-sm" [routerLink]="rutaPanel()">
+                    Ir a mis proyectos
+                  </a>
+                </div>
+              }
+            </footer>
+          </article>
+        </section>
+      }
+    }
+  }
+</main>

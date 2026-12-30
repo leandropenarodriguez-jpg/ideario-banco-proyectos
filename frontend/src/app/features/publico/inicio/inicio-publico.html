@@ -1,0 +1,251 @@
+<app-cabecera-publica destino="/" [mostrarPortada]="false" />
+
+<main class="inicio-publico">
+  <section class="hero" aria-labelledby="titulo-inicio">
+    <div class="hero-copy">
+      <p class="eyebrow"><span aria-hidden="true"></span> Banco de proyectos · Caribe colombiano</p>
+      <h1 id="titulo-inicio">Las ideas del territorio, <em>en movimiento.</em></h1>
+      <p class="hero-lead">
+        Ideario reúne, valida y pone en consulta abierta los proyectos académicos de los ocho
+        departamentos del Caribe para convertir la investigación en decisiones de territorio.
+      </p>
+
+      <form class="busqueda-hero" (ngSubmit)="buscar()">
+        <label class="campo-busqueda">
+          <app-icono nombre="buscar" [tamano]="18" />
+          <span class="visually-hidden">Buscar proyectos publicados</span>
+          <input
+            name="texto"
+            type="search"
+            [(ngModel)]="texto"
+            placeholder="Busca por tema, municipio, universidad o palabra clave"
+            autocomplete="off"
+          />
+        </label>
+        <button class="btn btn-primary" type="submit">Explorar proyectos</button>
+      </form>
+
+      <div class="atajos" aria-label="Búsquedas rápidas">
+        <span class="atajos-rotulo">Explorar rápido:</span>
+        @for (tema of sugerencias; track tema) {
+          <button type="button" class="atajo" (click)="buscarTema(tema)">{{ tema }}</button>
+        }
+      </div>
+
+      <p class="hero-nota">
+        Consulta abierta y sin cuenta.
+        <a routerLink="/registro">¿Quieres registrar un proyecto académico?</a>
+      </p>
+    </div>
+
+    <div class="hero-mapa-marco">
+      <div class="mapa-rotulo">
+        <span>Cartografía viva del Caribe</span>
+        <span class="mapa-rotulo-sub">8 departamentos · DANE</span>
+      </div>
+      <app-mapa-portada class="hero-visual" />
+    </div>
+  </section>
+
+  <section id="como-funciona" class="rutas" aria-labelledby="rutas-titulo">
+    <div class="seccion-intro">
+      <p class="eyebrow"><span aria-hidden="true"></span> Una puerta, tres recorridos</p>
+      <h2 id="rutas-titulo">Empieza por donde está tu pregunta.</h2>
+    </div>
+    <div class="rutas-grid">
+      <a class="ruta-card" routerLink="/repositorio">
+        <div class="ruta-cabecera">
+          <span class="ruta-icono"><app-icono nombre="repositorio" [tamano]="20" /></span>
+          <span class="ruta-indice tnum">01</span>
+        </div>
+        <div class="ruta-contenido">
+          <strong>Explorar proyectos</strong>
+          <span>
+            Filtra trabajos de grado, investigaciones e iniciativas publicadas por territorio,
+            categoría, año y universidad.
+          </span>
+        </div>
+      </a>
+      <a class="ruta-card" routerLink="/mapa">
+        <div class="ruta-cabecera">
+          <span class="ruta-icono ruta-icono--territorio"><app-icono nombre="mapa" [tamano]="20" /></span>
+          <span class="ruta-indice tnum">02</span>
+        </div>
+        <div class="ruta-contenido">
+          <strong>Mirar el territorio</strong>
+          <span>
+            Recorre los municipios del Caribe, observa la distribución real y consulta las
+            contribuciones ODS validadas.
+          </span>
+        </div>
+      </a>
+      <a class="ruta-card" routerLink="/registro">
+        <div class="ruta-cabecera">
+          <span class="ruta-icono ruta-icono--acento"><app-icono nombre="mas" [tamano]="20" /></span>
+          <span class="ruta-indice tnum">03</span>
+        </div>
+        <div class="ruta-contenido">
+          <strong>Sumar una propuesta</strong>
+          <span>
+            Registra tu ficha estructurada con soporte documental y haz visible tu trabajo para la
+            comunidad académica.
+          </span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="ciclo" aria-labelledby="ciclo-titulo">
+    <div class="seccion-intro">
+      <p class="eyebrow"><span aria-hidden="true"></span> Rigor editorial y trazabilidad</p>
+      <h2 id="ciclo-titulo">Cómo circula una propuesta en Ideario.</h2>
+    </div>
+    <ol class="ciclo-pasos">
+      <li>
+        <span class="ciclo-numero tnum">01</span>
+        <div>
+          <h3>Ficha estructurada</h3>
+          <p>
+            Cada proyecto se captura campo por campo —problema, objetivos, cadena de valor,
+            ubicación exacta y soportes—, no como un archivo suelto.
+          </p>
+        </div>
+      </li>
+      <li>
+        <span class="ciclo-numero tnum">02</span>
+        <div>
+          <h3>Validación académica y ODS</h3>
+          <p>
+            Un equipo revisor evalúa la consistencia de la ficha, documenta observaciones y valida
+            su contribución a los Objetivos de Desarrollo Sostenible.
+          </p>
+        </div>
+      </li>
+      <li>
+        <span class="ciclo-numero tnum">03</span>
+        <div>
+          <h3>Consulta pública territorial</h3>
+          <p>
+            Solo los proyectos aprobados con consentimiento expreso pasan al repositorio abierto y
+            al mapa vivo del Caribe colombiano.
+          </p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="destacados" aria-labelledby="destacados-titulo">
+    <div class="seccion-intro seccion-intro-linea">
+      <div>
+        <p class="eyebrow"><span aria-hidden="true"></span> Lo último que se publica</p>
+        <h2 id="destacados-titulo">Proyectos que ya están circulando.</h2>
+      </div>
+      <a class="enlace-texto" routerLink="/repositorio">
+        Ver todo el repositorio
+        <app-icono nombre="flecha" [tamano]="15" />
+      </a>
+    </div>
+
+    @switch (estado()) {
+      @case ('cargando') {
+        <div class="proyectos-grid" aria-hidden="true">
+          @for (hueco of [1, 2, 3]; track hueco) {
+            <div class="proyecto-esqueleto">
+              <app-skeleton ancho="38%" alto="14px" />
+              <app-skeleton ancho="92%" alto="22px" />
+              <app-skeleton ancho="100%" alto="54px" />
+              <app-skeleton ancho="60%" alto="14px" />
+            </div>
+          }
+        </div>
+        <p class="visually-hidden" role="status">Cargando proyectos destacados.</p>
+      }
+      @case ('error') {
+        <app-estado-error
+          titulo="No se pudieron cargar los proyectos recientes"
+          detalle="No fue posible consultar el repositorio en este momento. Inténtalo de nuevo."
+          (reintentar)="cargarDestacados()"
+        />
+      }
+      @default {
+        <div class="proyectos-grid">
+          @for (proyecto of proyectos(); track proyecto.codigo) {
+            <a class="proyecto-card" [routerLink]="['/repositorio', proyecto.codigo]">
+              <div class="proyecto-card-top">
+                @if (proyecto.categoria) {
+                  <span class="proyecto-categoria">{{ proyecto.categoria }}</span>
+                }
+              </div>
+              <h3>{{ proyecto.titulo }}</h3>
+              @if (proyecto.resumen) {
+                <p>{{ proyecto.resumen }}</p>
+              }
+              <div class="proyecto-meta">
+                <span class="proyecto-firma">
+                  <app-proyecto-autoria [autor]="proyecto.autor" [ano]="proyecto.ano" />
+                  <span class="proyecto-lugar">{{ territorio(proyecto) || 'Territorio Caribe' }}</span>
+                </span>
+              </div>
+            </a>
+          } @empty {
+            <div class="destacados-vacio">Aún no hay proyectos publicados para mostrar.</div>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <section id="contacto" class="cierre" aria-label="Contacto y participación">
+    <div>
+      <p class="eyebrow"><span aria-hidden="true"></span> Participación académica</p>
+      <h2>Tu próxima idea también puede encontrar su lugar en el territorio.</h2>
+      <p class="cierre-texto">
+        Estudiantes y docentes de las universidades del Caribe pueden registrar borradores, recibir
+        observaciones y publicar sus proyectos en consulta abierta.
+      </p>
+    </div>
+    <div class="cierre-acciones">
+      <a class="btn btn-acento" routerLink="/registro">Crear una cuenta</a>
+      <a class="btn btn-secondary" routerLink="/acceso">Ya tengo una cuenta</a>
+    </div>
+  </section>
+</main>
+
+<footer class="pie-publico">
+  <div class="pie-interior">
+    <div class="pie-marca">
+      <app-marca destino="/" />
+      <p>
+        Banco y repositorio abierto de proyectos académicos para el seguimiento territorial y la
+        alineación con los Objetivos de Desarrollo Sostenible.
+      </p>
+    </div>
+
+    <div class="pie-columna">
+      <h3>Explorar</h3>
+      <ul>
+        <li><a routerLink="/repositorio">Repositorio público</a></li>
+        <li><a routerLink="/mapa">Mapa territorial</a></li>
+        <li><a routerLink="/ods">Guía de los 17 ODS</a></li>
+      </ul>
+    </div>
+
+    <div class="pie-columna">
+      <h3>Participar</h3>
+      <ul>
+        <li><a routerLink="/registro">Registrar cuenta de autor</a></li>
+        <li><a routerLink="/acceso">Iniciar sesión</a></li>
+      </ul>
+    </div>
+
+    <div class="pie-columna">
+      <h3>Territorio Caribe</h3>
+      <p class="pie-departamentos">{{ departamentosCaribe.join(' · ') }}</p>
+    </div>
+  </div>
+
+  <div class="pie-base">
+    <span>Ideario — Banco de proyectos académicos del Caribe colombiano</span>
+    <span>Consulta abierta · Tratamiento responsable de datos</span>
+  </div>
+</footer>

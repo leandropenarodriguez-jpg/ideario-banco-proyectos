@@ -1,0 +1,120 @@
+<div class="tablero">
+  <!--
+    Sobre cuántos proyectos están hechas estas cifras. Solo aparece con un recorte
+    puesto y cuando no cabe todo en una consulta: el catálogo no devuelve más de
+    cien por página, y un reparto que no dice de cuántos habla es una forma
+    elegante de mentir.
+  -->
+  @if (hayRecorte() && !completo()) {
+    <p class="celda-ancha aviso-medida" role="status">
+      @if (porQueFaltan() === 'seleccion') {
+        De los <b class="tnum">{{ total() }}</b> proyectos elegidos,
+        <b class="tnum">{{ medidos() }}</b> entran en el recorte de arriba. Las gráficas están hechas
+        solo con esos.
+      } @else {
+        Calculado sobre <b class="tnum">{{ medidos() }}</b> proyectos de
+        <b class="tnum">{{ total() }}</b> que cumplen el recorte: el catálogo devuelve como máximo
+        cien por consulta.
+      }
+    </p>
+  }
+
+  <!-- ===== Dónde está cada proyecto ===== -->
+  <article class="card grafica grafica-ancha">
+    <header class="grafica-cabecera">
+      <div>
+        <h3>Dónde está cada proyecto</h3>
+        <p>
+          Reparto por estado, en el orden del flujo y no por tamaño: los estados son una secuencia,
+          no una clasificación.
+        </p>
+      </div>
+      @if (estadoDelResumen() === 'datos' && totalDeProyectos() > 0) {
+        <p class="cifra tnum">
+          {{ totalDeProyectos() }}
+          <span class="cifra-unidad">proyectos</span>
+        </p>
+      }
+    </header>
+
+    <app-barras-etiquetadas
+      titulo="el reparto por estado"
+      rotuloDeCategoria="Estado"
+      [mensajeVacio]="mensajeVacio()"
+      [estado]="estadoDelResumen()"
+      [filas]="filasPorEstado()"
+    />
+  </article>
+
+  <!-- ===== Cómo evoluciona ===== -->
+  <article class="card grafica">
+    <header class="grafica-cabecera">
+      <div>
+        <h3>Envíos por mes</h3>
+        <p>Cuántos proyectos se enviaron a validación en cada uno de los últimos meses.</p>
+      </div>
+    </header>
+
+    @switch (estadoDelResumen()) {
+      @case ('cargando') {
+        <div class="hueco-grafica" aria-hidden="true"></div>
+        <p class="visually-hidden" role="status">Cargando los envíos por mes.</p>
+      }
+      @case ('error') {
+        <p class="vacio" role="status">
+          No se pudo consultar la serie mensual. El resto del tablero sigue siendo válido.
+        </p>
+      }
+      @default {
+        @if (enviosPorMes().length) {
+          <app-grafico-barras [datos]="enviosPorMes()" />
+        } @else if (hayRecorte()) {
+          <p class="vacio" role="status">Ningún envío de los últimos doce meses cumple el recorte.</p>
+        } @else {
+          <p class="vacio" role="status">Todavía no se ha enviado ningún proyecto.</p>
+        }
+      }
+    }
+  </article>
+
+  <!-- ===== Cuánto llevan esperando ===== -->
+  <article class="card grafica">
+    <header class="grafica-cabecera">
+      <div>
+        <h3>Esperando validación</h3>
+        <p>
+          Cuánto llevan esperando los proyectos recibidos y todavía sin resolver, agrupados por
+          antigüedad en la cola.
+        </p>
+      </div>
+      @if (espera(); as reparto) {
+        <p class="cifra tnum">
+          {{ reparto.total }}
+          <span class="cifra-unidad">en cola</span>
+        </p>
+      }
+    </header>
+
+    <app-barras-etiquetadas
+      titulo="la cola de validación"
+      rotuloDeCategoria="Tiempo esperando"
+      [mensajeVacio]="mensajeSinCola()"
+      [estado]="estadoDeLaEspera()"
+      [filas]="filasDeEspera()"
+    />
+
+    @if (espera(); as reparto) {
+      @if (reparto.total > 0) {
+        <p class="pie-grafica">
+          El que más lleva esperando suma
+          <b class="tnum">{{ reparto.esperaMasLarga }}</b>
+          {{ reparto.esperaMasLarga === 1 ? 'día' : 'días' }}.
+          @if (esperaRecortada()) {
+            El reparto está calculado sobre los {{ reparto.medidos }} que devuelve una consulta, de
+            {{ reparto.total }} en cola.
+          }
+        </p>
+      }
+    }
+  </article>
+</div>

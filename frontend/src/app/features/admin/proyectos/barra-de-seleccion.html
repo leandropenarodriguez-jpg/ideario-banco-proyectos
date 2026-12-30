@@ -1,0 +1,21 @@
+<!--
+  `role="region"` con nombre: aparece sola al elegir la primera tarjeta, y sin
+  nombre quien navegue con teclado se la encuentra al tabular sin saber de dónde
+  ha salido. El recuento se anuncia porque cambia con cada tarjeta.
+-->
+<div class="barra" role="region" aria-label="Selección de proyectos">
+  <p class="cuenta" role="status">
+    <app-icono nombre="check" [tamano]="16" />
+    <span class="tnum">{{ rotulo() }}</span>
+  </p>
+
+  <div class="acciones">
+    <button type="button" class="btn btn-secondary" (click)="vaciar.emit()">
+      Quitar la selección
+    </button>
+    <button type="button" class="btn btn-primary" (click)="analizar.emit()">
+      <app-icono nombre="analisis" [tamano]="16" />
+      Analizar proyectos
+    </button>
+  </div>
+</div>

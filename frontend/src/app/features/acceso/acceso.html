@@ -1,0 +1,110 @@
+<main class="acceso">
+  <div class="acceso-layout">
+    <section class="bienvenida" aria-labelledby="titulo-bienvenida">
+      <a class="volver-portada" routerLink="/">
+        <app-icono class="flecha-izquierda" nombre="flecha" [tamano]="15" />
+        Volver a la portada pública
+      </a>
+      <p class="eyebrow"><span aria-hidden="true"></span> Ideario · Banco de proyectos</p>
+      <h1 id="titulo-bienvenida">Las ideas del territorio no se quedan quietas.</h1>
+      <p class="bienvenida-texto">
+        Entra a tu espacio para registrar proyectos, seguir sus decisiones y conectar tu trabajo con
+        el Caribe colombiano.
+      </p>
+      <div class="datos-acceso" aria-label="Qué puedes hacer en Ideario">
+        <div><strong>01</strong><span>Registrar una propuesta</span></div>
+        <div><strong>02</strong><span>Seguir su recorrido</span></div>
+        <div><strong>03</strong><span>Compartir conocimiento</span></div>
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <app-marca class="marca" />
+
+      <div class="encabezado">
+        <h2>Iniciar sesión</h2>
+        <p>Accede con la cuenta institucional que registraste.</p>
+      </div>
+
+      @if (error()) {
+        <p class="aviso-sistema aviso-sistema--error" role="alert">
+          <app-icono nombre="alerta" [tamano]="16" />
+          {{ error() }}
+        </p>
+      }
+
+      <form (ngSubmit)="enviar()" #formulario="ngForm" novalidate>
+        <label class="campo">
+          <span class="campo-etiqueta">Correo electrónico</span>
+          <input
+            type="email"
+            name="correo"
+            autocomplete="username"
+            inputmode="email"
+            required
+            [(ngModel)]="correo"
+            [disabled]="enviando()"
+          />
+        </label>
+
+        <div class="campo">
+          <label class="campo-etiqueta" for="contrasena-acceso">Contraseña</label>
+          <div class="control-contrasena">
+            <input
+              id="contrasena-acceso"
+              [type]="contrasenaVisible() ? 'text' : 'password'"
+              name="contrasena"
+              autocomplete="current-password"
+              required
+              [(ngModel)]="contrasena"
+              [disabled]="enviando()"
+            />
+            <button
+              type="button"
+              class="control-contrasena__accion"
+              [attr.aria-label]="contrasenaVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="contrasenaVisible()"
+              [disabled]="enviando()"
+              (click)="contrasenaVisible.set(!contrasenaVisible())"
+            >
+              <app-icono [nombre]="contrasenaVisible() ? 'ojo-cerrado' : 'ojo'" [tamano]="17" />
+            </button>
+          </div>
+          <div class="recuperacion">
+            <button
+              type="button"
+              class="recuperacion-boton"
+              [attr.aria-expanded]="ayudaRecuperacion()"
+              aria-controls="ayuda-recuperacion"
+              (click)="ayudaRecuperacion.set(!ayudaRecuperacion())"
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+            @if (ayudaRecuperacion()) {
+              <p id="ayuda-recuperacion" class="aviso-sistema aviso-sistema--informacion recuperacion-nota">
+                La recuperación automática aún no está habilitada. Solicita el restablecimiento al
+                administrador de tu facultad indicando tu correo institucional.
+              </p>
+            }
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-primary btn-bloque"
+          [disabled]="enviando() || formulario.invalid"
+        >
+          {{ enviando() ? 'Verificando…' : 'Entrar' }}
+        </button>
+      </form>
+
+      <p class="pie">
+        ¿No tienes cuenta? <a routerLink="/registro">Crea una para registrar tus proyectos</a>
+      </p>
+
+      <p class="pie">
+        <a routerLink="/repositorio">Consulta los proyectos publicados sin crear una cuenta</a>
+      </p>
+    </section>
+  </div>
+</main>

@@ -1,0 +1,171 @@
+@if (ficha(); as f) {
+  <div class="ficha-rejilla">
+    <!-- Es texto largo: el ancho de línea manda sobre el aprovechamiento -->
+    <article class="columna-ficha">
+      @if (f.resumen) {
+        <section class="bloque">
+          <h3>Resumen</h3>
+          <p>{{ f.resumen }}</p>
+        </section>
+      }
+      @if (f.planteamientoProblema) {
+        <section class="bloque">
+          <h3>Planteamiento del problema</h3>
+          <p>{{ f.planteamientoProblema }}</p>
+        </section>
+      }
+      @if (f.justificacion) {
+        <section class="bloque">
+          <h3>Justificación</h3>
+          <p>{{ f.justificacion }}</p>
+        </section>
+      }
+      @if (f.objetivoGeneral) {
+        <section class="bloque">
+          <h3>Objetivo general</h3>
+          <p>{{ f.objetivoGeneral }}</p>
+        </section>
+      }
+      @if (f.objetivosEspecificos.length) {
+        <section class="bloque">
+          <h3>Objetivos específicos</h3>
+          <ul class="lista-puntos">
+            @for (objetivo of f.objetivosEspecificos; track objetivo) {
+              <li>{{ objetivo }}</li>
+            }
+          </ul>
+        </section>
+      }
+      @if (f.metodologia) {
+        <section class="bloque">
+          <h3>Metodología</h3>
+          <p>{{ f.metodologia }}</p>
+        </section>
+      }
+      @if (f.impacto) {
+        <section class="bloque">
+          <h3>Impacto esperado</h3>
+          <p>{{ f.impacto }}</p>
+        </section>
+      }
+      <!--
+        El análisis va en la columna principal y no en la lateral: es lectura
+        larga, y comprimirlo en 280 px obligaría a esconder las citas, que son
+        justamente lo que hay que poder comprobar.
+      -->
+      @if (conAnalisis()) {
+        <app-panel-analisis [proyectoId]="f.id" />
+      }
+      @if (f.palabrasClave.length) {
+        <section class="bloque">
+          <h3>Palabras clave</h3>
+          <p class="palabras">{{ f.palabrasClave.join(' · ') }}</p>
+        </section>
+      }
+    </article>
+
+    <aside class="columna-lateral">
+      <section class="bloque-lateral">
+        <h3>{{ plural(documentos().length, 'Documento', 'Documentos') }}</h3>
+        @if (!documentos().length) {
+          <p class="lateral-vacio">Este proyecto no tiene documentos adjuntos.</p>
+        } @else {
+          <ul class="documentos">
+            @for (doc of documentos(); track doc.id) {
+              <li>
+                <span class="doc-datos">
+                  <span class="doc-nombre">{{ doc.nombre }}</span>
+                  <span class="doc-peso tnum">{{ peso(doc.tamano) }}</span>
+                  <span class="doc-acceso" [class.doc-acceso--publico]="doc.publico">
+                    <app-icono [nombre]="doc.publico ? 'ojo' : 'ojo-cerrado'" [tamano]="13" />
+                    {{
+                      doc.publico
+                        ? 'Se mostrará en el repositorio público'
+                        : 'Solo visible durante la revisión'
+                    }}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="descargando() === doc.id"
+                  (click)="descargar(doc)"
+                >
+                  <app-icono nombre="descargar" [tamano]="13" />
+                  {{ descargando() === doc.id ? 'Descargando…' : 'Descargar' }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (errorDescarga()) {
+          <p
+            class="alerta-descarga aviso-sistema aviso-sistema--error aviso-sistema--compacto"
+            role="alert"
+          >
+            <app-icono nombre="alerta" [tamano]="14" />
+            {{ errorDescarga() }}
+          </p>
+        }
+      </section>
+
+      <section class="bloque-lateral">
+        <h3>Observaciones</h3>
+        @if (!observaciones().length) {
+          <p class="lateral-vacio">Todavía no se ha dejado ninguna observación.</p>
+        } @else {
+          <ol class="observaciones">
+            @for (obs of observaciones(); track obs.id) {
+              <li>
+                <p class="obs-texto">{{ obs.contenido }}</p>
+                <p class="obs-firma">
+                  {{ obs.autor ?? 'Autor desconocido' }} ·
+                  {{ obs.fecha | date: 'd MMM y, HH:mm' }}
+                </p>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="bloque-lateral">
+        <h3>Historial</h3>
+        <ol class="historial">
+          @for (paso of historial(); track paso.fecha + paso.estadoNuevo) {
+            <li>
+              <span class="hist-cuerpo">
+                <app-estado-badge [estado]="paso.estadoNuevo" />
+                @if (paso.autorrevision) {
+                  <span class="hist-autorrevision">Autorrevisión</span>
+                }
+                @if (paso.revertidaPor) {
+                  <span class="hist-reversion">
+                    Reversión · {{ paso.revertidaPor }}
+                    @if (paso.motivoReversion) {
+                      <span class="hist-motivo">{{ paso.motivoReversion }}</span>
+                    }
+                  </span>
+                }
+                <span class="hist-firma">
+                  <!--
+                    Una decisión automática no puede leerse como humana. El autor
+                    sigue siendo quien autorizó el análisis, así que sin decirlo
+                    su nombre firmaría lo que no llegó a abrir.
+                  -->
+                  @if (paso.automatica) {
+                    <span class="hist-automatica">
+                      <app-icono nombre="analisis" [tamano]="12" />
+                      Análisis por IA
+                    </span>
+                    ·
+                  }
+                  {{ paso.autor ?? 'Sistema' }} · {{ paso.fecha | date: 'd MMM y' }}
+                </span>
+              </span>
+            </li>
+          }
+        </ol>
+      </section>
+    </aside>
+  </div>
+}

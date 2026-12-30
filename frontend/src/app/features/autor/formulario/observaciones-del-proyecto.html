@@ -1,0 +1,151 @@
+@if (debeMostrarPanel()) {
+  <section
+    class="panel-obs card"
+    [class.panel-obs--devuelto]="esDevuelto()"
+    [class.panel-obs--rechazado]="esRechazado()"
+    aria-labelledby="titulo-observaciones-autor"
+  >
+    <header class="panel-obs__cabecera">
+      <div class="panel-obs__titular">
+        <span class="panel-obs__icono" aria-hidden="true">
+          <app-icono [nombre]="esDevuelto() || esRechazado() ? 'alerta' : 'documento'" [tamano]="16" />
+        </span>
+        <div>
+          <h3 id="titulo-observaciones-autor">
+            @if (esDevuelto()) {
+              Devuelto para ajustes · Observaciones del revisor
+            } @else if (esRechazado()) {
+              Motivo de la decisión · Observaciones del revisor
+            } @else {
+              Seguimiento y observaciones de revisión
+            }
+          </h3>
+          <p class="panel-obs__sub">
+            @if (esDevuelto()) {
+              Revisa los comentarios antes de corregir tu ficha y volver a enviarla.
+            } @else if (esRechazado()) {
+              Registro de las observaciones emitidas durante la validación.
+            } @else {
+              Comentarios del revisor e historial de cambios de estado de tu propuesta.
+            }
+          </p>
+        </div>
+      </div>
+
+      <div class="panel-obs__acciones">
+        @if (!cargando() && !error() && observaciones().length > 0) {
+          <span class="panel-obs__conteo tnum">{{ etiquetaConteo(observaciones().length) }}</span>
+        }
+        <button
+          type="button"
+          class="btn btn-ghost btn-dialogo"
+          [attr.aria-expanded]="historialAbierto()"
+          aria-controls="historial-proyecto-autor"
+          (click)="alternarHistorial()"
+        >
+          {{ historialAbierto() ? 'Ocultar historial' : 'Ver historial' }}
+        </button>
+      </div>
+    </header>
+
+    <div class="panel-obs__cuerpo">
+      @if (cargando()) {
+        <div class="panel-obs__esqueleto" aria-hidden="true">
+          <app-skeleton ancho="34%" alto="13px" />
+          <app-skeleton ancho="100%" alto="42px" />
+        </div>
+        <p class="visually-hidden" role="status">Cargando observaciones del revisor.</p>
+      } @else if (error()) {
+        <div class="aviso-sistema aviso-sistema--atencion panel-obs__error" role="alert">
+          <app-icono nombre="alerta" [tamano]="16" />
+          <span>No se pudieron cargar las observaciones: {{ error() }}</span>
+          <button type="button" class="btn btn-secondary btn-dialogo" (click)="cargarObservaciones()">
+            Reintentar
+          </button>
+        </div>
+      } @else if (ultima(); as reciente) {
+        <article class="obs-item obs-item--reciente">
+          <header class="obs-item__meta">
+            <strong>{{ reciente.autor || 'Equipo revisor' }}</strong>
+            <time [attr.datetime]="reciente.fecha">{{ reciente.fecha | date: 'd MMM y, HH:mm' }}</time>
+          </header>
+          <p class="obs-item__texto">{{ reciente.contenido }}</p>
+        </article>
+
+        @if (anteriores().length > 0) {
+          <div class="obs-anteriores">
+            <button
+              type="button"
+              class="obs-anteriores__toggle"
+              [attr.aria-expanded]="mostrarAnteriores()"
+              (click)="mostrarAnteriores.set(!mostrarAnteriores())"
+            >
+              @if (mostrarAnteriores()) {
+                Ocultar observaciones anteriores
+              } @else if (anteriores().length === 1) {
+                Ver 1 observación anterior
+              } @else {
+                Ver {{ anteriores().length }} observaciones anteriores
+              }
+            </button>
+
+            @if (mostrarAnteriores()) {
+              <ol class="obs-lista">
+                @for (obs of anteriores(); track obs.id) {
+                  <li class="obs-item">
+                    <header class="obs-item__meta">
+                      <strong>{{ obs.autor || 'Equipo revisor' }}</strong>
+                      <time [attr.datetime]="obs.fecha">{{ obs.fecha | date: 'd MMM y, HH:mm' }}</time>
+                    </header>
+                    <p class="obs-item__texto">{{ obs.contenido }}</p>
+                  </li>
+                }
+              </ol>
+            }
+          </div>
+        }
+      } @else {
+        <p class="panel-obs__vacio">
+          No hay observaciones registradas por el revisor todavía.
+        </p>
+      }
+
+      @if (historialAbierto()) {
+        <div id="historial-proyecto-autor" class="historial-bloque">
+          <h4>Historial de estados</h4>
+          @if (cargandoHistorial()) {
+            <div class="panel-obs__esqueleto" aria-hidden="true">
+              <app-skeleton ancho="60%" alto="16px" />
+              <app-skeleton ancho="48%" alto="16px" />
+            </div>
+          } @else if (errorHistorial()) {
+            <div class="aviso-sistema aviso-sistema--atencion panel-obs__error" role="alert">
+              <app-icono nombre="alerta" [tamano]="16" />
+              <span>{{ errorHistorial() }}</span>
+              <button type="button" class="btn btn-secondary btn-dialogo" (click)="cargarHistorial()">
+                Reintentar
+              </button>
+            </div>
+          } @else if (historial().length === 0) {
+            <p class="panel-obs__vacio">Sin movimientos registrados en el historial.</p>
+          } @else {
+            <ol class="historial-lista">
+              @for (paso of historial(); track paso.fecha + ':' + paso.estadoNuevo + ':' + $index) {
+                <li class="historial-fila">
+                  <app-estado-badge [estado]="paso.estadoNuevo" />
+                  <span class="historial-actor">{{ paso.autor || 'Sistema' }}</span>
+                  <time class="historial-fecha tnum" [attr.datetime]="paso.fecha">
+                    {{ paso.fecha | date: 'd MMM y, HH:mm' }}
+                  </time>
+                  @if (paso.motivoReversion) {
+                    <p class="historial-motivo">Motivo de reversión: {{ paso.motivoReversion }}</p>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

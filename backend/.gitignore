@@ -1,0 +1,13 @@
+# Cualquier fichero de entorno con credenciales reales. El patrón cubre .env,
+# .env.prod, .env.local y los que vengan; los ejemplos sí se versionan porque
+# no llevan secretos, solo la lista de variables que hay que rellenar.
+.env
+.env.*
+!.env.example
+!.env.prod.example
+
+target/
+*.log
+.idea/
+.vscode/
+*.iml

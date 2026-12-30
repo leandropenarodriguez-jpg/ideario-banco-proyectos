@@ -1,0 +1,134 @@
+================================================================================
+IDEARIO — BLOQUE 1.G · REPOSITORIO PÚBLICO, EXPORTACIÓN CSV Y APROBACIÓN
+28 de julio de 2026 · Ana Karina Rivera
+================================================================================
+
+Solo se recoge lo que se ejecutó.
+
+
+--------------------------------------------------------------------------------
+1. PRUEBAS
+--------------------------------------------------------------------------------
+
+$ ./mvnw.cmd clean verify
+    [INFO] Tests run: 333, Failures: 0, Errors: 0, Skipped: 0
+    [INFO] BUILD SUCCESS
+    [INFO] Total time:  07:31 min
+
+Eran 305 al empezar el bloque. Un fallo real por el camino, al añadir la tabla
+de auditoría de exportaciones:
+
+    [ERROR] InfrastructureIntegrationTest.appliesMigrationsAndValidatesTheCompleteSchema:85
+    [ERROR] Tests run: 331, Failures: 1
+
+La prueba enumera las tablas del esquema y `export_audit_log` no estaba en la
+lista. Corregido.
+
+$ npm run build
+    Application bundle generation complete.
+    ▲ [WARNING] taxonomia.scss exceeded maximum budget by 179 bytes
+
+Advertencia anterior a este bloque, ya documentada como deuda.
+
+
+--------------------------------------------------------------------------------
+2. FRONTERAS DE LO ANÓNIMO (curl, sin token)
+--------------------------------------------------------------------------------
+
+$ curl -s "http://localhost:8080/api/v1/publico/proyectos?size=50"
+    publicados visibles: 8
+    contiene un correo: no
+
+$ curl -o /dev/null -w "%{http_code}" .../publico/proyectos/PRY-2026-0014   (borrador)
+    404
+
+$ curl -o /dev/null -w "%{http_code}" .../publico/proyectos/PRY-2025-0018   (aprobado sin publicar)
+    404
+
+$ curl -o /dev/null -w "%{http_code}" .../publico/adjuntos/2/contenido      (adjunto privado)
+    404
+
+$ curl -o /dev/null -w "%{http_code}" .../proyectos/exportacion
+    401
+
+$ curl -s .../publico/filtros
+    {"departamentos":[...4...],"categorias":[...6...],"tipos":[...5...]}
+
+$ curl -o /dev/null -w "%{http_code}" .../catalogos/categorias
+    401   (el catálogo de administración sigue cerrado)
+
+
+--------------------------------------------------------------------------------
+3. EXPORTACIÓN CSV
+--------------------------------------------------------------------------------
+
+$ curl -H "Authorization: Bearer <admin>" .../proyectos/exportacion -o ideario.csv
+
+    BOM: EF BB BF  (correcto)
+    filas: 39
+    cabecera: Código;Título;Estado;Categoría;Tipo;Departamento;Municipio;
+              Universidad;Facultad;Grupo;Autor principal;Año;Creado;Recibido
+    tildes: correctas
+
+El escape de fórmulas no se aprecia en este volcado porque ningún proyecto de
+demostración empieza por = + - o @. Lo cubre la prueba, que sí los crea:
+
+    unTituloQueEmpiezaPorIgualSaleEscapado
+        '=1+1  ·  '+34 600 000 000  ·  '@dominio  ·  '-5 grados
+
+
+--------------------------------------------------------------------------------
+4. NAVEGADOR — /repositorio SIN SESIÓN
+--------------------------------------------------------------------------------
+
+Listado:
+
+    Proyectos publicados
+    8 proyectos publicados
+
+    Valledupar, Cesar
+      Modelo de gestión para mipymes de confección en Valledupar
+      PRY-2025-0008 · Sebastián Daza · Ciencias Sociales · 2025
+    Riohacha, La Guajira
+      Huertas escolares como estrategia de seguridad alimentaria en La Guajira
+      PRY-2025-0007 · Keila Epiayú · Educación · 2025
+    ...
+
+Detalle en /repositorio/PRY-2025-0008:
+
+    territorio: Valledupar, Cesar
+    autoría:    PRY-2025-0008 · Sebastián Daza · Estudiante ·
+                Facultad de Ciencias Administrativas... · Universidad Popular del Cesar
+    bloques:    Resumen, Planteamiento del problema, Justificación,
+                Objetivo general, Objetivos específicos, Metodología, Impacto
+    documentos: documento-principal.pdf
+    correos en la página: ninguno
+
+
+--------------------------------------------------------------------------------
+5. TRES FALLOS ENCONTRADOS AL VERIFICAR
+--------------------------------------------------------------------------------
+
+- `smallint` de PostgreSQL llega a Java como Integer, no como Short. El cast
+  reventaba el listado público con un 500.
+
+- El repositorio público no era alcanzable desde ninguna parte de la interfaz.
+  Se añadió el enlace en la pantalla de acceso.
+
+- La pantalla pública pedía el catálogo de categorías, que exige sesión: el 401
+  hacía que el interceptor cerrara sesión y redirigiera a /acceso. El síntoma
+  era «la ruta /repositorio no existe» y la causa era una petición de más. Se
+  resolvió sirviendo los filtros desde el módulo público en vez de abrir el
+  catálogo de administración, que tiene una prueba afirmando que exige token.
+
+
+--------------------------------------------------------------------------------
+6. DEUDA QUE DEJA EL BLOQUE
+--------------------------------------------------------------------------------
+
+- El listado público filtra hoy por categoría, orden y texto. El backend acepta
+  además tipo, año, departamento, municipio, facultad y universidad, y
+  /publico/filtros ya devuelve las tres primeras: falta cablear los
+  desplegables.
+- La aprobación de cuentas no tiene pantalla; se resuelve por API.
+- El envío de correo sigue sin implementar, a propósito.

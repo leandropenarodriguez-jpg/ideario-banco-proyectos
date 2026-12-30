@@ -1,0 +1,118 @@
+<a
+  class="proyecto-reciente tarjeta-interactiva"
+  [class.proyecto-reciente--compacta]="compacta()"
+  [routerLink]="rutaDetalle()"
+  [target]="nuevaPestana() ? '_blank' : undefined"
+  [attr.rel]="nuevaPestana() ? 'noopener' : null"
+  [attr.aria-label]="etiquetaAccesible()"
+>
+  <ng-container [ngTemplateOutlet]="contenido" />
+</a>
+
+<!--
+  Fuera del enlace y por encima de él, no dentro: un botón anidado en un ancla no
+  es HTML válido y el navegador lo desanida por su cuenta, con lo que la mitad de
+  la tarjeta deja de navegar.
+
+  `aria-pressed` y no una casilla: es un interruptor de dos posiciones sobre algo
+  que ya existe —está o no está en el análisis—, y el texto cambia con el estado,
+  que es lo que hace que se entienda sin haber visto la otra posición.
+-->
+@if (seleccionable()) {
+  <button
+    type="button"
+    class="seleccion"
+    [class.seleccion--puesta]="seleccionado()"
+    [attr.aria-pressed]="seleccionado()"
+    [attr.aria-label]="etiquetaDeSeleccion()"
+    (click)="alternarSeleccion.emit()"
+  >
+    <app-icono [nombre]="seleccionado() ? 'check' : 'mas'" [tamano]="14" />
+    <span aria-hidden="true">{{ textoDeSeleccion() }}</span>
+  </button>
+}
+
+<ng-template #contenido>
+  <div class="proyecto-reciente__encabezado">
+    @if (proyecto().categoria) {
+      <span class="proyecto-reciente__categoria">{{ proyecto().categoria }}</span>
+    } @else {
+      <span class="proyecto-reciente__categoria proyecto-reciente__hueco">Sin categoría</span>
+    }
+    <!--
+      Publicado manda sobre recibido: en la vista pública la fecha que importa es
+      cuándo salió al repositorio, no cuándo entró al sistema. Rotularla
+      «Recibido» sería enseñar un dato con el nombre de otro.
+    -->
+    <!--
+      En un borrador manda la última escritura, y va antes que las otras dos
+      fechas porque las otras dos no existen todavía: no se publicó ni se envió.
+      Sin esto, la ficha rotulaba «Sin enviar», que es cierto y no sirve para
+      nada: lo dice ya el rótulo de la bandeja, en las cuatro tarjetas a la vez.
+    -->
+    @if (guardadoHace(); as guardado) {
+      <time class="proyecto-reciente__fecha" [attr.datetime]="proyecto().actualizadoEl">
+        Guardado {{ guardado }}
+      </time>
+    } @else if (proyecto().publicadoEl) {
+      <time class="proyecto-reciente__fecha" [attr.datetime]="proyecto().publicadoEl">
+        Publicado {{ proyecto().publicadoEl | date: 'd MMM y' }}
+      </time>
+    } @else if (proyecto().recibidoEl) {
+      <time class="proyecto-reciente__fecha" [attr.datetime]="proyecto().recibidoEl">
+        Recibido {{ proyecto().recibidoEl | date: 'd MMM y' }}
+      </time>
+    } @else {
+      <span class="proyecto-reciente__fecha proyecto-reciente__hueco">Sin enviar</span>
+    }
+  </div>
+
+  <span class="proyecto-reciente__titulo">{{ proyecto().titulo }}</span>
+
+  @if (mostrarAutor()) {
+    <div class="proyecto-reciente__autor">
+      <app-avatar [nombre]="nombreDelAutor()" [tamano]="34" />
+      <span>
+        <strong>
+          <app-proyecto-autoria
+            [autor]="proyecto().autor?.nombre"
+            [ano]="proyecto().ano ?? proyecto().codigo"
+          />
+        </strong>
+        <small [class.proyecto-reciente__hueco]="!procedencia()">
+          {{ procedencia() || 'Procedencia sin indicar' }}
+        </small>
+      </span>
+    </div>
+  } @else {
+    <!--
+      En la bandeja propia el autor sobra, pero el hueco no se deja vacío: el
+      código es el identificador con el que se cita un proyecto fuera de la
+      plataforma, y el sitio es este.
+    -->
+    <div class="proyecto-reciente__codigo">
+      <span>{{ proyecto().codigo }}</span>
+      @if (proyecto().ubicacion?.municipio) {
+        <small>{{ proyecto().ubicacion?.municipio }}</small>
+      }
+    </div>
+  }
+
+  <div class="proyecto-reciente__pie">
+    <!--
+      El sitio del estado, con lo que un borrador sí tiene. Se conserva la
+      geometría del recuadro —mismo alto, mismo radio, misma posición— para que
+      las dos bandejas midan igual al conmutar; lo que cambia es el contenido y
+      el color, no la forma.
+
+      Es un número, no una barra: el paso dice **dónde se quedó**, no cuánto
+      lleva relleno. Una barra al 80% en un borrador vacío sería estado
+      inventado, y la ficha no se ha medido.
+    -->
+    @if (pasoDelBorrador(); as paso) {
+      <span class="proyecto-reciente__paso">Paso {{ paso.numero }} de {{ paso.total }}</span>
+    } @else {
+      <app-estado-badge [estado]="proyecto().estado" />
+    }
+  </div>
+</ng-template>

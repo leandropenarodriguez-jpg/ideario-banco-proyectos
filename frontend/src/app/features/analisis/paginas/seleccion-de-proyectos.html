@@ -1,0 +1,119 @@
+<section class="panel card" aria-labelledby="titulo-seleccion">
+  <header class="cabecera">
+    <div>
+      <h2 id="titulo-seleccion">Elegir proyectos</h2>
+      <!--
+        Qué hace esta pantalla y qué no, dicho antes de que nadie busque aquí lo
+        que no está: la gestión vive en su apartado.
+      -->
+      <!--
+        La barra de filtros sigue arriba y a la vista, así que hay que decir que
+        esta lista no la obedece: si no, una lista más larga que el recorte se
+        lee como un fallo. Y no la obedece a propósito — elegir de dónde salen
+        las cifras es una pregunta distinta de recortarlas.
+      -->
+      <p class="alcance">
+        Lo que elijas aquí es lo que miden las gráficas del tablero. Salen <b>todos</b> los
+        proyectos, también los que el recorte de arriba deja fuera. Validar, editar o publicar se
+        hace en Proyectos.
+      </p>
+    </div>
+
+    <div class="cuenta">
+      <p role="status" class="tnum">
+        <app-icono nombre="check" [tamano]="15" />
+        {{ rotuloDeElegidos() }}
+      </p>
+      @if (elegidos().length) {
+        <button type="button" class="btn btn-secondary btn-sm" (click)="vaciar()">
+          Quitar todos
+        </button>
+      }
+    </div>
+  </header>
+
+  <label class="buscador">
+    <app-icono nombre="buscar" [tamano]="16" />
+    <input
+      type="search"
+      placeholder="Busca el proyecto por título, código, autor o lugar…"
+      aria-label="Buscar proyectos para añadir al análisis"
+      [ngModel]="texto()"
+      (ngModelChange)="escribir($event)"
+    />
+    @if (texto()) {
+      <button type="button" class="buscador-limpiar" (click)="limpiarTexto()">
+        <app-icono nombre="cerrar" [tamano]="12" />
+        <span class="visually-hidden">Limpiar la búsqueda</span>
+      </button>
+    }
+  </label>
+
+  @if (elegidos().length && !cargando() && elegidosALaVista() < elegidos().length) {
+    <!--
+      Los elegidos que no salen en esta lista siguen contando. Sin decirlo, la
+      cuenta de arriba y lo que se ve marcado abajo se contradicen y parece un
+      fallo.
+    -->
+    <p class="fuera-de-vista">
+      {{ elegidos().length - elegidosALaVista() }} de los elegidos no están en esta lista: los
+      recorta la búsqueda o están más abajo. Siguen dentro del análisis.
+    </p>
+  }
+
+  <div class="lienzo">
+    @if (mensajeError()) {
+      <app-estado-error [detalle]="mensajeError()" (reintentar)="reintentar()" />
+    } @else if (cargando()) {
+      <div class="rejilla" aria-hidden="true">
+        @for (hueco of [1, 2, 3, 4, 5, 6]; track hueco) {
+          <app-skeleton alto="190px" />
+        }
+      </div>
+    } @else if (!filas().length) {
+      @if (texto()) {
+        <app-estado-vacio
+          titulo="Ningún proyecto con esa búsqueda"
+          detalle="Prueba con el código, con parte del título o con el nombre del autor."
+          accion="Limpiar la búsqueda"
+          icono="buscar"
+          (accionar)="limpiarTexto()"
+        />
+      } @else {
+        <app-estado-vacio
+          titulo="Todavía no hay proyectos"
+          detalle="Cuando los autores creen proyectos aparecerán aquí para elegirlos."
+        />
+      }
+    } @else {
+      <div class="rejilla">
+        @for (proyecto of filas(); track proyecto.id) {
+          <app-tarjeta-proyecto
+            [proyecto]="proyecto"
+            [compacta]="true"
+            [seleccionable]="true"
+            [seleccionado]="estaElegido(proyecto.id)"
+            [nuevaPestana]="true"
+            textoAnadir="Añadir"
+            textoQuitar="Quitar"
+            (alternarSeleccion)="alternar(proyecto.id)"
+          />
+        }
+      </div>
+
+      @if (hayMas()) {
+        <div class="mas">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="cargandoMas()"
+            (click)="siguientePagina()"
+          >
+            {{ cargandoMas() ? 'Cargando…' : 'Ver más proyectos' }}
+          </button>
+          <p class="mas-cuenta tnum">{{ filas().length }} de {{ total() }}</p>
+        </div>
+      }
+    }
+  </div>
+</section>

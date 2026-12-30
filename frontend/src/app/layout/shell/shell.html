@@ -1,0 +1,120 @@
+<a class="salto" href="#contenido-principal">Ir al contenido</a>
+
+<div class="shell" [class.sidebar-compacta]="sidebarCompacta()">
+  <aside class="sidebar">
+    <app-marca class="marca" [destino]="inicioDelRol()" />
+
+    <button
+      type="button"
+      class="sidebar-toggle"
+      [attr.aria-label]="sidebarCompacta() ? 'Expandir barra lateral' : 'Contraer barra lateral'"
+      [attr.aria-expanded]="!sidebarCompacta()"
+      [attr.title]="sidebarCompacta() ? 'Expandir barra lateral' : 'Contraer barra lateral'"
+      aria-controls="navegacion-principal"
+      (click)="alternarSidebar()"
+    >
+      <app-icono nombre="chevron" [tamano]="16" />
+    </button>
+
+    <nav id="navegacion-principal" class="nav" aria-label="Navegación principal">
+      @for (grupo of grupos(); track grupo.titulo) {
+        <p class="nav-grupo">{{ grupo.titulo }}</p>
+        <ul>
+          @for (item of grupo.items; track item.ruta) {
+            <li>
+              <a
+                class="nav-item"
+                [routerLink]="item.ruta"
+                routerLinkActive="activo"
+                ariaCurrentWhenActive="page"
+                [attr.aria-label]="item.etiqueta"
+                [attr.title]="sidebarCompacta() ? item.etiqueta : null"
+              >
+                <app-icono [nombre]="item.icono" [tamano]="20" />
+                <span class="nav-etiqueta">{{ item.etiqueta }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+
+    <div class="sidebar-pie">
+      <a
+        class="nav-item"
+        [routerLink]="rutaPerfil()"
+        routerLinkActive="activo"
+        ariaCurrentWhenActive="page"
+        aria-label="Mi perfil"
+        [attr.title]="sidebarCompacta() ? 'Mi perfil' : null"
+      >
+        <app-icono nombre="perfil" [tamano]="20" />
+        <span class="nav-etiqueta">Mi perfil</span>
+      </a>
+      <button
+        type="button"
+        class="nav-item salir"
+        aria-label="Cerrar sesión"
+        [attr.title]="sidebarCompacta() ? 'Cerrar sesión' : null"
+        (click)="cerrarSesion()"
+      >
+        <app-icono nombre="salir" [tamano]="20" />
+        <span class="nav-etiqueta">Cerrar sesión</span>
+      </button>
+      <p class="version mono">v0.1.0 · Fase 1</p>
+    </div>
+  </aside>
+
+  <div class="cuerpo-aplicacion">
+    <header class="cabecera-aplicacion">
+      <div class="cabecera-titulo">
+        <p class="kicker">{{ datosRuta().kicker }}</p>
+        <h1>{{ datosRuta().titulo }}</h1>
+      </div>
+      <form class="cabecera-busqueda" (ngSubmit)="buscar()">
+        <label class="buscador">
+          <app-icono nombre="buscar" [tamano]="16" />
+          <input
+            type="search"
+            placeholder="Buscar proyectos, autores o lugares…"
+            aria-label="Buscar en Ideario"
+            [formControl]="busqueda"
+          />
+        </label>
+        <button type="submit" class="visually-hidden">Buscar</button>
+      </form>
+      <div class="cabecera-acciones">
+        <app-campana />
+        <span class="divisor" aria-hidden="true"></span>
+        @if (usuario(); as u) {
+          <button
+            type="button"
+            class="usuario"
+            aria-label="Abrir mi perfil"
+            (click)="abrirPerfil()"
+          >
+            <app-avatar [nombre]="u.nombre" [tamano]="34" />
+            <span class="usuario-datos">
+              <span class="usuario-nombre">{{ u.nombre }}</span>
+              <span class="usuario-rol">
+                {{ etiquetaRol() }}
+                @if (esNivelSuperior()) {
+                  <span class="marca-superior">Nivel superior</span>
+                }
+              </span>
+            </span>
+          </button>
+        }
+      </div>
+    </header>
+
+    <main class="contenido-principal" id="contenido-principal">
+      <router-outlet />
+    </main>
+
+    <footer class="pie">
+      <p>Ideario — Banco y repositorio de proyectos académicos</p>
+      <p class="mono">© 2026 · Fase 1 · v0.1.0</p>
+    </footer>
+  </div>
+</div>

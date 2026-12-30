@@ -1,0 +1,166 @@
+spring:
+  application:
+    name: banco-proyectos
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ideario}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+  # Tope del contenedor, además del que aplica el servicio: sin esto la petición
+  # se carga entera antes de que nadie mire el tamaño, y 20 subidas simultáneas
+  # de un archivo enorme agotan la memoria del proceso.
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+info:
+  application:
+    name: ${spring.application.name}
+    version: "@project.version@"
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+      refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:30d}
+  storage:
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:ideario-proyectos}
+    access-key: ${S3_ACCESS_KEY}
+    secret-key: ${S3_SECRET_KEY}
+    path-style-access: ${S3_PATH_STYLE_ACCESS:true}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  notificaciones:
+    # El mismo número con el que la bandeja pinta un proyecto como parado. Que
+    # la campana y la pantalla usaran umbrales distintos sería peor que no tener
+    # aviso: se vería en rojo algo de lo que nunca avisaron, y al revés.
+    dias-de-espera-excesiva: ${NOTIF_DIAS_ESPERA:15}
+    # A primera hora, que es cuando se abre la bandeja. De madrugada el aviso
+    # llegaría con la noche por delante y se leería antes de servir de nada.
+    cron-espera-excesiva: ${NOTIF_CRON_ESPERA:0 0 7 * * *}
+  analisis:
+    # Sin clave el sistema arranca igual y el análisis queda deshabilitado con
+    # un motivo comprensible: es un módulo de Fase 2, no un requisito para
+    # levantar el sistema.
+    endpoint: ${ANALISIS_ENDPOINT:}
+    api-key: ${ANALISIS_API_KEY:}
+    modelo: ${ANALISIS_MODELO:sin-configurar}
+    version-del-prompt: ${ANALISIS_VERSION_PROMPT:rubrica-v1}
+    tiempo-maximo: ${ANALISIS_TIEMPO_MAXIMO:120s}
+    # Techo de gasto por proyecto: ni un documento enorme ni un bucle de
+    # reintentos pueden consumir sin límite.
+    max-unidades-por-analisis: ${ANALISIS_MAX_UNIDADES:120000}
+    max-reintentos: ${ANALISIS_MAX_REINTENTOS:2}
+    fallos-para-abrir-cortafuegos: ${ANALISIS_FALLOS_CORTAFUEGOS:5}
+    descanso-del-cortafuegos: ${ANALISIS_DESCANSO_CORTAFUEGOS:5m}
+  mapa:
+    # La cartografía base, sin credenciales. Su atribución viaja dentro del
+    # propio estilo, así que no se declara aquí ni se recompila el cliente para
+    # cambiarla.
+    style-url: https://tiles.openfreemap.org/styles/liberty
+    # Con menos observaciones no se dibuja una mancha: el mapa conserva los
+    # conteos puntuales, pero no sugiere una densidad estadística inexistente.
+    heat-minimum-total-projects: 20
+    heat-minimum-municipalities: 3
+    heat-minimum-weight: 5
+    heat-low-threshold: 5
+    heat-medium-threshold: 10
+    heat-high-threshold: 25
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+server:
+  address: 127.0.0.1
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  # Arranque perezoso: los beans se crean cuando se usan, no al levantar.
+  #
+  # Medido en el despliegue: cuatro arranques seguidos tardaron 206, 181, 185 y
+  # 175 segundos, y el registro de Render repite «No open ports detected» tres
+  # veces mientras tanto. No es memoria —no aparece un solo OutOfMemoryError—:
+  # es que el plan gratuito da 0,1 de CPU y levantar 41 repositorios JPA con
+  # Hibernate en esa décima de núcleo cuesta eso. Mientras el puerto no abre, el
+  # enrutador responde 502 a todo.
+  #
+  # Lo que cuesta: la primera petición a cada parte del sistema paga la creación
+  # de sus beans, y un error de configuración deja de aparecer al arrancar para
+  # aparecer al usar. Por eso va solo aquí y no en el perfil local, donde el
+  # arranque es rápido y sí interesa que un error salte cuanto antes.
+  main:
+    lazy-initialization: true
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+server:
+  # `native` delega en RemoteIpValve de Tomcat, que solo procesa X-Forwarded-For
+  # cuando llega desde un proxy interno confiable (evita falsificación de IP
+  # para saltar el control de tasa, a diferencia de `framework`).
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: '${SERVER_TOMCAT_INTERNAL_PROXIES:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.1[6-9]{1}\.\d{1,3}\.\d{1,3}|172\.2[0-9]{1}\.\d{1,3}\.\d{1,3}|172\.3[0-1]{1}\.\d{1,3}\.\d{1,3}|0:0:0:0:0:0:0:1|::1}'
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+
+# La cadena de seguridad ya cierra estas rutas fuera del perfil local; se
+# apagan también en el origen para no depender de una sola barrera.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  storage:
+    endpoint: ${S3_ENDPOINT}
+    region: ${S3_REGION}
+    bucket: ${S3_BUCKET}
+    access-key: ${S3_ACCESS_KEY}
+    secret-key: ${S3_SECRET_KEY}
+    path-style-access: ${S3_PATH_STYLE_ACCESS:false}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  mapa:
+    # En producción una omisión detiene el arranque. No se hereda en silencio
+    # un proveedor gratuito cuyo nivel de servicio no controla Ideario.
+    style-url: ${MAPA_STYLE_URL}
+    heat-minimum-total-projects: ${MAPA_HEAT_MINIMUM_TOTAL_PROJECTS}
+    heat-minimum-municipalities: ${MAPA_HEAT_MINIMUM_MUNICIPALITIES}
+    heat-minimum-weight: ${MAPA_HEAT_MINIMUM_WEIGHT}
+    heat-low-threshold: ${MAPA_HEAT_LOW_THRESHOLD}
+    heat-medium-threshold: ${MAPA_HEAT_MEDIUM_THRESHOLD}
+    heat-high-threshold: ${MAPA_HEAT_HIGH_THRESHOLD}

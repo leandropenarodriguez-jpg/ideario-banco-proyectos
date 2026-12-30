@@ -1,0 +1,260 @@
+<section class="analisis card">
+  <header class="card-head">
+    <h3>
+      <app-icono nombre="analisis" [tamano]="16" />
+      Análisis por IA
+    </h3>
+    @if (vigente(); as a) {
+      @if (a.estado === 'completado') {
+        <span class="cabecera-meta">
+          <span class="codigo mono">{{ a.modelo }}</span>
+          <span class="coste">{{ coste(a) }}</span>
+        </span>
+      }
+    }
+  </header>
+
+  @if (cargando()) {
+    <div class="cuerpo-analisis">
+      <app-skeleton ancho="45%" />
+      <app-skeleton ancho="90%" />
+      <app-skeleton ancho="70%" />
+    </div>
+  } @else if (error()) {
+    <app-estado-error
+      titulo="No se pudo consultar el análisis"
+      [detalle]="error()"
+      (reintentar)="cargar()"
+    />
+  } @else {
+    <!--
+      El motor puede estar apagado por dos motivos distintos y hay que
+      distinguirlos: que la IA esté en manual a propósito, o que no haya
+      proveedor configurado. Al administrador le tocan cosas distintas.
+    -->
+    @if (modoManual()) {
+      <p class="aviso-sistema aviso-sistema--informacion aviso-sistema--compacto">
+        <app-icono nombre="apagar" [tamano]="14" />
+        <span>El análisis por IA está en <b>manual</b>. Este proyecto lo revisa una persona.</span>
+        @if (esNivelSuperior() && !cambiandoModo()) {
+          <button type="button" class="enlace-modo" (click)="abrirCambioDeModo()">Cambiar</button>
+        }
+      </p>
+    } @else if (configuracion() && !configuracion()!.motorDisponible) {
+      <p class="aviso-sistema aviso-sistema--atencion aviso-sistema--compacto">
+        <app-icono nombre="alerta" [tamano]="14" />
+        <span>{{ configuracion()!.motivoDeIndisponibilidad }}</span>
+        @if (esNivelSuperior() && !cambiandoModo()) {
+          <button type="button" class="enlace-modo" (click)="abrirCambioDeModo()">
+            Cambiar modo
+          </button>
+        }
+      </p>
+    } @else if (esNivelSuperior() && !cambiandoModo()) {
+      <p class="aviso-sistema aviso-sistema--informacion aviso-sistema--compacto">
+        <app-icono nombre="analisis" [tamano]="14" />
+        <span>{{ etiquetaDelModo(configuracion()?.modo) }}</span>
+        <button type="button" class="enlace-modo" (click)="abrirCambioDeModo()">Cambiar</button>
+      </p>
+    }
+
+    <!--
+      Encender el automático es entregar decisiones a una máquina, así que el
+      backend exige nivel superior y confirmar la contraseña. Aquí solo se
+      recoge: no se guarda ni se recuerda.
+    -->
+    @if (cambiandoModo()) {
+      <form class="cambio-modo" (ngSubmit)="guardarModo()">
+        <p class="cambio-modo-titulo">Modo del análisis para todo el sistema</p>
+
+        <label class="field">
+          <span>Modo</span>
+          <select class="input" [(ngModel)]="modoElegido" name="modo">
+            <option value="manual">Manual: la IA está apagada</option>
+            <option value="semiautomatico">
+              Semiautomático: la IA analiza, decide una persona
+            </option>
+            <option value="automatico">Automático: la IA analiza y decide</option>
+          </select>
+        </label>
+
+        @if (modoElegido === 'automatico') {
+          <p class="advertencia-modo aviso-sistema aviso-sistema--atencion" role="status">
+            <app-icono nombre="alerta" [tamano]="14" />
+            En automático la máquina aprueba o devuelve proyectos sin que nadie los lea. Nunca
+            rechaza, y cada decisión suya queda marcada en el historial.
+          </p>
+        }
+
+        <label class="field">
+          <span>Confirma tu contraseña</span>
+          <input
+            class="input"
+            type="password"
+            [(ngModel)]="password"
+            name="password"
+            autocomplete="current-password"
+          />
+        </label>
+
+        @if (errorDelModo()) {
+          <p class="error-modo aviso-sistema aviso-sistema--error" role="alert">
+            <app-icono nombre="alerta" [tamano]="14" />
+            {{ errorDelModo() }}
+          </p>
+        }
+
+        <div class="cambio-modo-acciones">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            (click)="cerrarCambioDeModo()"
+            [disabled]="guardandoModo()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="guardandoModo()">
+            {{ guardandoModo() ? 'Guardando…' : 'Cambiar el modo' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (enCurso()) {
+      <div class="cuerpo-analisis">
+        <p class="corriendo aviso-sistema aviso-sistema--informacion" role="status">
+          <app-icono nombre="reloj" [tamano]="14" />
+          Analizando el proyecto. Puede tardar un minuto; la pantalla se actualiza sola.
+        </p>
+        <app-skeleton ancho="80%" />
+        <app-skeleton ancho="60%" />
+      </div>
+    } @else if (!vigente()) {
+      <app-estado-vacio
+        icono="analisis"
+        titulo="Este proyecto todavía no se ha analizado"
+        detalle="El análisis revisa la ficha y los documentos, y señala de dónde sale cada observación para que puedas comprobarla."
+        [accion]="puedeLanzar() ? 'Analizar el proyecto' : ''"
+        (accionar)="lanzar()"
+      />
+    } @else if (vigente()!.estado === 'fallido') {
+      <div class="cuerpo-analisis">
+        <p class="aviso-sistema aviso-sistema--error" role="alert">
+          <app-icono nombre="alerta" [tamano]="14" />
+          {{ vigente()!.motivoDelFallo }}
+        </p>
+        @if (puedeLanzar()) {
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            (click)="lanzar()"
+            [disabled]="lanzando()"
+          >
+            <app-icono nombre="recargar" [tamano]="14" />
+            {{ lanzando() ? 'Lanzando…' : 'Volver a analizar' }}
+          </button>
+        }
+      </div>
+    } @else if (vigente()!.estado === 'descartado') {
+      <p class="aviso-sistema aviso-sistema--informacion aviso-sistema--compacto">
+        Este análisis quedó descartado por uno posterior.
+      </p>
+    } @else if (editando()) {
+      <app-edicion-del-analisis
+        [rubrica]="rubrica()!"
+        [guardando]="guardando()"
+        [errorAlGuardar]="errorAlGuardar()"
+        (guardar)="guardarEdicion($event)"
+        (cancelar)="editando.set(false)"
+      />
+    } @else {
+      <!--
+        Cada hallazgo con su cita. Es lo que separa un análisis auditable de un
+        texto que hay que creerse: sin poder rastrear la afirmación hasta la
+        ficha o el documento, nadie puede defender la decisión ante el autor.
+      -->
+      <div class="cuerpo-analisis">
+        @if (ausentes(); as sinMaterial) {
+          <p class="resumen-ausentes">
+            El proyecto no aporta material para
+            {{ sinMaterial === 1 ? 'una dimensión' : sinMaterial + ' dimensiones' }} de la rúbrica.
+          </p>
+        }
+
+        <ol class="dimensiones">
+          @for (d of dimensiones(); track d.dimension) {
+            <li class="dimension" [class.ausente]="d.estado === 'AUSENTE'">
+              <p class="dimension-titulo">
+                {{ titulo(d.dimension) }}
+                <span class="confianza" [class]="'confianza-' + d.confianza.toLowerCase()">
+                  {{ d.estado === 'AUSENTE' ? 'Sin material' : confianza(d.confianza) }}
+                </span>
+              </p>
+
+              @if (d.estado === 'AUSENTE') {
+                <p class="dimension-vacia">
+                  El proyecto no dice lo suficiente para valorar esto. No se ha rellenado.
+                </p>
+              } @else {
+                <p class="dimension-texto">{{ d.valoracion }}</p>
+
+                @if (d.hallazgos.length) {
+                  <ul class="hallazgos">
+                    @for (h of d.hallazgos; track h.observacion) {
+                      <li>
+                        <span class="hallazgo-texto">{{ h.observacion }}</span>
+                        <span class="hallazgo-cita">{{ cita(h) }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+
+                @if (d.recomendaciones.length) {
+                  <ul class="recomendaciones">
+                    @for (r of d.recomendaciones; track r) {
+                      <li>{{ r }}</li>
+                    }
+                  </ul>
+                }
+              }
+            </li>
+          }
+        </ol>
+
+        <footer class="analisis-pie">
+          <!--
+            Guardar el original y no dejar verlo sería un dato muerto en la base:
+            lo que justifica conservarlo es poder comparar qué dijo la máquina
+            con qué dijo la persona.
+          -->
+          @if (vigente()!.editado) {
+            <button type="button" class="editado" (click)="viendoOriginal.set(!viendoOriginal())">
+              <app-icono [nombre]="viendoOriginal() ? 'editar' : 'analisis'" [tamano]="13" />
+              {{ viendoOriginal() ? 'Ver la versión corregida' : 'Ver el original de la máquina' }}
+            </button>
+          }
+          @if (vigente()!.terminadoEl) {
+            <span class="fecha">{{ vigente()!.terminadoEl | date: 'd MMM y, HH:mm' }}</span>
+          }
+          @if (sePuedeEditar()) {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="editando.set(true)">
+              <app-icono nombre="editar" [tamano]="13" />
+              Corregir
+            </button>
+          }
+          @if (puedeLanzar()) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              (click)="lanzar()"
+              [disabled]="lanzando()"
+            >
+              <app-icono nombre="recargar" [tamano]="13" />
+              {{ lanzando() ? 'Lanzando…' : 'Analizar de nuevo' }}
+            </button>
+          }
+        </footer>
+      </div>
+    }
+  }
+</section>

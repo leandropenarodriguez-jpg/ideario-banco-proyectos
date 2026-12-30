@@ -1,0 +1,5 @@
+// Ideario · hoja global. Las fuentes autoalojadas (@fontsource) se cargan
+// desde angular.json; aquí solo tokens, base y componentes de estilo.
+@use 'styles/tokens';
+@use 'styles/base';
+@use 'styles/components';

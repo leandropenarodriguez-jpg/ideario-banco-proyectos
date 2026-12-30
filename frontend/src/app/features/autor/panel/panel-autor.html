@@ -1,0 +1,142 @@
+@if (avisoOperativo()) {
+  <div class="aviso-operativo aviso-sistema aviso-sistema--exito" role="status">
+    <app-icono nombre="check" [tamano]="16" />
+    <span>{{ avisoOperativo() }}</span>
+    <button
+      type="button"
+      class="aviso-operativo__cerrar"
+      aria-label="Cerrar aviso"
+      (click)="cerrarAviso()"
+    >
+      <app-icono nombre="cerrar" [tamano]="15" />
+    </button>
+  </div>
+}
+
+<section class="filtros card" aria-label="Búsqueda y filtros de mis proyectos">
+  <app-barra-de-filtros [anos]="anosDisponibles()" (cambiado)="filtrar($event)">
+    <div
+      class="vista-cambio"
+      role="group"
+      aria-label="Bandeja"
+      [class.vista-cambio--borradores]="esBorradores()"
+    >
+      <span class="vista-cambio__pastilla" aria-hidden="true"></span>
+      <button
+        type="button"
+        [attr.aria-pressed]="!esBorradores()"
+        (click)="cambiarBandeja('proyectos')"
+      >
+        Mis proyectos
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="esBorradores()"
+        (click)="cambiarBandeja('borradores')"
+      >
+        Borradores
+      </button>
+    </div>
+  </app-barra-de-filtros>
+
+  @if (!esBorradores()) {
+    <div class="estados-rapidos" role="group" aria-label="Filtrar por estado">
+      @for (item of estadosBandeja; track item.etiqueta) {
+        <button
+          type="button"
+          class="estado-chip"
+          [class.estado-chip--activo]="estadoSeleccionado() === item.clave"
+          [attr.aria-pressed]="estadoSeleccionado() === item.clave"
+          (click)="filtrarEstado(item.clave)"
+        >
+          {{ item.etiqueta }}
+        </button>
+      }
+    </div>
+  }
+</section>
+
+<section class="catalogo" aria-label="Mis proyectos">
+  <header class="catalogo__cabecera">
+    <div>
+      <h2>{{ esBorradores() ? 'Borradores' : 'Mis proyectos' }}</h2>
+      <p class="catalogo__alcance">
+        @if (esBorradores()) {
+          Sin enviar. Solo tú los ves; al abrir uno vuelves al paso donde lo dejaste y puedes
+          archivarlo si ya no lo continuarás.
+        } @else {
+          Lo que ya enviaste. Abre uno para ver su estado, las observaciones del revisor o
+          corregir un proyecto devuelto.
+        }
+      </p>
+    </div>
+
+    <div class="catalogo__medidas">
+      @if (!cargando() && !mensajeError()) {
+        <span class="catalogo__recuento">
+          {{ plural(total(), 'proyecto', 'proyectos') }}
+        </span>
+      }
+      @if (esBorradores() && cupo()) {
+        <span class="catalogo__cupo" [class.catalogo__cupo--lleno]="cupoLleno()">
+          {{ cupo()!.borradores }} de {{ cupo()!.maximo }} borradores
+        </span>
+      }
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        [disabled]="cupoLleno()"
+        [title]="cupoLleno() ? 'Alcanzaste el límite de borradores. Envía o archiva uno para crear otro.' : ''"
+        (click)="nuevoProyecto()"
+      >
+        <app-icono nombre="mas" [tamano]="16" />
+        Nuevo proyecto
+      </button>
+    </div>
+  </header>
+
+  <div class="catalogo__lienzo">
+    @if (mensajeError()) {
+      <app-estado-error [detalle]="mensajeError()" (reintentar)="reintentar()" />
+    } @else if (cargando()) {
+      <div class="catalogo__rejilla" aria-hidden="true">
+        @for (hueco of [1, 2, 3, 4, 5, 6, 7, 8]; track hueco) {
+          <app-skeleton alto="176px" />
+        }
+      </div>
+    } @else if (!tarjetas().length) {
+      @if (hayFiltros()) {
+        <app-estado-vacio
+          titulo="Ningún proyecto con esos filtros"
+          detalle="Prueba con otro estado, otra zona o quita el buscador para ver toda la bandeja."
+        />
+      } @else if (esBorradores()) {
+        <app-estado-vacio
+          titulo="No tienes borradores"
+          detalle="Un borrador se guarda solo mientras lo escribes y no se envía hasta que tú lo decides."
+          accion="Nuevo proyecto"
+          (accionar)="nuevoProyecto()"
+        />
+      } @else {
+        <app-estado-vacio
+          titulo="Todavía no has enviado ningún proyecto"
+          detalle="Aquí aparecerán en cuanto los envíes, con el estado en el que quedaron."
+          accion="Nuevo proyecto"
+          (accionar)="nuevoProyecto()"
+        />
+      }
+    } @else {
+      <div class="catalogo__rejilla">
+        @for (proyecto of tarjetas(); track proyecto.id) {
+          <app-tarjeta-proyecto
+            [proyecto]="proyecto"
+            [compacta]="true"
+            [mostrarAutor]="false"
+            [comoBorrador]="esBorradores()"
+            [ruta]="rutaDe(proyecto)"
+          />
+        }
+      </div>
+    }
+  </div>
+</section>

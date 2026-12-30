@@ -1,0 +1,770 @@
+<section class="formulario" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando el formulario…</p>
+      <div class="card skel-bloque" aria-hidden="true">
+        <app-skeleton ancho="40%" alto="16px" />
+        <app-skeleton alto="44px" />
+        <app-skeleton alto="120px" />
+      </div>
+    }
+
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudo abrir el formulario"
+          [detalle]="mensajeError()"
+          (reintentar)="volverAlPanel()"
+        />
+      </div>
+    }
+
+    @default {
+      <!-- ===== Cabecera: dónde estoy, estado y acciones ===== -->
+      <header class="barra card">
+        <div class="barra-identidad">
+          <div class="barra-titulo-fila">
+            <h2>{{ ficha().titulo?.trim() || 'Proyecto sin título' }}</h2>
+            @if (proyectoId()) {
+              <app-estado-badge [estado]="estadoProyecto()" />
+            }
+          </div>
+          <p>
+            <span class="guardado" [attr.data-estado]="guardado()">{{ leyendaGuardado() }}</span>
+          </p>
+        </div>
+        <div class="barra-acciones">
+          @if (puedeArchivar()) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              [disabled]="archivando() || enviando()"
+              (click)="pedirArchivado()"
+            >
+              Archivar
+            </button>
+          }
+          <button type="button" class="btn btn-secondary btn-sm" (click)="volverAlPanel()">
+            Volver al panel
+          </button>
+        </div>
+      </header>
+
+      @if (errorGuardado()) {
+        <div class="aviso-guardado aviso-sistema aviso-sistema--error" role="alert">
+          <app-icono nombre="alerta" [tamano]="16" />
+          <span>{{ errorGuardado() }}</span>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="guardarAhora()">
+            Reintentar guardado
+          </button>
+        </div>
+      }
+
+      @if (conflictoBorrador()) {
+        <div class="aviso-guardado aviso-sistema aviso-sistema--atencion" role="alert">
+          <app-icono nombre="alerta" [tamano]="16" />
+          <span>
+            Hay una copia local anterior, pero el proyecto cambió en otra sesión. Elige qué versión
+            conservar para evitar sobrescribir trabajo reciente.
+          </span>
+          <span class="acciones-conflicto">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="recuperarCopiaLocal()">
+              Recuperar mi copia
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              (click)="conservarVersionServidor()"
+            >
+              Usar versión del servidor
+            </button>
+          </span>
+        </div>
+      }
+
+      @if (soloLectura()) {
+        <p class="aviso-lectura aviso-sistema aviso-sistema--informacion" role="status">
+          <app-icono nombre="ojo" [tamano]="16" />
+          @if (estadoProyecto() === 'archivado') {
+            Este proyecto está <b>{{ etiquetaEstado() }}</b> y permanece en solo lectura con su
+            historial intacto.
+          } @else {
+            Este proyecto está en estado <b>{{ etiquetaEstado() }}</b> y ya no se puede editar. Solo
+            podrás modificarlo si el administrador lo devuelve para ajustes.
+          }
+        </p>
+      }
+
+      @if (proyectoId(); as idActual) {
+        <app-observaciones-del-proyecto [proyectoId]="idActual" [estado]="estadoProyecto()" />
+      }
+
+      <!-- ===== Pasos: dónde estoy y cuánto falta ===== -->
+      <nav class="pasos" aria-label="Pasos del formulario">
+        <ol>
+          @for (paso of pasos; track paso.clave) {
+            <li>
+              <button
+                type="button"
+                class="paso"
+                [class.actual]="paso.clave === pasoActual()"
+                [attr.aria-current]="paso.clave === pasoActual() ? 'step' : null"
+                (click)="irAPaso(paso.clave)"
+              >
+                <span class="paso-num tnum" aria-hidden="true">{{ paso.numero }}</span>
+                <span class="paso-texto">
+                  <span class="paso-titulo">{{ paso.titulo }}</span>
+                  <span class="paso-nota">{{ paso.nota }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+        <p class="pasos-progreso tnum">Paso {{ indicePasoActual() }} de {{ pasos.length }}</p>
+      </nav>
+
+      <!-- ===== Faltantes tras un intento de envío ===== -->
+      @if (totalFaltantes()) {
+        <div class="faltantes card" role="alert">
+          <div class="faltantes-cabeza">
+            <app-icono nombre="alerta" [tamano]="16" />
+            <p>
+              Falta completar
+              {{ totalFaltantes() === 1 ? '1 campo' : totalFaltantes() + ' campos' }}
+              antes de enviar. El proyecto sigue como borrador.
+            </p>
+          </div>
+          @for (grupo of faltantes(); track grupo.paso) {
+            <div class="faltantes-grupo">
+              <button type="button" class="faltantes-paso" (click)="irAPaso(grupo.paso)">
+                {{ grupo.titulo }}
+                <app-icono nombre="chevron" [tamano]="13" />
+              </button>
+              <ul>
+                @for (campo of grupo.campos; track campo.field) {
+                  <li>{{ campo.message }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+
+      @if (catalogosCaidos()) {
+        <p class="aviso-lectura aviso-sistema aviso-sistema--atencion" role="status">
+          <app-icono nombre="alerta" [tamano]="16" />
+          Las listas de categoría y tipo no están disponibles todavía: el backend aún no publica
+          esos catálogos. Puedes seguir con el resto de la ficha.
+        </p>
+      }
+
+      <!-- ================= PASO 1 · Identificación ================= -->
+      @if (pasoActual() === 'identificacion') {
+        <section class="card paso-cuerpo">
+          <div class="card-head"><h2>Identificación</h2></div>
+          <div class="cuerpo-paso">
+            <label class="campo">
+              <span class="campo-etiqueta">Título del proyecto</span>
+              <input
+                type="text"
+                maxlength="255"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().titulo"
+                (ngModelChange)="actualizar('titulo', $event)"
+                name="titulo"
+              />
+            </label>
+
+            <div class="dos-columnas">
+              <label class="campo">
+                <span class="campo-etiqueta">Tipo de proyecto</span>
+                <select
+                  [disabled]="edicionBloqueada() || !tipos().length"
+                  name="tipo"
+                  [ngModel]="ficha().tipoId"
+                  (ngModelChange)="actualizar('tipoId', $event)"
+                >
+                  <option [ngValue]="null" disabled>Selecciona un tipo…</option>
+                  @for (tipo of tipos(); track tipo.id) {
+                    <option [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="campo">
+                <span class="campo-etiqueta">Categoría</span>
+                <select
+                  [disabled]="edicionBloqueada() || !categorias().length"
+                  name="categoria"
+                  [ngModel]="ficha().categoriaId"
+                  (ngModelChange)="actualizar('categoriaId', $event)"
+                >
+                  <option [ngValue]="null" disabled>Selecciona una categoría…</option>
+                  @for (categoria of categorias(); track categoria.id) {
+                    <option [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+
+            <label class="campo campo-corto">
+              <span class="campo-etiqueta">Año</span>
+              <input
+                type="number"
+                min="2000"
+                max="2100"
+                name="ano"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().ano"
+                (ngModelChange)="actualizar('ano', $event)"
+              />
+            </label>
+
+            <div class="campo">
+              <span class="campo-etiqueta">Grupo académico</span>
+              <p class="campo-ayuda">
+                De aquí salen la asignatura, la facultad y la universidad del proyecto.
+                @if (soloLectura()) {
+                  La procedencia queda bloqueada mientras el proyecto está en revisión.
+                } @else if (proyectoId()) {
+                  Puedes corregirla mientras el proyecto sea editable.
+                }
+              </p>
+              @if (rutaGrupo()) {
+                <p class="ruta-elegida mono">{{ rutaGrupo() }}</p>
+              }
+              <app-selector-grupo
+                [grupoSeleccionado]="grupoId()"
+                [bloqueado]="edicionBloqueada() || creandoProyecto()"
+                (elegido)="elegirGrupo($event)"
+                (rutaResuelta)="resolverRutaGrupo($event)"
+              />
+              @if (errorGrupo()) {
+                <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                  <app-icono nombre="alerta" [tamano]="16" />
+                  {{ errorGrupo() }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- ================= PASO 2 · Formulación ================= -->
+      <section
+        class="card paso-cuerpo"
+        [class.paso-oculto]="pasoActual() !== 'formulacion'"
+      >
+          <div class="card-head"><h2>Formulación</h2></div>
+          <div class="cuerpo-paso">
+            <label class="campo">
+              <span class="campo-etiqueta">Resumen</span>
+              <textarea
+                rows="4"
+                name="resumen"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().resumen"
+                (ngModelChange)="actualizar('resumen', $event)"
+              ></textarea>
+            </label>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Planteamiento del problema</span>
+              <textarea
+                rows="5"
+                name="problema"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().planteamientoProblema"
+                (ngModelChange)="actualizar('planteamientoProblema', $event)"
+              ></textarea>
+            </label>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Justificación</span>
+              <textarea
+                rows="4"
+                name="justificacion"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().justificacion"
+                (ngModelChange)="actualizar('justificacion', $event)"
+              ></textarea>
+            </label>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Objetivo general</span>
+              <textarea
+                rows="3"
+                name="objetivoGeneral"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().objetivoGeneral"
+                (ngModelChange)="actualizar('objetivoGeneral', $event)"
+              ></textarea>
+            </label>
+
+            <div class="campo">
+              <span class="campo-etiqueta">Objetivos específicos</span>
+              <ul class="lista-dinamica">
+                @for (objetivo of objetivos(); track $index) {
+                  <li>
+                    <span class="orden tnum" aria-hidden="true">{{ $index + 1 }}</span>
+                    <input
+                      type="text"
+                      [value]="objetivo"
+                      [disabled]="edicionBloqueada()"
+                      [attr.aria-label]="'Objetivo específico ' + ($index + 1)"
+                      (input)="cambiarObjetivo($index, $any($event.target).value)"
+                    />
+                    <button
+                      type="button"
+                      class="quitar"
+                      [disabled]="edicionBloqueada()"
+                      [attr.aria-label]="'Quitar objetivo ' + ($index + 1)"
+                      (click)="quitarObjetivo($index)"
+                    >
+                      <app-icono nombre="cerrar" [tamano]="14" />
+                    </button>
+                  </li>
+                }
+              </ul>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                [disabled]="edicionBloqueada()"
+                (click)="agregarObjetivo()"
+              >
+                <app-icono nombre="mas" [tamano]="14" />
+                Añadir objetivo
+              </button>
+            </div>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Metodología</span>
+              <textarea
+                rows="4"
+                name="metodologia"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().metodologia"
+                (ngModelChange)="actualizar('metodologia', $event)"
+              ></textarea>
+            </label>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Impacto esperado</span>
+              <textarea
+                rows="3"
+                name="impacto"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().impacto"
+                (ngModelChange)="actualizar('impacto', $event)"
+              ></textarea>
+            </label>
+
+            <app-selector-ods
+              [proyectoId]="proyectoId()"
+              [soloLectura]="edicionBloqueada()"
+              (estadoCambiado)="actualizarEstadoOds($event)"
+            />
+
+            <div class="campo">
+              <span class="campo-etiqueta">Palabras clave</span>
+              @if (palabras().length) {
+                <ul class="etiquetas">
+                  @for (palabra of palabras(); track palabra) {
+                    <li>
+                      {{ palabra }}
+                      <button
+                        type="button"
+                        [disabled]="edicionBloqueada()"
+                        [attr.aria-label]="'Quitar ' + palabra"
+                        (click)="quitarPalabra(palabra)"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="12" />
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              <div class="entrada-etiqueta">
+                <input
+                  #entradaPalabra
+                  type="text"
+                  placeholder="Escribe y pulsa Intro"
+                  [disabled]="edicionBloqueada()"
+                  (keydown.enter)="$event.preventDefault(); agregarPalabra(entradaPalabra)"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="edicionBloqueada()"
+                  (click)="agregarPalabra(entradaPalabra)"
+                >
+                  Añadir
+                </button>
+              </div>
+            </div>
+          </div>
+      </section>
+
+      <!-- ================= PASO 3 · Ubicación ================= -->
+      @if (pasoActual() === 'ubicacion') {
+        <section class="card paso-cuerpo">
+          <div class="card-head"><h2>Ubicación</h2></div>
+          <div class="cuerpo-paso">
+            <label class="campo">
+              <span class="campo-etiqueta">Municipio de impacto</span>
+              <p class="campo-ayuda">
+                Dónde ocurre el proyecto o a qué territorio atiende. Es lo que lo sitúa en el mapa
+                territorial del repositorio.
+              </p>
+              <select
+                name="municipio"
+                [disabled]="edicionBloqueada() || !municipios().length"
+                [ngModel]="ficha().municipioId"
+                (ngModelChange)="actualizar('municipioId', $event)"
+              >
+                <option [ngValue]="null" disabled>Selecciona un municipio…</option>
+                @for (municipio of municipios(); track municipio.id) {
+                  <option [ngValue]="municipio.id">{{ municipio.nombre }}</option>
+                }
+              </select>
+              @if (municipiosCaidos()) {
+                <span class="campo-error">
+                  No se pudo cargar el catálogo territorial. El proyecto no podrá ubicarse en el
+                  mapa hasta seleccionar un municipio.
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="cargarMunicipios()"
+                >
+                  Reintentar
+                </button>
+              }
+            </label>
+          </div>
+        </section>
+      }
+
+      <!-- ================= PASO 4 · Punto en el mapa ================= -->
+      @if (pasoActual() === 'punto') {
+        <section class="card paso-cuerpo">
+          <div class="card-head"><h2>Punto en el mapa</h2></div>
+          <div class="cuerpo-paso">
+            <p class="campo-ayuda">
+              Sitúa el proyecto donde ocurre de verdad. Sin este punto el mapa lo dibuja en la
+              cabecera del municipio, que casi nunca es el sitio: una vereda, un colegio o un
+              resguardo pueden quedar a decenas de kilómetros de allí.
+            </p>
+            <!--
+              Sin `@defer`: probado, y hace asíncronos los metadatos del
+              componente, con lo que las diez pruebas del formulario dejan de
+              poder montarlo. Los 19 kB de MapLibre viajan dentro del trozo del
+              formulario, que ya es perezoso y solo lo descarga un autor que
+              abre su ficha. El público no lo paga.
+            -->
+            <app-selector-de-punto
+              [ubicaciones]="ficha().ubicaciones"
+              [municipios]="municipios()"
+              [municipioPrincipal]="ficha().municipioId"
+              [bloqueado]="edicionBloqueada()"
+              (cambio)="actualizar('ubicaciones', $event)"
+            />
+          </div>
+        </section>
+      }
+
+      <!-- ================= PASO 5 · Documentos ================= -->
+      @if (pasoActual() === 'documentos') {
+        <section class="card paso-cuerpo">
+          <div class="card-head"><h2>Documentos</h2></div>
+          <div class="cuerpo-paso">
+            <!-- Los límites se dicen ANTES de intentar, no como reproche después -->
+            <p class="campo-ayuda">
+              Formatos admitidos: <b>{{ tiposAdmitidos }}</b
+              >. Hasta <b>{{ tamanoMaximoMb }} MB</b> por archivo. El documento principal es
+              obligatorio para poder enviar. Cada archivo nace privado; marca solo los que quieras
+              mostrar cuando el proyecto se publique.
+            </p>
+
+            @if (!proyectoId()) {
+              <p class="aviso-lectura aviso-sistema aviso-sistema--atencion">
+                <app-icono nombre="alerta" [tamano]="16" />
+                Elige primero el grupo académico en el paso 1: el borrador se crea entonces y ya
+                podrás adjuntar documentos.
+              </p>
+            } @else {
+              <label
+                class="btn btn-secondary carga-selector"
+                [class.inerte]="edicionBloqueada() || subiendo()"
+              >
+                <app-icono nombre="subir" [tamano]="16" />
+                {{ subiendo() ? 'Subiendo…' : 'Seleccionar archivo' }}
+                <input
+                  type="file"
+                  class="visually-hidden"
+                  [attr.accept]="tiposAdmitidos"
+                  [disabled]="edicionBloqueada() || subiendo()"
+                  (change)="alElegirArchivo($event)"
+                />
+              </label>
+
+              @if (subiendo()) {
+                <div class="progreso">
+                  <div class="progreso-barra" aria-hidden="true">
+                    <span [style.width.%]="progresoSubida()"></span>
+                  </div>
+                  <span class="tnum">{{ progresoSubida() }} %</span>
+                </div>
+              }
+
+              @if (errorAdjunto()) {
+                <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                  <app-icono nombre="alerta" [tamano]="16" />
+                  {{ errorAdjunto() }}
+                </p>
+              }
+
+              @if (listaAdjuntos().length) {
+                <ul class="adjuntos">
+                  @for (adjunto of listaAdjuntos(); track adjunto.id) {
+                    <li>
+                      <app-icono nombre="documento" [tamano]="16" />
+                      <span class="adjunto-cuerpo">
+                        <span class="adjunto-nombre">{{ adjunto.nombre }}</span>
+                        <span class="adjunto-sub tnum">{{ pesoLegible(adjunto.tamano) }}</span>
+                        <label class="adjunto-visibilidad">
+                          <input
+                            type="checkbox"
+                            [checked]="adjunto.publico"
+                            [disabled]="
+                              edicionBloqueada() || ajustandoVisibilidad() === adjunto.id
+                            "
+                            (change)="
+                              cambiarVisibilidadAdjunto(adjunto, $any($event.target).checked)
+                            "
+                          />
+                          <span>Visible en el repositorio público</span>
+                        </label>
+                      </span>
+                      <button
+                        type="button"
+                        class="quitar"
+                        [disabled]="edicionBloqueada() || ajustandoVisibilidad() === adjunto.id"
+                        [attr.aria-label]="'Quitar ' + adjunto.nombre"
+                        (click)="quitarAdjunto(adjunto)"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="14" />
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="campo-ayuda sin-adjuntos">Todavía no has adjuntado ningún documento.</p>
+              }
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ================= PASO 6 · Revisión y envío ================= -->
+      @if (pasoActual() === 'envio') {
+        <section class="card paso-cuerpo">
+          <div class="card-head"><h2>Revisión y envío</h2></div>
+          <div class="cuerpo-paso">
+            <dl class="resumen">
+              <div>
+                <dt>Título</dt>
+                <dd>{{ ficha().titulo || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Tipo</dt>
+                <dd>{{ nombreTipo() }}</dd>
+              </div>
+              <div>
+                <dt>Categoría</dt>
+                <dd>{{ nombreCategoria() }}</dd>
+              </div>
+              <div>
+                <dt>Grupo</dt>
+                <dd class="mono">{{ rutaGrupo() || rutaGrupoDesdeArbol() || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Municipio</dt>
+                <dd>{{ nombreMunicipio() }}</dd>
+              </div>
+              <div>
+                <dt>Objetivos específicos</dt>
+                <dd>
+                  {{ objetivos().length === 1 ? '1 objetivo' : objetivos().length + ' objetivos' }}
+                </dd>
+              </div>
+              <div>
+                <dt>Palabras clave</dt>
+                <dd>
+                  {{ palabras().length === 1 ? '1 palabra' : palabras().length + ' palabras' }}
+                </dd>
+              </div>
+              <div>
+                <dt>Documentos</dt>
+                <dd>
+                  {{
+                    listaAdjuntos().length === 1
+                      ? '1 documento'
+                      : listaAdjuntos().length + ' documentos'
+                  }}
+                  ·
+                  {{
+                    documentosPublicos() === 1
+                      ? '1 visible en el repositorio'
+                      : documentosPublicos() + ' visibles en el repositorio'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Contribución ODS</dt>
+                <dd>
+                  Selección opcional, sin límite dentro del catálogo oficial
+                </dd>
+              </div>
+            </dl>
+
+            <label class="casilla">
+              <input
+                type="checkbox"
+                [disabled]="edicionBloqueada()"
+                [ngModel]="ficha().autorizaPublicacion"
+                name="autoriza"
+                (ngModelChange)="actualizar('autorizaPublicacion', $event)"
+              />
+              <span>
+                Autorizo la publicación de este proyecto y de los datos personales que contiene,
+                conforme a la política de tratamiento de datos.
+              </span>
+            </label>
+
+            @if (errorEnvio()) {
+              <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                <app-icono nombre="alerta" [tamano]="16" />
+                {{ errorEnvio() }}
+              </p>
+            }
+
+            @if (proyectoId() && !soloLectura()) {
+              <p class="campo-ayuda">
+                Puedes enviar el proyecto sin ODS o asociar todos los que consideres pertinentes.
+              </p>
+            }
+
+            @if (!soloLectura()) {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="enviando() || !proyectoId()"
+                (click)="pedirConfirmacion()"
+              >
+                <app-icono nombre="check" [tamano]="16" />
+                Enviar a revisión
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ===== Navegación entre pasos: nunca se bloquea el avance ===== -->
+      <nav class="pie-pasos" aria-label="Navegación entre pasos">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="indicePasoActual() === 1"
+          (click)="pasoAnterior()"
+        >
+          Anterior
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="indicePasoActual() === pasos.length"
+          (click)="pasoSiguiente()"
+        >
+          Siguiente
+        </button>
+      </nav>
+
+      <!-- ===== Confirmación de una acción irreversible ===== -->
+      @if (confirmandoEnvio()) {
+        <div class="velo" (click)="cancelarEnvio()" aria-hidden="true"></div>
+        <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="titulo-envio">
+          <header class="modal-cabecera">
+            <h2 id="titulo-envio">¿Enviar el proyecto a revisión?</h2>
+          </header>
+          <div class="modal-cuerpo">
+            <p>
+              Al enviarlo, <b>dejarás de poder editarlo</b>. Pasa a manos del administrador, que
+              puede aprobarlo, rechazarlo o devolvértelo con observaciones. Solo si te lo devuelve
+              volverás a poder corregirlo.
+            </p>
+            <p class="modal-nota">Nada se borra: el proyecto y sus documentos se conservan.</p>
+          </div>
+          <footer class="modal-pie">
+            <button type="button" class="btn btn-ghost" (click)="cancelarEnvio()">Cancelar</button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="enviando()"
+              (click)="enviar()"
+            >
+              {{ enviando() ? 'Enviando…' : 'Sí, enviar a revisión' }}
+            </button>
+          </footer>
+        </div>
+      }
+
+      <!-- ===== Confirmación de archivado lógico (RN-007, DISENO.md §9) ===== -->
+      @if (confirmandoArchivado()) {
+        <div class="velo" (click)="cancelarArchivado()" aria-hidden="true"></div>
+        <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="titulo-archivado">
+          <header class="modal-cabecera">
+            <h2 id="titulo-archivado">¿Archivar este proyecto?</h2>
+          </header>
+          <div class="modal-cuerpo">
+            <p>
+              <b>«{{ ficha().titulo?.trim() || 'Proyecto sin título' }}»</b> pasará a estado
+              <b>Archivado</b> y dejará de admitir edición.
+              @if (estadoProyecto() === 'borrador') {
+                Saldrá de tu bandeja de borradores y liberará un cupo inmediatamente.
+              }
+            </p>
+            <p class="modal-nota">
+              Nada se borra físicamente: la ficha y su historial seguirán visibles en solo lectura
+              dentro de Mis proyectos. Esta acción no se puede deshacer.
+            </p>
+            @if (errorArchivado()) {
+              <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                <app-icono nombre="alerta" [tamano]="16" />
+                {{ errorArchivado() }}
+              </p>
+            }
+          </div>
+          <footer class="modal-pie">
+            <button
+              type="button"
+              class="btn btn-ghost btn-dialogo"
+              [disabled]="archivando()"
+              (click)="cancelarArchivado()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger btn-dialogo"
+              [disabled]="archivando()"
+              (click)="archivar()"
+            >
+              {{ archivando() ? 'Archivando…' : 'Sí, archivar proyecto' }}
+            </button>
+          </footer>
+        </div>
+      }
+    }
+  }
+</section>

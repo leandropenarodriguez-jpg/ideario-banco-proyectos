@@ -1,0 +1,60 @@
+<section class="detalle" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando el proyecto…</p>
+      <div class="card" aria-hidden="true">
+        <app-skeleton ancho="180px" alto="14px" />
+        <app-skeleton ancho="60%" alto="26px" />
+        <app-skeleton alto="14px" />
+        <app-skeleton alto="14px" />
+        <app-skeleton ancho="80%" alto="14px" />
+        <app-skeleton alto="180px" />
+      </div>
+    }
+
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudo cargar el proyecto"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+
+    @default {
+      @if (ficha(); as f) {
+        <div class="card">
+          <header class="detalle-cabecera">
+            <a class="volver" routerLink="/admin/proyectos">
+              <app-icono nombre="flecha" [tamano]="14" />
+              Volver a proyectos
+            </a>
+            <span class="cabecera-meta"><app-estado-badge [estado]="f.estado" /></span>
+            <h2>{{ f.titulo ?? 'Proyecto sin título' }}</h2>
+            <p class="cabecera-autor">
+              <app-proyecto-autoria
+                [autor]="f.autorPrincipal"
+                [ano]="f.ano"
+                autorAlternativo="Sin autor principal"
+              />
+            </p>
+          </header>
+
+          <p class="ficha-solo-lectura">
+            <app-icono nombre="validacion" [tamano]="14" />
+            Ficha privada de consulta. Las decisiones se trabajan en
+            <a routerLink="/admin/validacion">Validación</a>.
+          </p>
+
+          <app-proyecto-ficha
+            [ficha]="f"
+            [documentos]="documentos()"
+            [historial]="historial()"
+            [observaciones]="observaciones()"
+          />
+        </div>
+      }
+    }
+  }
+</section>

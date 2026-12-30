@@ -1,0 +1,254 @@
+// ---------------------------------------------------------------------------
+// Ideario · Design tokens v3 — "Identidad Editorial Caribe"
+// Papel de archivo cálido (#f6f4ef) con tarjetas blancas de canto nítido,
+// índigo marino profundo como color de marca (#0f548c), terracota litoral como
+// acento editorial contenido y familia ordinal de datos con contraste AA.
+// ---------------------------------------------------------------------------
+
+:root {
+  // Superficies: caliza litoral + papel blanco de archivo
+  --paper: #ffffff;
+  --bg: #f6f4ef;
+  --arena-50: #faf8f3;
+  --arena-100: #f2ede2;
+  --arena-200: #e3d8c4;
+
+  // Tinta marina (texto y neutrales equilibrados con la superficie cálida)
+  --ink-900: #0d1b2e;
+  --ink-700: #2d3f54;
+  --ink-500: #546578;
+  --ink-400: #7f8f9f;
+  --ink-300: #b8b2a6;
+  --ink-200: #d5cfc3;
+  --ink-100: #eae6dc;
+  --ink-50: #f4f2ec;
+
+  // Índigo marino de marca (Caribe profundo — contraste AA+ sobre blanco y papel)
+  --azul-800: #072f52;
+  --azul-700: #0b416f;
+  --azul-600: #0f548c;
+  --azul-300: #87b5d9;
+  --azul-200: #bed8ec;
+  --azul-100: #e2eff8;
+  --azul-50: #f1f7fc;
+
+  // Acento territorial contenido (terracota litoral — detalles de marca y ejes)
+  --terracota-700: #9a4518;
+  --terracota-600: #c25b23;
+  --terracota-200: #edd0bc;
+  --terracota-100: #faeee5;
+
+  // Vivos de datos (categorías, estados, actividad)
+  --cian-600: #06aed4;
+  --cian-100: #e5f9fd;
+  --violeta-600: #7a5af8;
+  --violeta-700: #5b33d6;
+  --violeta-100: #f2eefe;
+  --verde-600: #12b76a;
+  --verde-700: #067647;
+  --verde-100: #e8f9f0;
+  --ambar-600: #f79009;
+  --ambar-700: #b54708;
+  --ambar-100: #fef4e6;
+  --rojo-600: #f04438;
+  --rojo-700: #b42318;
+  --rojo-100: #fdefed;
+  --teal-600: #0e8a7d;
+  --teal-700: #0a6b61;
+  --teal-100: #e5f5f3;
+
+  // ---------------------------------------------------------------------
+  // Paleta de DATOS — nombrada por ROL, no por color
+  //
+  // Los estados de un proyecto son ORDINALES (una secuencia), no categorías
+  // sueltas. Por eso NO se reparten alrededor del círculo cromático: eso es
+  // lo que produce la "paleta arcoíris" de librería. Aquí van solo 4 matices
+  // organizados en dos familias con un eje complementario real:
+  //
+  //   FRÍO (azul 218° → verde 152°, análogos) ...... el proyecto avanza bien
+  //   CÁLIDO (ámbar 35° → rojo 6°, análogos) ....... requiere acción o falló
+  //   NEUTRO ....................................... fuera del flujo activo
+  //
+  // El eje ámbar↔azul está a 183° = complementarios casi exactos, así que
+  // "Devuelto" es el único cálido dentro del tramo de flujo y salta solo.
+  // Los semánticos de UI (botón primario, error, éxito) NO usan estos tonos.
+  // ---------------------------------------------------------------------
+
+  // Neutros fríos — fuera del flujo (sin croma a propósito: no compiten)
+  --dato-inactivo: #c6d0dd; //  borrador: aún no entra al sistema
+  --dato-cerrado: #94a3b8; //   archivado: guardado, ya no se mueve
+
+  // Rampa fría — el proyecto avanza (dos pasos de azul, dos de verde).
+  // Croma alta y luminosidad escalonada: el paso 2 de cada par es más
+  // profundo, nunca otro matiz.
+  --dato-flujo-1: #7da9d8; //   enviado
+  --dato-flujo-2: #226ba8; //   en revisión
+  --dato-exito-1: #3fb37c; //   aprobado
+  --dato-exito-2: #1f8a67; //   publicado: mismo verde, más hondo
+
+  // Acentos cálidos — rompen la rampa fría a propósito
+  --dato-atencion: #eda033; //  devuelto: complementario del azul
+  --dato-falla: #e05545; //     rechazado: complementario del verde
+
+  // Rampa de CATEGORÍAS — monocroma de marca, ordenada por volumen.
+  // Las categorías no compiten con los estados porque no comparten matiz:
+  // se quedan dentro del índigo marino y su único trabajo es anclar cada etiqueta.
+  --dato-cat-1: #0f548c;
+  --dato-cat-2: #286fa8;
+  --dato-cat-3: #4b8ec2;
+  --dato-cat-4: #76aed8;
+  --dato-cat-5: #a2cae7;
+  --dato-cat-6: #cbe1f2;
+
+  // Rampa de DENSIDAD — un solo matiz naranja que se satura con el conteo.
+  //
+  // No usa el azul de las categorías a propósito: sobre el mapa, el azul es el
+  // territorio —el país delineado, la selección— y una mancha azul encima se
+  // confunde con él. El naranja es el complementario, así que la densidad se
+  // despega del mapa sin necesidad de subir opacidad ni tapar el terreno.
+  //
+  // Es magnitud, no categoría: el orden de la rampa *es* el dato, y por eso va
+  // de claro a oscuro sin cambiar de matiz. Repartir la densidad por el círculo
+  // cromático obligaría a leer la leyenda para saber si más rojo es más o menos.
+  --dato-densidad-1: #fde8cf;
+  --dato-densidad-2: #f9c98b;
+  --dato-densidad-3: #f2a850;
+  --dato-densidad-4: #e2851f;
+  --dato-densidad-5: #b85f0c;
+  --dato-densidad-6: #8a4406;
+
+  // Bordes y elevación: borde fino nítido + sombra ambiental.
+  //
+  // Dos capas en cada nivel en vez de una: una corta y algo más opaca que dibuja
+  // el canto, y otra larga y difusa que separa del fondo. Una sola capa obliga a
+  // elegir entre marcar el borde o dar profundidad, y con un solo valor de
+  // desenfoque lo segundo sale sucio.
+  --border: 1px solid #e4e0d7;
+  --border-strong: 1px solid #cfc9bc;
+  --shadow-1: 0 1px 2px rgba(13, 27, 46, 0.05), 0 1px 3px -1px rgba(13, 27, 46, 0.04);
+  --shadow-2: 0 6px 16px -4px rgba(13, 27, 46, 0.09), 0 2px 5px -1px rgba(13, 27, 46, 0.05);
+  --shadow-pop: 0 14px 34px -8px rgba(13, 27, 46, 0.18), 0 4px 10px -4px rgba(13, 27, 46, 0.08);
+
+  // Tipografía: Hanken Grotesk en interfaz y datos; Newsreader en titulares editoriales públicos
+  --font-ui: 'Hanken Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-data: var(--font-ui);
+
+  --text-xs: 0.75rem; //   12 — metadatos, rótulos
+  --text-sm: 0.8125rem; // 13 — tablas, notas
+  --text-base: 0.875rem; //14 — cuerpo
+  --text-md: 1rem; //      16 — subtítulos
+  --text-lg: 1.125rem; //  18 — título de card destacada
+  --text-xl: 1.5rem; //    24 — título de página / saludo
+  --text-kpi: 1.625rem; // 26 — cifras protagonistas
+
+  // Radios: modernos y contenidos (nada de píldoras).
+  //
+  // El radio crece con la superficie, no de forma uniforme. Subir todos por
+  // igual es lo que convierte en píldora cualquier elemento pequeño: 8 px sobre
+  // una etiqueta de 20 px de alto ya es un estadio, y ese es justo el tic que el
+  // cliente rechazó. Los controles se quedan en 6; lo que se ablanda es la
+  // superficie grande, que es donde se lee como moderno y no como redondeado.
+  --radius-0: 4px; //  microetiquetas: código, cita, atajo de teclado
+  --radius-1: 6px; //  controles, badges, inputs
+  --radius-2: 10px; // cards
+  --radius-3: 14px; // modales, popovers
+
+  /**
+   * Lado mínimo de cualquier cosa que se pulse. No es una preferencia
+   * estética: por debajo de esto un dedo falla, y fallar en una tabla de
+   * cuentas o en una decisión de validación no cuesta un clic, cuesta abrir lo
+   * que no era. Se aplica al área que recibe el toque, nunca al icono, que
+   * sigue midiendo lo que medía.
+   *
+   * Sube solo a lo que se pulsa. Las insignias de estado, los avatares y los
+   * números de paso no se tocan: crecerlos deforma la composición y no
+   * arreglan nada, porque nadie los pulsa.
+   *
+   * **Se divide por `--zoom-app` a propósito.** La plataforma se dibuja
+   * reducida, pero una yema no se encoge con la página: sin esta división el
+   * mínimo quedaría en 35 px reales, por debajo del que este mismo bloque
+   * declara. Es la excepción de la escala global, y la razón es que este valor
+   * no se mide contra el diseño sino contra un dedo.
+   */
+  --area-tactil: calc(44px / var(--zoom-app));
+
+  // Espaciado 4/8
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  // Layout
+  --sidebar-w: 256px;
+  --header-h: 64px;
+  --content-max: 1280px;
+
+  /**
+   * Escala a la que se dibuja la plataforma. El sistema se compone en su tamaño
+   * natural —tipografía 12/13/14/16/18/24, área táctil 44 px— y se reduce una
+   * sola vez en la raíz, en vez de rebajar token por token: así la proporción
+   * entre texto, control y espacio se conserva exacta y el día que la escala
+   * cambie no hay que revisar cien valores.
+   *
+   * **Natural por defecto; compacta solo con sesión.** La reducción es una
+   * decisión de densidad del puesto de trabajo —muchas filas, muchas cifras, un
+   * usuario que pasa horas ahí—, no de la cara pública. El acceso, la portada y
+   * el resto de pantallas anónimas se dibujan a tamaño natural: son la primera
+   * impresión y su tipografía está compuesta para leerse de lejos. Quien la
+   * enciende es `Shell`, el armazón del área autenticada, marcando la raíz al
+   * montarse; ninguna pantalla lo hace por su cuenta y no hay lista de rutas que
+   * mantener.
+   *
+   * Lo que se mide contra la ventana y no contra la página —las unidades de
+   * viewport, que el navegador resuelve antes de aplicar el zoom— divide por
+   * esta variable para recuperar su tamaño real. El 0.8 no se escribe a mano
+   * en ningún otro sitio.
+   */
+  --zoom-app: 1;
+
+  /**
+   * La ventana, medida en las unidades en las que dibuja la página. `vh` y
+   * `vw` se resuelven contra la ventana real y solo después se les aplica el
+   * zoom, así que un `100vh` a secas ocupa el 80 % de la pantalla y deja una
+   * franja muerta abajo.
+   *
+   * Se usan donde la unidad de viewport **mide la ventana** —el alto del
+   * sidebar, el ancho máximo de un modal, el hueco que le queda a una tabla—.
+   * Donde `vw` es una **escala fluida** dentro de un `clamp()` tipográfico se
+   * deja tal cual: ahí encoger con el resto es justamente lo que se busca.
+   */
+  --alto-ventana: calc(100vh / var(--zoom-app));
+  --ancho-ventana: calc(100vw / var(--zoom-app));
+
+  /**
+   * La misma medida, pero descontando la barra del navegador móvil cuando está
+   * puesta (`dvh`). Se usa donde el alto **es** la pantalla —una vista que se
+   * acota a la ventana y se desplaza por dentro— y una franja tapada por el
+   * navegador dejaría el contenido fuera de alcance.
+   */
+  --alto-ventana-dinamico: calc(100dvh / var(--zoom-app));
+
+  // Foco
+  --ring-color: var(--azul-600);
+
+  // Movimiento
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/**
+ * El puesto de trabajo, más denso. Lo marca `Shell` al montarse y lo retira al
+ * salir, así que la cara pública nunca lo hereda.
+ *
+ * Solo cambia el número: `--alto-ventana`, `--ancho-ventana` y `--area-tactil`
+ * se derivan de él y quedan bien en las dos escalas sin repetir nada.
+ */
+:root[data-escala='compacta'] {
+  --zoom-app: 0.8;
+}

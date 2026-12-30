@@ -1,0 +1,216 @@
+<section #area class="visor-mapa" aria-label="Vista previa del mapa territorial">
+  @switch (estado()) {
+    @case ('cargando') {
+      <div class="mapa-cargando" aria-hidden="true">
+        <app-skeleton ancho="38%" alto="18px" />
+        <app-skeleton alto="100%" />
+      </div>
+      <p class="visually-hidden" role="status">Cargando el mapa territorial…</p>
+    }
+    @case ('error') {
+      <app-estado-error
+        titulo="No se pudo cargar el mapa"
+        [detalle]="mensajeError()"
+        (reintentar)="cargar()"
+      />
+    }
+    @default {
+      @if (configuracion(); as config) {
+        <mgl-map
+          [mapStyle]="config.styleUrl"
+          [fitBounds]="encuadreInicial()"
+          [fitBoundsOptions]="opcionesEncuadre"
+          [bearing]="[0]"
+          [pitch]="[0]"
+          [minZoom]="4"
+          [maxZoom]="12"
+          [interactive]="true"
+          [dragPan]="true"
+          [scrollZoom]="false"
+          [dragRotate]="false"
+          [pitchWithRotate]="false"
+          [touchPitch]="false"
+          [doubleClickZoom]="true"
+          [keyboard]="true"
+          [cooperativeGestures]="false"
+          [attributionControl]="false"
+          (mapLoad)="alCargarMapa($event)"
+        >
+          <!--
+            A la izquierda porque la hoja del departamento se abre por la
+            derecha y la taparía. La licencia del proveedor de teselas tiene que
+            verse siempre, también con la hoja abierta.
+          -->
+          <mgl-control mglAttribution position="bottom-left" [compact]="true" />
+        </mgl-map>
+
+        <div class="zoom-portada" role="group" aria-label="Escala del mapa">
+          <button type="button" aria-label="Acercar el mapa" (click)="acercar()">
+            <app-icono nombre="mas" [tamano]="15" />
+          </button>
+          <button type="button" aria-label="Alejar el mapa" (click)="alejar()">
+            <app-icono nombre="menos" [tamano]="15" />
+          </button>
+        </div>
+
+        @if (!departamentoAbierto()) {
+          <p class="mapa-resumen">
+            <strong class="tnum">{{ totalPublicados() }}</strong>
+            <span>proyectos publicados</span>
+          </p>
+          <p class="mapa-invitacion">
+            <app-icono nombre="mapa" [tamano]="13" />
+            Pulsa un departamento
+          </p>
+        }
+
+        <!--
+          Una sola hoja que alterna entre la lista y la ficha, y no las dos
+          apiladas como en la pantalla completa: allí el panel tiene 620 px y
+          aquí la portada mide 330. Dos zonas de desplazamiento en ese alto no
+          se pueden usar, así que se cambia de una a otra con un paso atrás.
+        -->
+        @if (departamentoAbierto(); as departamento) {
+          <aside class="hoja-portada" aria-label="Proyectos del departamento">
+            @if (codigoElegido()) {
+              <header class="hoja-cabecera">
+                <button type="button" class="volver" (click)="cerrarFicha()">
+                  <app-icono nombre="chevron" [tamano]="13" />
+                  <span>{{ departamento.nombre }}</span>
+                </button>
+                <button type="button" aria-label="Cerrar la ficha" (click)="cerrarFicha()">
+                  <app-icono nombre="cerrar" [tamano]="15" />
+                </button>
+              </header>
+
+              @switch (estadoFicha()) {
+                @case ('error') {
+                  <div class="hoja-estado">
+                    <app-estado-error
+                      titulo="No se pudo abrir la ficha"
+                      [detalle]="mensajeFicha()"
+                      (reintentar)="reintentarFicha()"
+                    />
+                  </div>
+                }
+                @default {
+                  <div class="hoja-cuerpo">
+                    <h3>{{ tituloElegido() }}</h3>
+                    @if (estadoFicha() === 'cargando') {
+                      <div class="hoja-cargando" aria-hidden="true">
+                        <app-skeleton alto="14px" />
+                        <app-skeleton alto="56px" />
+                      </div>
+                      <span class="visually-hidden" role="status">Cargando la ficha…</span>
+                    } @else if (ficha(); as proyecto) {
+                      <p class="ficha-meta">
+                        @if (anoElegido(); as ano) {
+                          <span class="tnum">{{ ano }}</span>
+                          <span aria-hidden="true">·</span>
+                        }
+                        <span>{{ proyecto.ubicacion?.municipio?.nombre ?? 'Sin municipio' }}</span>
+                        @if (proyecto.categoria; as categoria) {
+                          <span aria-hidden="true">·</span>
+                          <span>{{ categoria.nombre }}</span>
+                        }
+                      </p>
+                      @if (proyecto.resumen) {
+                        <p class="ficha-resumen">{{ proyecto.resumen }}</p>
+                      }
+                      <!--
+                        Aquí termina lo que la portada enseña. Los documentos no
+                        se listan ni se enlazan: la ficha pública del repositorio
+                        es la que sabe qué se puede descargar y bajo qué permiso.
+                      -->
+                      <a
+                        class="btn btn-primary btn-sm"
+                        [routerLink]="['/repositorio', proyecto.codigo]"
+                      >
+                        Ver ficha completa
+                      </a>
+                    }
+                  </div>
+                }
+              }
+            } @else {
+              <header class="hoja-cabecera">
+                <div>
+                  <span>Departamento</span>
+                  <h3>{{ departamento.nombre }}</h3>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Salir del departamento"
+                  (click)="cerrarDepartamento()"
+                >
+                  <app-icono nombre="cerrar" [tamano]="15" />
+                </button>
+              </header>
+
+              @switch (estadoLista()) {
+                @case ('cargando') {
+                  <div class="hoja-cargando" aria-hidden="true">
+                    <app-skeleton alto="34px" />
+                    <app-skeleton alto="34px" />
+                    <app-skeleton alto="34px" />
+                  </div>
+                  <span class="visually-hidden" role="status">
+                    Cargando los proyectos de {{ departamento.nombre }}…
+                  </span>
+                }
+                @case ('error') {
+                  <div class="hoja-estado">
+                    <app-estado-error
+                      titulo="No se pudieron cargar los proyectos"
+                      [detalle]="mensajeLista()"
+                      (reintentar)="reintentarLista()"
+                    />
+                  </div>
+                }
+                @default {
+                  @if (proyectos().length) {
+                    <ul class="hoja-lista">
+                      @for (proyecto of proyectos(); track proyecto.id) {
+                        <li>
+                          <!--
+                            La misma superficie que la bandeja del panel: la fila
+                            entera es lo que se pulsa, sin botón aparte. Se
+                            reutiliza la clase compartida para que las dos listas
+                            del sistema no se separen con el tiempo.
+                          -->
+                          <button
+                            type="button"
+                            class="tarjeta-interactiva"
+                            (click)="abrirFicha(proyecto.codigo)"
+                          >
+                            <strong>{{ proyecto.titulo }}</strong>
+                            <span>{{ proyecto.municipio.nombre }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                    @if (proyectosOmitidos()) {
+                      <p class="hoja-nota">Faltan {{ proyectosOmitidos() }} en el mapa completo.</p>
+                    }
+                  } @else {
+                    <p class="hoja-nota">
+                      Todavía no hay proyectos publicados en {{ departamento.nombre }}.
+                    </p>
+                  }
+                }
+              }
+            }
+          </aside>
+        }
+
+        <!-- Se retira mientras la hoja está abierta: quedaría debajo de ella. -->
+        @if (!departamentoAbierto()) {
+          <a class="mapa-enlace" routerLink="/mapa">
+            Abrir mapa territorial
+            <app-icono nombre="flecha" [tamano]="14" />
+          </a>
+        }
+      }
+    }
+  }
+</section>

@@ -1,0 +1,281 @@
+<section class="catalogos" [attr.aria-busy]="estado() === 'cargando'">
+  <header class="catalogos__introduccion card">
+    <div>
+      <h2>Clasificación del banco</h2>
+      <p>
+        Organiza los temas y las modalidades disponibles al registrar un proyecto. Desactivar no
+        borra nada: el elemento deja de ofrecerse en proyectos nuevos, conserva su historial y
+        sigue aquí para volver a activarlo cuando haga falta.
+      </p>
+    </div>
+    @if (estado() === 'datos') {
+      <dl class="catalogos__conteos">
+        <div>
+          <dt>Categorías activas</dt>
+          <dd>{{ categoriasActivas() }}</dd>
+        </div>
+        <div>
+          <dt>Tipos activos</dt>
+          <dd>{{ tiposActivos() }}</dd>
+        </div>
+      </dl>
+    }
+  </header>
+
+  <div class="catalogos__herramientas card">
+    <label class="catalogos__buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <span class="visually-hidden">Buscar en categorías y tipos de proyecto</span>
+      <input
+        type="search"
+        placeholder="Buscar por nombre o clave…"
+        [value]="texto()"
+        (input)="escribir($any($event.target).value)"
+      />
+    </label>
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [class.catalogos__inactivos--activo]="incluirInactivos()"
+      [attr.aria-pressed]="incluirInactivos()"
+      (click)="alternarInactivos()"
+    >
+      <app-icono nombre="apagar" [tamano]="14" />
+      {{ incluirInactivos() ? 'Ocultar inactivos' : 'Mostrar inactivos' }}
+    </button>
+  </div>
+
+  @if (mensajeOperacion()) {
+    <p class="aviso-sistema aviso-sistema--exito" role="status">{{ mensajeOperacion() }}</p>
+  }
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando los catálogos…</p>
+      <div class="catalogos__columnas" aria-hidden="true">
+        @for (columna of [1, 2]; track columna) {
+          <div class="card catalogos__esqueleto">
+            <app-skeleton ancho="180px" alto="18px" />
+            @for (fila of [1, 2, 3, 4]; track fila) {
+              <app-skeleton alto="58px" />
+            }
+          </div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="card catalogos__estado">
+        <app-estado-error
+          titulo="No se pudieron cargar los catálogos"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+    @default {
+      <div class="catalogos__columnas">
+        <section class="catalogo card">
+          <header class="catalogo__cabecera">
+            <div>
+              <h2>
+                Categorías <span class="chip">{{ categoriasVisibles().length }}</span>
+              </h2>
+              <p>Temas con los que se agrupan, filtran y representan los proyectos.</p>
+            </div>
+            <button type="button" class="btn btn-primary" (click)="abrirCreacion('categoria')">
+              <app-icono nombre="mas" [tamano]="14" />
+              Nueva categoría
+            </button>
+          </header>
+
+          @if (categoriasVisibles().length) {
+            <ul class="catalogo__lista">
+              @for (categoria of categoriasVisibles(); track categoria.id) {
+                <li class="catalogo__fila" [class.catalogo__fila--inactiva]="!categoria.activa">
+                  <span class="catalogo__identidad">
+                    <strong>{{ categoria.nombre }}</strong>
+                    <span class="codigo">{{ categoria.clave }}</span>
+                  </span>
+                  <span class="catalogo__estado">
+                    <span
+                      class="catalogo__punto"
+                      [class.catalogo__punto--activo]="categoria.activa"
+                      aria-hidden="true"
+                    ></span>
+                    {{ categoria.activa ? 'Activa' : 'Inactiva' }}
+                  </span>
+                  <span class="catalogo__acciones">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="abrirRenombrar('categoria', categoria)"
+                    >
+                      <app-icono nombre="editar" [tamano]="14" />
+                      Renombrar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="abrirCambioDeEstado('categoria', categoria)"
+                    >
+                      <app-icono [nombre]="categoria.activa ? 'apagar' : 'check'" [tamano]="14" />
+                      {{ categoria.activa ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-estado-vacio
+              titulo="No hay categorías con ese criterio"
+              detalle="Limpia la búsqueda, muestra los inactivos o crea una categoría para ampliar la clasificación."
+              accion="Crear categoría"
+              icono="categorias"
+              (accionar)="abrirCreacion('categoria')"
+            />
+          }
+        </section>
+
+        <section class="catalogo card">
+          <header class="catalogo__cabecera">
+            <div>
+              <h2>
+                Tipos de proyecto <span class="chip">{{ tiposVisibles().length }}</span>
+              </h2>
+              <p>Modalidades académicas disponibles en el formulario de registro.</p>
+            </div>
+            <button type="button" class="btn btn-primary" (click)="abrirCreacion('tipo')">
+              <app-icono nombre="mas" [tamano]="14" />
+              Nuevo tipo
+            </button>
+          </header>
+
+          @if (tiposVisibles().length) {
+            <ul class="catalogo__lista">
+              @for (tipo of tiposVisibles(); track tipo.id) {
+                <li class="catalogo__fila" [class.catalogo__fila--inactiva]="!tipo.activo">
+                  <span class="catalogo__identidad">
+                    <strong>{{ tipo.nombre }}</strong>
+                    <small>Tipo de proyecto</small>
+                  </span>
+                  <span class="catalogo__estado">
+                    <span
+                      class="catalogo__punto"
+                      [class.catalogo__punto--activo]="tipo.activo"
+                      aria-hidden="true"
+                    ></span>
+                    {{ tipo.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                  <span class="catalogo__acciones">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="abrirRenombrar('tipo', tipo)"
+                    >
+                      <app-icono nombre="editar" [tamano]="14" />
+                      Renombrar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      (click)="abrirCambioDeEstado('tipo', tipo)"
+                    >
+                      <app-icono [nombre]="tipo.activo ? 'apagar' : 'check'" [tamano]="14" />
+                      {{ tipo.activo ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-estado-vacio
+              titulo="No hay tipos con ese criterio"
+              detalle="Limpia la búsqueda, muestra los inactivos o crea un tipo para ampliar las modalidades."
+              accion="Crear tipo"
+              icono="proyectos"
+              (accionar)="abrirCreacion('tipo')"
+            />
+          }
+        </section>
+      </div>
+    }
+  }
+
+  @if (edicion(); as editor) {
+    <div class="catalogos__velo" (click)="cerrarEdicion()" aria-hidden="true"></div>
+    <div
+      class="catalogos__modal card"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="tituloEdicion(editor)"
+    >
+      <header>
+        <h2>{{ tituloEdicion(editor) }}</h2>
+        <button
+          type="button"
+          class="catalogos__cerrar"
+          aria-label="Cerrar"
+          (click)="cerrarEdicion()"
+        >
+          <app-icono nombre="cerrar" [tamano]="16" />
+        </button>
+      </header>
+
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        @if (editor.modo === 'estado' && editor.elemento) {
+          <p class="catalogos__confirmacion">{{ textoDeEstado(editor) }}</p>
+        } @else {
+          <div class="field">
+            <label for="catalogo-nombre">Nombre</label>
+            <input
+              id="catalogo-nombre"
+              class="input"
+              type="text"
+              maxlength="100"
+              formControlName="nombre"
+              autocomplete="off"
+            />
+            @if (formulario.controls.nombre.touched && formulario.controls.nombre.invalid) {
+              <p class="field-error">Escribe un nombre de hasta 100 caracteres.</p>
+            }
+          </div>
+          @if (editor.recurso === 'categoria' && editor.modo === 'crear') {
+            <div class="field">
+              <label for="catalogo-clave">Clave estable</label>
+              <input
+                id="catalogo-clave"
+                class="input"
+                type="text"
+                maxlength="32"
+                formControlName="clave"
+                placeholder="cultura-patrimonio"
+                autocomplete="off"
+              />
+              <p class="field-hint">
+                Minúsculas, números y guiones. Identifica la categoría y no se podrá renombrar.
+              </p>
+              @if (formulario.controls.clave.touched && formulario.controls.clave.invalid) {
+                <p class="field-error">Usa hasta 32 caracteres: minúsculas, números y guiones.</p>
+              }
+            </div>
+          }
+        }
+
+        @if (errorEdicion()) {
+          <p class="aviso-sistema aviso-sistema--error" role="alert">{{ errorEdicion() }}</p>
+        }
+
+        <footer>
+          <button type="button" class="btn btn-ghost" (click)="cerrarEdicion()">Cancelar</button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="guardando() || !puedeGuardar(editor)"
+          >
+            {{ guardando() ? 'Guardando…' : textoConfirmacion(editor) }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  }
+</section>

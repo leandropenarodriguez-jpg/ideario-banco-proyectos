@@ -1,0 +1,283 @@
+<div class="fila">
+  <!--
+    El buscador primero y solo: quien ya sabe qué mira no debería tener que
+    filtrar hasta dar con ello.
+  -->
+  <label class="buscador">
+    <app-icono nombre="buscar" [tamano]="16" />
+    <input
+      type="search"
+      placeholder="Título, código, autor, lugar o entidad…"
+      aria-label="Recortar el tablero por texto"
+      [ngModel]="recorte().texto ?? ''"
+      (ngModelChange)="escribir($event)"
+    />
+  </label>
+
+  <div class="fichas">
+    <!--
+      Estado en un panel con los mismos chips del panel de control: selección
+      múltiple que se suma con O, `role="group"` y `aria-pressed`. En panel y no
+      en la fila porque aquí hay siete ejes más y ocho chips sueltos la
+      convertirían en un muro.
+    -->
+    <app-filtro-desplegable
+      etiqueta="Estado"
+      icono="validacion"
+      [resumen]="resumenDeEstado()"
+      [activo]="recorte().estados.length > 0"
+      [abierto]="desplegado() === 'estado'"
+      ancho="300px"
+      (alternar)="alternar('estado')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <ul class="chips" role="group" aria-label="Estados del proyecto">
+        @for (chip of chips(); track chip.clave) {
+          <li>
+            <button
+              type="button"
+              class="filtro-chip"
+              [class.activo]="chip.elegido"
+              [attr.aria-pressed]="chip.elegido"
+              (click)="alternarEstado(chip.clave)"
+            >
+              <span [class]="'dot dot-' + chip.clave" aria-hidden="true"></span>
+              {{ chip.etiqueta }}
+            </button>
+          </li>
+        }
+      </ul>
+    </app-filtro-desplegable>
+
+    <app-filtro-desplegable
+      etiqueta="Zona"
+      icono="mapa"
+      [resumen]="resumenDeZona()"
+      [activo]="recorte().zona.length > 0"
+      [abierto]="desplegado() === 'zona'"
+      ancho="320px"
+      (alternar)="alternar('zona')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <app-arbol-de-filtro
+        [raices]="arbolDeZona()"
+        [rutaElegida]="recorte().zona"
+        etiquetaDeTodo="Todo el territorio"
+        marcadorDeBusqueda="Región, departamento o municipio…"
+        (elegida)="fijarZona($event)"
+      />
+    </app-filtro-desplegable>
+
+    <app-filtro-desplegable
+      etiqueta="Entidad"
+      icono="taxonomia"
+      [resumen]="resumenDeEntidad()"
+      [activo]="recorte().entidad.length > 0"
+      [abierto]="desplegado() === 'entidad'"
+      ancho="340px"
+      (alternar)="alternar('entidad')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <app-arbol-de-filtro
+        [raices]="arbolDeEntidades()"
+        [rutaElegida]="recorte().entidad"
+        etiquetaDeTodo="Todas las entidades"
+        marcadorDeBusqueda="Entidad, facultad, asignatura o grupo…"
+        (elegida)="fijarEntidad($event)"
+      />
+    </app-filtro-desplegable>
+
+    <!--
+      Tipo y categoría, separados. Son ortogonales —un proyecto de innovación
+      puede ser agropecuario— y fundirlos en un desplegable único inventaría
+      combinaciones que no existen.
+    -->
+    <app-filtro-desplegable
+      etiqueta="Tipo"
+      icono="capas"
+      resumen="Todos"
+      [abierto]="desplegado() === 'tipo'"
+      ancho="300px"
+      (alternar)="alternar('tipo')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <p class="aviso-del-panel">
+        El servidor todavía no filtra por tipo. El tipo se guarda con cada proyecto, pero el catálogo
+        no acepta ese recorte ni lo devuelve en sus filas.
+      </p>
+      <app-arbol-de-filtro [raices]="listaDeTipos()" etiquetaDeTodo="Todos los tipos" />
+    </app-filtro-desplegable>
+
+    <app-filtro-desplegable
+      etiqueta="Categoría"
+      icono="categorias"
+      [resumen]="resumenDeCategoria()"
+      [activo]="recorte().categoriaId !== null"
+      [abierto]="desplegado() === 'categoria'"
+      ancho="300px"
+      (alternar)="alternar('categoria')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <app-arbol-de-filtro
+        [raices]="listaDeCategorias()"
+        [rutaElegida]="rutaDeCategoria()"
+        etiquetaDeTodo="Todas las categorías"
+        (elegida)="fijarCategoria($event)"
+      />
+    </app-filtro-desplegable>
+
+    <app-filtro-desplegable
+      etiqueta="ODS"
+      icono="brujula"
+      resumen="Todos"
+      [abierto]="desplegado() === 'ods'"
+      ancho="280px"
+      (alternar)="alternar('ods')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <p class="aviso-del-panel">
+        Los ODS declarados de un proyecto solo se consultan uno a uno, en su ficha: ninguna consulta
+        de listado los acepta como recorte. Mientras tanto, la
+        <a href="/ods" target="_blank" rel="noopener">guía de los ODS</a> explica los diecisiete.
+      </p>
+      <app-arbol-de-filtro [raices]="listaDeOds" etiquetaDeTodo="Todos los ODS" />
+    </app-filtro-desplegable>
+
+    <app-filtro-desplegable
+      etiqueta="Fechas"
+      icono="reloj"
+      [resumen]="resumenDeFechas()"
+      [activo]="hayFechas()"
+      [abierto]="desplegado() === 'fechas'"
+      ancho="300px"
+      lado="fin"
+      (alternar)="alternar('fechas')"
+      (cerrar)="cerrarPaneles()"
+    >
+      <!--
+        Cuál de las tres fechas se está filtrando, dicho antes de elegir el
+        rango: «desde marzo» no significa lo mismo medido desde la creación, el
+        envío o la publicación, y sin declararlo el número es incomprobable.
+      -->
+      <p class="titulo-del-grupo">Qué fecha se filtra</p>
+      <app-arbol-de-filtro [raices]="ejesDeFecha" [rutaElegida]="['creacion']" />
+
+      <p class="titulo-del-grupo">Creados desde</p>
+      <app-arbol-de-filtro
+        [raices]="rangos"
+        [rutaElegida]="rutaDelRango()"
+        etiquetaDeTodo="Cualquier fecha"
+        (elegida)="fijarRango($event)"
+      />
+
+      <!--
+        El año de la ficha no es una fecha: es el curso al que pertenece el
+        proyecto. Va aparte para que no se lea como un tercer rango.
+      -->
+      <p class="titulo-del-grupo">Año del proyecto</p>
+      <app-arbol-de-filtro
+        [raices]="anos"
+        [rutaElegida]="rutaDelAno()"
+        etiquetaDeTodo="Cualquier año"
+        (elegida)="fijarAno($event)"
+      />
+    </app-filtro-desplegable>
+  </div>
+
+  <!-- Las vistas guardadas: recortes con nombre, para no rearmarlos cada lunes -->
+  <app-filtro-desplegable
+    class="vistas"
+    etiqueta="Vistas"
+    icono="capas"
+    [resumen]="resumenDeVistas()"
+    [abierto]="desplegado() === 'vistas'"
+    ancho="320px"
+    lado="fin"
+    (alternar)="alternar('vistas')"
+    (cerrar)="cerrarPaneles()"
+  >
+    @if (guardadas.vistas().length) {
+      <ul class="lista-de-vistas">
+        @for (vista of guardadas.vistas(); track vista.nombre) {
+          <li>
+            <button type="button" class="vista" (click)="aplicarVista(vista.recorte)">
+              <app-icono nombre="filtro" [tamano]="14" />
+              <span>{{ vista.nombre }}</span>
+            </button>
+            <button
+              type="button"
+              class="vista-borrar"
+              [attr.aria-label]="'Borrar la vista ' + vista.nombre"
+              (click)="borrarVista(vista.nombre)"
+            >
+              <app-icono nombre="papelera" [tamano]="14" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="guardar">
+      <label class="guardar-campo">
+        <span>Guardar el recorte de ahora</span>
+        <input
+          type="text"
+          maxlength="40"
+          placeholder="Salud del Magdalena"
+          [ngModel]="nombreDeLaVista()"
+          (ngModelChange)="nombreDeLaVista.set($event)"
+          (keydown.enter)="guardarVista()"
+        />
+      </label>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="guardarVista()">Guardar</button>
+    </div>
+
+    @if (avisoDeGuardado()) {
+      <p class="guardar-aviso" role="status">{{ avisoDeGuardado() }}</p>
+    }
+
+    <!--
+      Dicho antes de que se pierdan y no después: no hay endpoint que las guarde,
+      así que viven en este navegador. Una vista que desaparece al cambiar de
+      ordenador sin haber avisado se lee como un fallo del programa.
+    -->
+    <p class="guardar-nota">
+      Las vistas se guardan en este navegador, no en tu cuenta. Para compartir un recorte, copia la
+      dirección de la página.
+    </p>
+  </app-filtro-desplegable>
+</div>
+
+<!--
+  Lo aplicado, siempre visible y sin abrir nada, con la equis de cada eje al
+  lado. `role="status"` porque las cifras de abajo se mueven solas al filtrar y
+  quien no ve la pantalla necesita enterarse de por qué.
+-->
+@if (aplicado().length) {
+  <div class="aplicado" role="status">
+    <span class="aplicado-rotulo">Filtrado por</span>
+    <ul>
+      @for (puesto of aplicado(); track puesto.eje) {
+        <li>
+          <span>{{ puesto.texto }}</span>
+          <button
+            type="button"
+            [attr.aria-label]="'Quitar el recorte: ' + puesto.texto"
+            (click)="quitar(puesto.eje)"
+          >
+            <app-icono nombre="cerrar" [tamano]="12" />
+          </button>
+        </li>
+      }
+    </ul>
+    <button type="button" class="limpiar-todo" (click)="limpiarTodo()">
+      Limpiar todo
+      <span class="chip tnum">{{ puestos() }}</span>
+    </button>
+  </div>
+} @else {
+  <p class="aplicado aplicado--vacio">
+    <app-icono nombre="capas" [tamano]="14" />
+    Todo el sistema, sin recortes.
+  </p>
+}

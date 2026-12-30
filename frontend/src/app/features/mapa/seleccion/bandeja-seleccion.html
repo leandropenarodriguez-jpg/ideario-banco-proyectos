@@ -1,0 +1,84 @@
+<section class="bandeja-seleccion" aria-labelledby="titulo-bandeja">
+  <header>
+    <!--
+      Encabezado de verdad y no un `<p>` con letra pequeña: la bandeja es hermana
+      de las dos fichas del panel, así que en el esquema del documento va al
+      mismo nivel. Que se vea pequeño es cosa de la hoja de estilos; el nivel
+      es lo que oye quien navega saltando de encabezado en encabezado.
+    -->
+    <h2 id="titulo-bandeja">{{ rotulo() }}</h2>
+    <button
+      type="button"
+      class="vaciar-bandeja"
+      [attr.aria-label]="'Vaciar la selección de ' + cuantos()"
+      (click)="vaciar.emit()"
+    >
+      Vaciar
+    </button>
+  </header>
+
+  <!--
+    La lista es el carrusel. La directiva se encarga del arrastre con ratón y de
+    que soltar tras arrastrar no active el bloque que quedó debajo del cursor.
+  -->
+  <ul
+    class="pista-bandeja"
+    appCarrusel
+    #carrusel="carrusel"
+    [class.arrastrable]="carrusel.hayCarrusel()"
+    aria-label="Proyectos en comparación"
+  >
+    @for (proyecto of proyectos(); track proyecto.codigo) {
+      <li [class.activo]="proyecto.codigo === activo()">
+        <button
+          type="button"
+          class="bloque-seleccion"
+          [attr.aria-current]="proyecto.codigo === activo() ? 'true' : null"
+          [attr.aria-label]="rotuloActivar(proyecto)"
+          (click)="activar.emit(proyecto.codigo)"
+        >
+          @if (proyecto.estado; as estado) {
+            <app-estado-badge [estado]="estado" />
+          }
+          <span class="titulo-bloque">{{ proyecto.titulo }}</span>
+          @if (proyecto.municipio) {
+            <span class="zona-bloque">{{ proyecto.municipio }}</span>
+          }
+        </button>
+        <!--
+          Hermano del botón y no hijo: un botón dentro de otro botón no es HTML
+          válido y el navegador reparte los clics como quiere. Se superpone con
+          la hoja de estilos, y el título deja hueco para que no se pisen.
+        -->
+        <button
+          type="button"
+          class="quitar-bloque"
+          [attr.aria-label]="rotuloQuitar(proyecto)"
+          (click)="quitar.emit(proyecto.codigo)"
+        >
+          <app-icono nombre="cerrar" [tamano]="11" />
+        </button>
+      </li>
+    }
+  </ul>
+
+  <!--
+    Los puntos solo aparecen si sobra tira que ver: medidos, no supuestos. Y son
+    decorativos —ver la clase del componente—: sustituyen a la barra de
+    desplazamiento, que tampoco se lee con lector de pantalla.
+  -->
+  @if (carrusel.hayCarrusel()) {
+    @if (muchos()) {
+      <!-- Con muchos bloques la fila de puntos ocupa lo mismo que la barra que
+           venía a sustituir. El número dice lo mismo en menos sitio. -->
+      <p class="cuenta-bandeja tnum" aria-hidden="true">{{ posicion() }}</p>
+    } @else {
+      <p class="puntos-bandeja" aria-hidden="true">
+        @for (proyecto of proyectos(); track proyecto.codigo) {
+          <span [class.actual]="$index === carrusel.indiceVisible()"></span>
+        }
+      </p>
+    }
+  }
+
+</section>

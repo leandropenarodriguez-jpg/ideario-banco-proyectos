@@ -1,0 +1,156 @@
+<section class="filtros card" aria-label="Búsqueda y filtros del catálogo">
+  <!--
+    Los filtros son del catálogo de gestión. La cara pública trae los suyos, y
+    enseñar dos juegos en la misma pantalla obligaría a adivinar cuál manda; por
+    eso en la cara pública queda solo el conmutador.
+  -->
+  @if (vista() === 'privada') {
+    <app-barra-de-filtros [anos]="anosDisponibles()" (cambiado)="filtrar($event)">
+      <ng-container [ngTemplateOutlet]="conmutadorDeCara" />
+    </app-barra-de-filtros>
+  } @else {
+    <div class="fichas">
+      <ng-container [ngTemplateOutlet]="conmutadorDeCara" />
+    </div>
+  }
+
+  <!--
+    La entrada al apartado de análisis va junto a los filtros porque es la misma
+    pregunta desde otro lado: aquí se recorta la lista, allí se lee el conjunto.
+    Entra sin recortes, con todo el sistema.
+  -->
+  <a class="btn btn-secondary btn-sm entrada-analisis" routerLink="/analisis">
+    Ver análisis estadístico
+  </a>
+</section>
+
+<!--
+  Las dos caras del mismo repositorio, no dos pantallas. Se rotulan las dos y
+  no se usa un interruptor de encendido: un conmutador sin etiqueta obliga a
+  adivinar qué significa el lado apagado, y aquí ninguno de los dos estados
+  es «desactivado». La pastilla que se desliza dice que se pasa de una a otra
+  y no que se activa algo.
+-->
+<ng-template #conmutadorDeCara>
+  <div
+    class="vista-cambio"
+    role="group"
+    aria-label="Cara del repositorio"
+    [class.vista-cambio--publica]="vista() === 'publica'"
+  >
+    <span class="vista-cambio__pastilla" aria-hidden="true"></span>
+    <button
+      type="button"
+      [attr.aria-pressed]="vista() === 'privada'"
+      (click)="cambiarVista('privada')"
+    >
+      Privada
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="vista() === 'publica'"
+      (click)="cambiarVista('publica')"
+    >
+      Pública
+    </button>
+  </div>
+</ng-template>
+
+<!--
+  La cara pública es **el repositorio de verdad**, el mismo componente que sirve
+  la web abierta, incrustado sin su cabecera. Rehacerlo aquí con las tarjetas del
+  panel habría dado una imitación que diverge: el administrador estaría
+  comprobando algo que se parece a lo publicado en vez de lo publicado.
+-->
+@if (vista() === 'publica') {
+  <app-repositorio-publico [incrustado]="true" />
+} @else {
+  <div class="reparto">
+    <section class="catalogo" aria-label="Catálogo de proyectos">
+      <header class="catalogo__cabecera">
+        <div>
+          <h2>Proyectos</h2>
+          <!--
+          Dice qué contiene antes de que nadie eche en falta sus borradores: este
+          catálogo es lo ya validado, y lo que está en curso se despacha en otra
+          pantalla. Sin esta línea, un catálogo más corto de lo esperado se lee
+          como un fallo.
+        -->
+          <p class="catalogo__alcance">
+            Validados y listos para publicar. Lo que está en revisión se despacha en
+            <a routerLink="/admin/validacion">Validación</a>.
+          </p>
+        </div>
+        @if (!cargando() && !mensajeError()) {
+          <span class="catalogo__recuento">
+            {{ total() }} {{ total() === 1 ? 'proyecto' : 'proyectos' }}
+          </span>
+        }
+      </header>
+
+      <div class="catalogo__lienzo">
+        @if (mensajeError()) {
+          <app-estado-error [detalle]="mensajeError()" (reintentar)="reintentar()" />
+        } @else if (cargando()) {
+          <div class="catalogo__rejilla" aria-hidden="true">
+            @for (hueco of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track hueco) {
+              <app-skeleton alto="190px" />
+            }
+          </div>
+        } @else if (!contenido().length) {
+          <!--
+          Sin filtros puestos, un catálogo vacío no es un filtro que no encaja:
+          es que todavía no hay nada validado. Decir «prueba con otra zona» ahí
+          manda a buscar lo que no existe.
+        -->
+          @if (hayFiltros()) {
+            <app-estado-vacio
+              titulo="Ningún proyecto con esos filtros"
+              detalle="Prueba con otra zona, otra entidad, o quita el buscador y vuelve a filtrar."
+            />
+          } @else {
+            <app-estado-vacio
+              titulo="Todavía no hay proyectos validados"
+              detalle="Aquí aparecerán en cuanto superen las dos validaciones. Los que están en curso se despachan en Validación."
+            />
+          }
+        } @else {
+          <div class="catalogo__rejilla">
+            @for (proyecto of contenido(); track proyecto.id) {
+              <app-tarjeta-proyecto
+                [proyecto]="proyecto"
+                [compacta]="true"
+                [seleccionable]="true"
+                [seleccionado]="estaElegido(proyecto.id)"
+                textoAnadir="Elegir"
+                textoQuitar="Elegido"
+                (alternarSeleccion)="alternarElegido(proyecto.id)"
+              />
+            }
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <!--
+    Aparece al elegir la primera tarjeta y desaparece al quitarla toda. No flota
+    sobre el catálogo: es la última fila de la pantalla y el lienzo se acorta,
+    porque una barra encima esconde justo la fila que se estaba mirando.
+  -->
+  @if (elegidos().length) {
+    <app-barra-de-seleccion
+      [cuantos]="elegidos().length"
+      (vaciar)="vaciarSeleccion()"
+      (analizar)="pedirConfirmacion()"
+    />
+  }
+
+  @if (confirmando()) {
+    <app-confirmar-analisis
+      [cuantos]="elegidos().length"
+      (cancelar)="cerrarConfirmacion()"
+      (aceptar)="abrirElAnalisis()"
+    />
+  }
+}

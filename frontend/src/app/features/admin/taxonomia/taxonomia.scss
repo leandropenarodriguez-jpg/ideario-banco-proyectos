@@ -1,0 +1,697 @@
+// Taxonomía académica: explorador en cascada (cuatro columnas tipo explorador
+// de archivos) + carga por JSON con simulación obligatoria. Mismo lenguaje que
+// el panel: papel blanco, borde fino, poca masa de color, azul solo en la
+// selección y la acción primaria.
+
+.taxonomia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+// ----- Skeleton con la estructura real --------------------------------------
+.skel-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+
+  + .skel-bloque {
+    margin-top: var(--sp-5);
+  }
+}
+
+.skel-columnas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.skel-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+// ----- Cabecera de la card ---------------------------------------------------
+.head-derecha {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.filtro-inactivos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--area-tactil);
+  padding: 0 10px;
+  background: var(--paper);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-500);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ink-300);
+    color: var(--ink-700);
+  }
+
+  &.activo {
+    background: var(--azul-50);
+    border-color: var(--azul-300);
+    color: var(--azul-700);
+  }
+}
+
+.accion-icono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: var(--area-tactil);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  color: var(--ink-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ink-100);
+    color: var(--ink-700);
+  }
+}
+
+// ----- Miga de ruta ----------------------------------------------------------
+.miga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: var(--sp-3) var(--sp-4);
+  margin-top: var(--sp-3);
+  border-top: 1px solid var(--ink-100);
+  border-bottom: 1px solid var(--ink-100);
+  color: var(--ink-300);
+}
+
+.miga-tramo {
+  padding: 2px 8px;
+  background: var(--ink-50);
+  border: 1px solid var(--ink-100);
+  border-radius: var(--radius-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+button.miga-tramo {
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink-300);
+    color: var(--ink-900);
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--ink-500);
+  }
+}
+
+// ----- Explorador en cascada -------------------------------------------------
+
+.explorador {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 380px;
+}
+
+.explorador-card.refrescando .explorador {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.columna-taxonomia {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--ink-100);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.col-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+
+  // Sin versalitas: la mayúscula sostenida en cada rótulo hace que la pantalla
+  // grite y es lo que le da aire de plantilla. El peso y el color ya jerarquizan.
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-500);
+  }
+}
+
+// «Volver» solo existe en la navegación por niveles de pantalla estrecha.
+.col-volver {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--azul-700);
+  cursor: pointer;
+
+  app-icono {
+    transform: rotate(180deg);
+  }
+}
+
+// Sin filetes entre filas. Esto es un navegador de jerarquía, no una tabla:
+// los gestores de archivos y los paneles densos que resuelven bien este patrón
+// separan por ritmo y por relleno, no por línea. La línea añade una retícula
+// que compite con el bloque de selección y hace la pantalla más rígida.
+.col-lista {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  padding: var(--sp-1) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.nodo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 9px var(--sp-4);
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease);
+
+  > app-icono {
+    color: var(--ink-300);
+  }
+
+  &:hover {
+    background: var(--ink-50);
+  }
+
+  // Dos grados de selección, y la diferencia lleva información:
+  //   · ruta   — niveles ya recorridos: gris tenue, presentes pero en segundo
+  //              plano.
+  //   · actual — donde está parado el usuario: azul.
+  // Con un solo grado, cuatro columnas encendidas por igual no dicen dónde
+  // estás; con dos, la ruta se lee de un vistazo.
+  &.sel {
+    background: var(--ink-100);
+
+    .nodo-nombre {
+      color: var(--ink-900);
+    }
+
+    > app-icono {
+      color: var(--ink-500);
+    }
+  }
+
+  &.sel-actual {
+    background: var(--azul-100);
+
+    .nodo-nombre {
+      color: var(--azul-800);
+    }
+
+    .nodo-sub {
+      color: var(--azul-700);
+    }
+
+    > app-icono {
+      color: var(--azul-700);
+    }
+  }
+
+  &.inactivo .nodo-nombre {
+    color: var(--ink-500);
+  }
+}
+
+.nodo-cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nodo-nombre {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nodo-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// `.codigo` es global (styles/_components.scss). Aquí el código además es la
+// clave que hay que escribir en el JSON de carga —«uniguajira» sería otra
+// cosa—, así que se lee tanto como el nombre y va con la tinta del resto.
+
+.nodo.sel-actual .codigo {
+  background: var(--azul-200);
+  color: var(--azul-800);
+}
+
+// Inactivo: texto + icono + borde discontinuo — nunca solo color.
+.marca-inactiva {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  background: var(--paper);
+  border: 1px dashed var(--ink-300);
+  border-radius: var(--radius-1);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.col-vacia {
+  padding: var(--sp-4);
+  font-size: var(--text-sm);
+  color: var(--ink-500);
+}
+
+.col-guia {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+
+  p {
+    max-width: 22ch;
+    font-size: var(--text-sm);
+    color: var(--ink-500);
+    text-align: center;
+  }
+}
+
+.col-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-2);
+  border-top: 1px solid var(--ink-100);
+}
+
+.col-acciones {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+// Pantalla estrecha: una sola columna a la vez, navegación por niveles.
+@media (max-width: 900px) {
+  .explorador {
+    grid-template-columns: 1fr;
+  }
+
+  .columna-taxonomia {
+    display: none;
+    border-right: none;
+  }
+
+  .explorador[data-nivel='0'] .columna-taxonomia:nth-child(1),
+  .explorador[data-nivel='1'] .columna-taxonomia:nth-child(2),
+  .explorador[data-nivel='2'] .columna-taxonomia:nth-child(3),
+  .explorador[data-nivel='3'] .columna-taxonomia:nth-child(4) {
+    display: flex;
+  }
+
+  .col-volver {
+    display: inline-flex;
+  }
+
+  .col-lista {
+    max-height: none;
+  }
+}
+
+// ----- Carga por JSON --------------------------------------------------------
+.pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4) 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-500);
+
+    &.actual {
+      color: var(--ink-900);
+    }
+
+    &.hecho {
+      color: var(--verde-700);
+
+      .paso-num {
+        background: var(--verde-100);
+        border-color: transparent;
+        color: var(--verde-700);
+      }
+    }
+  }
+}
+
+.paso-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ink-200);
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+.carga-seleccion-archivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.carga-selector {
+  cursor: pointer;
+}
+
+.carga-archivo {
+  font-size: var(--text-sm);
+  color: var(--ink-700);
+}
+
+.carga-hint {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.carga-error {
+  margin: 0 var(--sp-4) var(--sp-3);
+  font-weight: 500;
+}
+
+.carga-errores {
+  margin: 0 var(--sp-4) var(--sp-4);
+
+  .carga-errores-titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--rojo-700);
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--ink-700);
+
+    .mono {
+      font-size: var(--text-xs);
+      color: var(--rojo-700);
+    }
+  }
+}
+
+.diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+
+.tabla-envoltura {
+  overflow-x: auto;
+}
+
+.tabla td.destacado {
+  font-weight: 700;
+  color: var(--ambar-700);
+}
+
+.aviso-desactivacion {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--ambar-100);
+  border-radius: var(--radius-2);
+  color: var(--ambar-700);
+
+  > app-icono {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .aviso-titulo {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .aviso-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 140px;
+    margin: var(--sp-2) 0;
+    overflow-y: auto;
+    list-style: none;
+    font-size: var(--text-xs);
+    color: var(--ink-700);
+  }
+
+  .aviso-nota {
+    font-size: var(--text-xs);
+    color: var(--ink-500);
+  }
+}
+
+.confirmacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-4);
+
+  .field {
+    flex: 1;
+    min-width: 240px;
+    max-width: 380px;
+  }
+}
+
+.confirmacion-acciones {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.carga-exito {
+  margin: 0 var(--sp-4) var(--sp-4);
+
+  p {
+    flex: 1;
+  }
+}
+
+// ----- Modal de edición ------------------------------------------------------
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(13, 27, 46, 0.32);
+}
+
+.modal {
+  position: fixed;
+  z-index: 41;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(var(--ancho-ventana) - 32px));
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-pop);
+}
+
+.modal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4) var(--sp-4) 0;
+
+  h2 {
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+}
+
+.modal-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+
+  > p {
+    font-size: var(--text-sm);
+    color: var(--ink-700);
+  }
+
+  .carga-error {
+    margin: 0;
+  }
+
+  .aviso-desactivacion p {
+    font-size: var(--text-sm);
+  }
+}
+
+.modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+/* Explorador por paneles: la jerarquía se percibe como un recorrido, no como una tabla. */
+.explorador-card > .card-head,
+.carga-card > .card-head {
+  background: var(--azul-50);
+}
+
+.miga {
+  background: var(--ink-50);
+}
+
+.miga-etiqueta {
+  margin-right: var(--sp-1);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.explorador-paneles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  min-height: 380px;
+  padding: var(--sp-3);
+  background: var(--ink-50);
+}
+
+.explorador-paneles .columna-taxonomia {
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--ink-100);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+
+.explorador-paneles .columna-taxonomia:last-child {
+  border-right: 1px solid var(--ink-100);
+}
+
+.explorador-paneles .col-cabecera {
+  min-height: 54px;
+  background: var(--ink-50);
+  border-bottom: 1px solid var(--ink-100);
+}
+
+.explorador-paneles .col-cabecera h3 {
+  color: var(--ink-700);
+}
+
+.explorador-paneles .col-actual {
+  border-color: var(--azul-200);
+}
+
+.explorador-paneles .col-actual .col-cabecera {
+  background: var(--azul-50);
+}
+
+.explorador-paneles .col-actual .col-cabecera h3 {
+  color: var(--azul-700);
+}
+
+.explorador-paneles .col-lista {
+  gap: 4px;
+  padding: var(--sp-2) 0;
+}
+
+.explorador-paneles .nodo {
+  width: calc(100% - var(--sp-2));
+  margin: 0 var(--sp-1);
+  border-radius: var(--radius-1);
+}
+
+.explorador-paneles .col-pie {
+  min-height: 48px;
+  background: var(--ink-50);
+}
+
+.explorador-paneles .col-guia {
+  background: var(--ink-50);
+}
+
+.explorador-card.refrescando .explorador-paneles {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .explorador-paneles {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: var(--sp-2);
+  }
+}

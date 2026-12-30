@@ -1,0 +1,589 @@
+// Registro de autores. Misma casa que /acceso: papel blanco, borde fino, azul
+// solo en la acción primaria y el foco. La tarjeta es más ancha porque el
+// formulario es largo, pero no cambia de lenguaje.
+
+.registro {
+  display: grid;
+  place-items: start center;
+  min-height: var(--alto-ventana-dinamico);
+  padding: var(--sp-6) var(--sp-5);
+  background: var(--bg);
+}
+
+// Ya confirmado, el contenido es corto y anclarlo arriba deja media pantalla
+// vacía. Solo entonces se centra: con el formulario desplegado, que es largo,
+// empezar arriba es lo correcto y centrarlo obligaría a desplazarse para ver
+// el primer campo.
+//
+// `safe` evita el defecto clásico de centrar en una rejilla: si el contenido
+// llega a ser más alto que la ventana, un centrado normal lo desborda por
+// arriba y esa parte queda inalcanzable porque no se puede desplazar hacia
+// atrás. Con `safe` el navegador vuelve a alinear al inicio en ese caso.
+.registro--confirmado {
+  align-items: safe center;
+
+  // En dos columnas el rail es bastante más alto que la tarjeta corta de
+  // confirmación, así que anclarlas arriba deja la tarjeta flotando con un
+  // hueco grande debajo. Centrada contra el rail, la fila queda equilibrada.
+  .registro-layout {
+    align-items: safe center;
+  }
+}
+
+.tarjeta {
+  width: 100%;
+  max-width: 520px;
+  padding: var(--sp-6);
+  border: var(--border);
+  border-radius: var(--radius-2);
+  background: var(--paper);
+  box-shadow: var(--shadow-2);
+}
+
+// ----- Identidad, idéntica a la de acceso: el mismo `app-marca` -------------
+.marca {
+  margin-bottom: var(--sp-6);
+}
+
+.encabezado {
+  margin-bottom: var(--sp-5);
+
+  h1 {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-900);
+  }
+
+  p {
+    margin-top: var(--sp-1);
+    font-size: var(--text-sm);
+    color: var(--ink-500);
+  }
+}
+
+// ----- Avisos ---------------------------------------------------------------
+// El correo repetido no es una falta del usuario: se avisa en ámbar y con
+// salida. El tono y la salida los resuelve `.aviso-sistema--atencion`; aquí
+// solo queda dónde se coloca.
+.tarjeta > .aviso-sistema {
+  margin-bottom: var(--sp-4);
+}
+
+// ----- Agrupación del formulario --------------------------------------------
+.grupo-campos {
+  margin: 0 0 var(--sp-5);
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0 0 var(--sp-3);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+}
+
+.campo {
+  display: block;
+  margin-bottom: var(--sp-4);
+}
+
+.campo-etiqueta {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.campo-error {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--rojo-700);
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  height: var(--area-tactil);
+  padding: 0 12px;
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  color: var(--ink-900);
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+
+  &:focus {
+    outline: none;
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+  }
+
+  &:disabled {
+    background: var(--ink-50);
+    color: var(--ink-400);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--rojo-600);
+  }
+}
+
+.campo-ayuda {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+}
+
+// ----- Catálogo de municipios ----------------------------------------------
+// El visor conserva el catálogo completo, pero limita su altura y permite buscar.
+.selector-municipio {
+  position: relative;
+}
+
+.selector-municipio__entrada {
+  position: relative;
+
+  > app-icono {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: var(--sp-3);
+    color: var(--ink-500);
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  > input {
+    padding-left: calc(var(--sp-3) + var(--sp-5));
+  }
+}
+
+.lista-municipios {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  left: 0;
+  max-height: calc((var(--area-tactil) * 6) + (var(--sp-2) * 2));
+  padding: var(--sp-2);
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  box-shadow: var(--shadow-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.municipio-opcion {
+  display: flex;
+  min-height: var(--area-tactil);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-1);
+  color: var(--ink-700);
+  cursor: pointer;
+
+  &:hover,
+  &.activa {
+    background: var(--ink-50);
+    color: var(--ink-900);
+  }
+
+  &.seleccionada {
+    background: var(--azul-100);
+    color: var(--azul-800);
+  }
+
+  app-icono {
+    color: var(--azul-700);
+  }
+}
+
+.lista-municipios__estado {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+// ----- Elección de rol: dos tarjetas delineadas, sin relleno grande ----------
+.opciones-rol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+
+  &:hover:not(.elegida) {
+    background: var(--ink-50);
+  }
+
+  // Selección: azul plano. Sin barra lateral, sin sombra.
+  &.elegida {
+    background: var(--azul-100);
+    border-color: var(--azul-300);
+
+    .opcion-nombre {
+      color: var(--azul-800);
+    }
+  }
+}
+
+.opcion-nombre {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.opcion-nota {
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+// ----- Reserva para las acciones del campo de contraseña --------------------
+// La regla equivalente de `_components.scss` no llegaba a aplicarse: `.campo
+// input` de este mismo archivo es estilo de componente y Angular le añade su
+// atributo de encapsulación, así que gana en especificidad a cualquier
+// selector global. El resultado era que el texto pasaba por debajo del botón
+// del ojo con contraseñas largas. Se repite aquí, dentro del ámbito que manda.
+.control-contrasena > input {
+  padding-right: calc(var(--area-tactil) + var(--sp-2));
+}
+
+// Después de la anterior, misma especificidad: gana por orden.
+.control-contrasena--doble > input {
+  padding-right: calc((var(--area-tactil) * 2) + var(--sp-2));
+}
+
+// ----- Fuerza de la contraseña ----------------------------------------------
+.fuerza {
+  margin: -8px 0 var(--sp-4);
+}
+
+.fuerza-barra {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: var(--sp-2);
+}
+
+.tramo {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink-100);
+  transition: background-color var(--dur-2) var(--ease);
+
+  &.lleno {
+    &.nivel-debil {
+      background: var(--dato-falla);
+    }
+
+    &.nivel-media {
+      background: var(--dato-atencion);
+    }
+
+    &.nivel-fuerte {
+      background: var(--dato-exito-1);
+    }
+  }
+}
+
+.requisitos {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    color: var(--ink-500);
+
+    app-icono {
+      color: var(--ink-300);
+    }
+
+    &.cumplido {
+      color: var(--verde-700);
+
+      app-icono {
+        color: var(--verde-600);
+      }
+    }
+  }
+}
+
+// ----- Consentimientos ------------------------------------------------------
+.grupo-consentimiento {
+  padding: var(--sp-4);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+
+  legend {
+    padding: 0 6px;
+    margin-left: -6px;
+  }
+}
+
+// La casilla base vive en _components.scss.
+.casilla + .casilla {
+  margin-top: var(--sp-3);
+}
+
+.btn-bloque {
+  width: 100%;
+  justify-content: center;
+}
+
+.pie {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--ink-100);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+  text-align: center;
+}
+
+// ----- Confirmación ---------------------------------------------------------
+.confirmacion {
+  h1 {
+    margin-bottom: var(--sp-2);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-900);
+  }
+
+  p {
+    margin-bottom: var(--sp-5);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--ink-700);
+  }
+}
+
+// El correo va pegado al título, más pequeño y más oscuro que el párrafo: es
+// un dato que se coteja carácter a carácter, no una frase que se lee. No se
+// cambia de familia porque `--font-data` y `--font-ui` son la misma en este
+// sistema, y fingir una distinción tipográfica que no existe no aporta nada.
+//
+// Se escribe anidado bajo `.confirmacion` por especificidad, no por gusto:
+// Angular añade un atributo de encapsulación a cada compuesto del selector, de
+// modo que `.confirmacion p` compila a (0,3,1) y una clase suelta, por mucho
+// que se repita, se queda en (0,3,0) y pierde.
+.confirmacion {
+  p.confirmacion-correo {
+    margin-bottom: var(--sp-4);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink-900);
+    overflow-wrap: anywhere;
+  }
+}
+
+// Chip de icono delineado, no relleno: poca masa de color.
+.confirmacion-glifo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--sp-4);
+  border: 1px solid var(--verde-600);
+  border-radius: var(--radius-1);
+  color: var(--verde-700);
+}
+
+// La creación de cuenta explica el recorrido y no deja la tarjeta flotando sola.
+.registro {
+  min-height: var(--alto-ventana-dinamico);
+  padding: var(--sp-6) var(--sp-5);
+  background:
+    radial-gradient(circle at 15% 30%, rgba(158, 195, 252, 0.22), transparent 28%),
+    radial-gradient(circle at 88% 76%, rgba(199, 220, 254, 0.3), transparent 30%), var(--bg);
+}
+
+.registro-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(440px, 520px);
+  align-items: start;
+  gap: clamp(var(--sp-6), 8vw, var(--sp-8));
+  width: min(100%, 1100px);
+  margin: 0 auto;
+}
+
+.registro-contexto {
+  position: sticky;
+  top: var(--sp-6);
+  padding-top: var(--sp-7);
+}
+
+.registro-contexto h1 {
+  max-width: 13ch;
+  margin: 0 0 var(--sp-4);
+  color: var(--ink-900);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.5vw, 3.6rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.03;
+}
+
+.registro-contexto > p:not(.eyebrow):not(.ya-cuenta) {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--ink-500);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.registro-contexto .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
+  color: var(--terracota-700);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.registro-contexto .eyebrow span {
+  width: 22px;
+  height: 2px;
+  background: var(--terracota-600);
+}
+
+.pasos-registro {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-6) 0;
+}
+
+.pasos-registro div {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--ink-700);
+  font-size: var(--text-sm);
+}
+
+.pasos-registro strong {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  color: var(--azul-700);
+  font-family: var(--font-data);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+// El paso cumplido cambia de color, no de peso ni de tamaño: el rail tiene que
+// seguir leyéndose como una secuencia, no como una lista con un elemento
+// destacado.
+.pasos-registro .paso-cumplido {
+  color: var(--ink-500);
+
+  strong {
+    color: var(--verde-700);
+  }
+}
+
+.ya-cuenta {
+  margin-top: var(--sp-5);
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+}
+
+.ya-cuenta a {
+  color: var(--azul-700);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 900px) {
+  .registro-layout {
+    grid-template-columns: 1fr;
+    max-width: 620px;
+  }
+
+  // En una sola columna la tarjeta es más estrecha que la columna, así que sin
+  // esto queda pegada a la izquierda con un hueco a la derecha.
+  .tarjeta {
+    justify-self: center;
+  }
+
+  .registro-contexto {
+    position: static;
+    padding-top: 0;
+  }
+
+  .registro-contexto h1 {
+    font-size: 2.6rem;
+  }
+}
+
+.volver-portada {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 6px;
+  margin-bottom: var(--sp-5);
+  color: var(--azul-700);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.volver-portada .flecha-izquierda {
+  transform: rotate(180deg);
+}
+
+// Confirmación de copiado. Reserva su alto siempre para que el campo no dé un
+// salto al aparecer y desaparecer el texto.
+.aviso-copiado {
+  min-height: 1.2em;
+  margin-top: var(--sp-1);
+  font-size: var(--text-xs);
+  color: var(--verde-700);
+}

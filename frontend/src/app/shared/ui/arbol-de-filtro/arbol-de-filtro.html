@@ -1,0 +1,124 @@
+@if (hayBuscador()) {
+  <label class="buscador-interno">
+    <app-icono nombre="buscar" [tamano]="14" />
+    <input
+      type="search"
+      [placeholder]="marcadorDeBusqueda()"
+      [attr.aria-label]="marcadorDeBusqueda()"
+      [ngModel]="consulta()"
+      (ngModelChange)="consulta.set($event)"
+    />
+    @if (buscando()) {
+      <button type="button" class="buscador-interno__limpiar" (click)="limpiarConsulta()">
+        <app-icono nombre="cerrar" [tamano]="12" />
+        <span class="visually-hidden">Limpiar la búsqueda</span>
+      </button>
+    }
+  </label>
+}
+
+<div class="lista">
+  @if (buscando()) {
+    <!--
+      Buscando, el árbol se aplana. Cada resultado lleva de quién cuelga en el
+      segundo renglón porque «Ciénaga» a secas no distingue el municipio del
+      Magdalena del de Atlántico, y elegir el que no era no da ningún aviso: solo
+      devuelve un catálogo vacío.
+    -->
+    @for (coincidencia of coincidencias(); track coincidencia.clave) {
+      <button
+        type="button"
+        data-opcion
+        class="opcion opcion--resultado"
+        [class.opcion--elegida]="coincidencia.elegido"
+        [disabled]="coincidencia.nodo.habilitado === false"
+        [attr.aria-pressed]="coincidencia.elegido"
+        (click)="elegirCoincidencia(coincidencia)"
+      >
+        <span class="opcion__nombre">{{ coincidencia.nodo.nombre }}</span>
+        @if (coincidencia.procedencia) {
+          <span class="opcion__procedencia">{{ coincidencia.procedencia }}</span>
+        }
+        @if (coincidencia.nodo.habilitado === false && coincidencia.nodo.detalle) {
+          <span class="opcion__detalle">{{ coincidencia.nodo.detalle }}</span>
+        }
+        @if (coincidencia.elegido) {
+          <span class="opcion__marca" aria-hidden="true">
+            <app-icono nombre="check" [tamano]="14" class="opcion__marca-icono" />
+            <app-icono
+              nombre="cerrar"
+              [tamano]="14"
+              class="opcion__marca-icono opcion__marca-icono--quitar"
+            />
+          </span>
+        }
+      </button>
+    } @empty {
+      <p class="lista__vacia">
+        Nada que se llame «{{ consulta() }}».
+        <span>Prueba con menos letras o sin la tilde.</span>
+      </p>
+    }
+  } @else {
+    <button
+      type="button"
+      data-opcion
+      class="opcion opcion--todo"
+      [class.opcion--elegida]="sinRecorte()"
+      [attr.aria-pressed]="sinRecorte()"
+      (click)="quitarRecorte()"
+    >
+      <span class="opcion__nombre">{{ etiquetaDeTodo() }}</span>
+      @if (sinRecorte()) {
+        <!--
+          «Todo» no lleva la equis de las demás: no es un recorte que se pueda
+          soltar, es la ausencia de recorte. Ofrecer quitarlo sería ofrecer nada.
+        -->
+        <span class="opcion__marca" aria-hidden="true">
+          <app-icono nombre="check" [tamano]="14" class="opcion__marca-icono" />
+        </span>
+      }
+    </button>
+
+    @for (renglon of renglones(); track renglon.clave) {
+      <button
+        type="button"
+        data-opcion
+        class="opcion"
+        [class.opcion--elegida]="renglon.elegido"
+        [style.padding-left.px]="12 + renglon.nivel * 16"
+        [disabled]="renglon.nodo.habilitado === false"
+        [attr.aria-expanded]="renglon.tieneHijos ? renglon.abierto : null"
+        [attr.aria-pressed]="renglon.elegido"
+        (click)="elegir(renglon)"
+      >
+        @if (renglon.tieneHijos) {
+          <app-icono
+            nombre="chevron"
+            [tamano]="11"
+            class="opcion__rama"
+            [class.opcion__rama--abierta]="renglon.abierto"
+          />
+        } @else {
+          <span class="opcion__rama" aria-hidden="true"></span>
+        }
+
+        <span class="opcion__nombre">{{ renglon.nodo.nombre }}</span>
+
+        @if (renglon.nodo.detalle) {
+          <span class="opcion__detalle">{{ renglon.nodo.detalle }}</span>
+        }
+        @if (renglon.elegido) {
+          <span class="opcion__marca" aria-hidden="true">
+            <app-icono nombre="check" [tamano]="14" class="opcion__marca-icono" />
+            <app-icono
+              nombre="cerrar"
+              [tamano]="14"
+              class="opcion__marca-icono opcion__marca-icono--quitar"
+            />
+          </span>
+        }
+      </button>
+    }
+  }
+</div>

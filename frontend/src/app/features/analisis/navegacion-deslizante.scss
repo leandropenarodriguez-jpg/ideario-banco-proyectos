@@ -1,0 +1,114 @@
+:host {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+// ----- La fila de botones ---------------------------------------------------
+// Sobre el fondo y sin caja: es navegación, no contenido. La separación del
+// tablero la marca el aire, no un filete.
+.barra-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.pestanas {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+// El botón inactivo es un contorno tenue; el activo se rellena en azul plano,
+// que es el mismo lenguaje de selección del resto del sistema (DISENO.md §4).
+// El alto es el objetivo táctil del sistema y no los 32 px que se ven en una
+// barra de escritorio: esto se pulsa, y con el dedo 36 px falla. Se aplica al
+// área, no al rótulo (DISENO.md, `--area-tactil`).
+.pestana {
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-4);
+  border: var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-700);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-50);
+    color: var(--ink-900);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.pestana.activa {
+  border-color: var(--azul-300);
+  background: var(--azul-100);
+  color: var(--azul-800);
+}
+
+.posicion {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.posicion-nombre {
+  color: var(--ink-700);
+  font-weight: 600;
+}
+
+// ----- El carril ------------------------------------------------------------
+.carril {
+  display: grid;
+  min-width: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  // El arrastre con el ratón mueve `scrollLeft` a mano; sin esto el navegador
+  // intenta además su propio gesto y el carril se va al doble de velocidad.
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.pagina {
+  min-width: 0;
+  padding-bottom: var(--sp-2);
+  scroll-snap-align: start;
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 4px;
+  }
+}
+
+// Quien pide menos movimiento recibe el cambio directo, no la animación. El
+// desplazamiento suave se apaga además en el código, porque `scrollTo` no mira
+// esta preferencia por su cuenta.
+@media (prefers-reduced-motion: reduce) {
+  .carril {
+    scroll-behavior: auto;
+  }
+
+  .pestana {
+    transition: none;
+  }
+}

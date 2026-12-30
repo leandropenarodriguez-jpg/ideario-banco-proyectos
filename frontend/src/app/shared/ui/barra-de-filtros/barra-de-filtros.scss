@@ -1,0 +1,118 @@
+// La barra no se dibuja una tarjeta propia: la pone la pantalla, que es quien
+// sabe si va suelta o dentro de otra cosa. Aquí solo el reparto interno.
+:host {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.buscador {
+  display: flex;
+  max-width: 560px;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--area-tactil);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-400);
+  transition: border-color var(--dur-1) var(--ease);
+
+  &:hover {
+    border-color: var(--ink-300);
+  }
+
+  &:focus-within {
+    border-color: var(--azul-600);
+    box-shadow: 0 0 0 3px var(--azul-100);
+    color: var(--azul-600);
+  }
+
+  input {
+    width: 100%;
+    border: 0;
+    background: none;
+    color: var(--ink-900);
+    font: inherit;
+    font-size: var(--text-base);
+
+    &::placeholder {
+      color: var(--ink-400);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.buscador__limpiar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-0);
+  background: var(--ink-100);
+  color: var(--ink-600);
+
+  &:hover {
+    background: var(--ink-200);
+    color: var(--ink-900);
+  }
+}
+
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+
+  app-filtro-desplegable {
+    width: 200px;
+  }
+}
+
+.quitar-filtros {
+  display: inline-flex;
+  min-height: var(--area-tactil);
+  align-items: center;
+  gap: 6px;
+  margin-left: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: none;
+  background: none;
+  color: var(--ink-600);
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &:hover {
+    color: var(--ink-900);
+  }
+}
+
+.periodo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  > section {
+    display: grid;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+
+    // El filete separa las dos columnas sin cajas: son dos listas hermanas, no
+    // dos paneles.
+    &:first-child {
+      border-right: 1px solid var(--ink-100);
+    }
+  }
+
+  h3 {
+    padding: var(--sp-3) var(--sp-3) var(--sp-2);
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+}

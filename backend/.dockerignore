@@ -1,0 +1,32 @@
+# Lo que no debe entrar en el contexto de construcción.
+#
+# Importa por dos razones: la primera es la velocidad —`target/` y los logs
+# pesan y se envían al demonio de Docker en cada construcción—, y la segunda es
+# que `.env` contiene credenciales y no tiene por qué estar ni siquiera
+# disponible durante la construcción.
+
+.env
+.env.*
+!.env.example
+!.env.prod.example
+
+target/
+.mvn/
+mvnw
+mvnw.cmd
+
+*.log
+.codex-backend.err.log
+.codex-backend.out.log
+dev-server.cmd
+
+docker-compose.yml
+docker-compose.prod.yml
+Dockerfile
+.dockerignore
+README.md
+
+.git
+.gitignore
+.idea/
+.vscode/

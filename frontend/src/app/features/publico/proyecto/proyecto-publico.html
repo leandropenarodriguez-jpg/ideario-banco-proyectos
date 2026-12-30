@@ -1,0 +1,214 @@
+@if (!dentroDeProyectos) {
+  <app-cabecera-publica />
+}
+
+<main class="publico" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando el proyecto…</p>
+      <div class="card estado-cargando" aria-hidden="true">
+        <app-skeleton ancho="160px" alto="13px" />
+        <app-skeleton ancho="65%" alto="28px" />
+        <app-skeleton alto="14px" />
+        <app-skeleton alto="14px" />
+        <app-skeleton ancho="80%" alto="14px" />
+        <app-skeleton alto="160px" />
+      </div>
+    }
+
+    @case ('error') {
+      <div class="card estado-error">
+        <app-estado-error
+          titulo="No se pudo mostrar el proyecto"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+        <a class="btn btn-secondary volver-error" [routerLink]="rutaVolver">
+          {{ etiquetaVolver }}
+        </a>
+      </div>
+    }
+
+    @default {
+      @if (ficha(); as f) {
+        <a class="volver" [routerLink]="rutaVolver">
+          <app-icono nombre="flecha" [tamano]="14" />
+          {{ etiquetaVolver }}
+        </a>
+
+        <article class="card ficha">
+          <header class="ficha-cabecera">
+            <p class="territorio">{{ territorio(f) }}</p>
+            <h1>{{ f.titulo }}</h1>
+            <p class="autoria">
+              <app-proyecto-autoria [autor]="f.autor" [ano]="f.ano" />
+              @if (f.tipoDeAutor) {
+                <span>· {{ f.tipoDeAutor === 'profesor' ? 'Profesor' : 'Estudiante' }}</span>
+              }
+              @if (procedencia(f)) {
+                <span>· {{ procedencia(f) }}</span>
+              }
+            </p>
+            <p class="publicacion">
+              @if (f.categoria) {
+                {{ f.categoria }}
+              }
+              @if (f.tipo) {
+                · {{ f.tipo }}
+              }
+              @if (f.publicadoEl) {
+                · Publicado el {{ f.publicadoEl | date: "d 'de' MMMM 'de' y" }}
+              }
+            </p>
+          </header>
+
+          <div class="ficha-cuerpo">
+            <div class="columna-texto">
+              @if (f.resumen) {
+                <section class="bloque bloque-resumen">
+                  <h2>Resumen</h2>
+                  <p>{{ f.resumen }}</p>
+                </section>
+              }
+              @if (f.planteamientoProblema) {
+                <section class="bloque">
+                  <h2>Planteamiento del problema</h2>
+                  <p>{{ f.planteamientoProblema }}</p>
+                </section>
+              }
+              @if (f.justificacion) {
+                <section class="bloque">
+                  <h2>Justificación</h2>
+                  <p>{{ f.justificacion }}</p>
+                </section>
+              }
+              @if (f.objetivoGeneral) {
+                <section class="bloque">
+                  <h2>Objetivo general</h2>
+                  <p>{{ f.objetivoGeneral }}</p>
+                </section>
+              }
+              @if (f.objetivosEspecificos.length) {
+                <section class="bloque">
+                  <h2>Objetivos específicos</h2>
+                  <ul class="lista-puntos">
+                    @for (objetivo of f.objetivosEspecificos; track objetivo) {
+                      <li>{{ objetivo }}</li>
+                    }
+                  </ul>
+                </section>
+              }
+              @if (f.metodologia) {
+                <section class="bloque">
+                  <h2>Metodología</h2>
+                  <p>{{ f.metodologia }}</p>
+                </section>
+              }
+              @if (f.impacto) {
+                <section class="bloque">
+                  <h2>Impacto esperado</h2>
+                  <p>{{ f.impacto }}</p>
+                </section>
+              }
+            </div>
+
+            <aside class="columna-lateral">
+              <section class="bloque-lateral">
+                <h2>{{ plural(f.adjuntos.length, 'Documento', 'Documentos') }}</h2>
+                @if (!f.adjuntos.length) {
+                  <p class="lateral-vacio">Este proyecto no tiene documentos de acceso público.</p>
+                } @else {
+                  <ul class="documentos">
+                    @for (doc of f.adjuntos; track doc.id) {
+                      <li>
+                        <div class="doc-identidad">
+                          <span class="doc-icono"
+                            ><app-icono nombre="documento" [tamano]="16"
+                          /></span>
+                          <span class="doc-datos">
+                            <span class="doc-nombre">{{ doc.nombre }}</span>
+                            <span class="doc-peso tnum">{{ peso(doc.tamano) }}</span>
+                          </span>
+                        </div>
+                        <div class="doc-acciones">
+                          @if (esPrevisualizable(doc)) {
+                            <button
+                              type="button"
+                              class="btn btn-secondary btn-sm"
+                              [attr.aria-expanded]="vistaPreviaId() === doc.id"
+                              (click)="alternarVistaPrevia(doc)"
+                            >
+                              <app-icono nombre="ojo" [tamano]="13" />
+                              {{
+                                vistaPreviaId() === doc.id ? 'Cerrar vista previa' : 'Vista previa'
+                              }}
+                            </button>
+                          }
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            [disabled]="descargando() === doc.id"
+                            (click)="descargar(doc)"
+                          >
+                            <app-icono nombre="descargar" [tamano]="13" />
+                            {{ descargando() === doc.id ? 'Descargando…' : 'Descargar' }}
+                          </button>
+                        </div>
+                        @if (vistaPreviaId() === doc.id) {
+                          <div class="vista-previa" aria-live="polite">
+                            <div class="vista-previa-cabecera">
+                              <span>Vista previa del documento</span>
+                              <span class="vista-previa-nombre">{{ doc.nombre }}</span>
+                            </div>
+                            @if (cargandoVistaPrevia() === doc.id) {
+                              <app-skeleton alto="220px" />
+                            } @else if (vistaPreviaUrl(); as url) {
+                              <iframe
+                                [src]="url"
+                                [title]="'Vista previa de ' + doc.nombre"
+                              ></iframe>
+                            }
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+
+              <!--
+                Los mismos números de la tarjeta del listado, con su color
+                oficial: al abrir el proyecto no puede desaparecer lo que la
+                tarjeta prometía. Aquí sí se escribe el nombre del objetivo —hay
+                sitio y es la pantalla donde se lee, no donde se ojea— y el
+                número conserva su papel de cifra citable.
+              -->
+              @if (f.ods?.length) {
+                <section class="bloque-lateral">
+                  <h2>Contribución a los ODS</h2>
+                  <ul class="ods-ficha" aria-label="Contribución validada a los ODS">
+                    @for (ods of f.ods; track ods.numero) {
+                      <li>
+                        <span class="ods-numero tnum" [style.--ods-color]="ods.color">
+                          {{ ods.numero }}
+                        </span>
+                        <span>{{ ods.nombre }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+
+              @if (f.palabrasClave.length) {
+                <section class="bloque-lateral">
+                  <h2>Palabras clave</h2>
+                  <p class="palabras">{{ f.palabrasClave.join(' · ') }}</p>
+                </section>
+              }
+            </aside>
+          </div>
+        </article>
+      }
+    }
+  }
+</main>

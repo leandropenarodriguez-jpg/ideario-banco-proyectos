@@ -1,0 +1,173 @@
+// La ficha de un proyecto en una lista. Sale del repositorio público, que es
+// donde nació y donde sigue mandando su forma; la lista bajo el mapa usa esta
+// misma y ya no una copia.
+:host {
+  display: block;
+}
+
+.fila-proyecto {
+  display: grid;
+  grid-template-columns: 64px 154px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--dur-1) var(--ease);
+}
+
+// Solo se resalta lo que se puede abrir: un hover sobre algo inerte promete una
+// acción que no existe.
+a.fila-proyecto:hover {
+  background: var(--ink-50);
+}
+
+a.fila-proyecto:focus-visible {
+  outline: 2px solid var(--ring-color);
+  outline-offset: -2px;
+}
+
+.fila-portada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  width: 56px;
+  min-height: 68px;
+  padding: var(--sp-1);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--azul-50);
+  color: var(--azul-700);
+}
+
+.portada-hoja {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius-0);
+}
+
+.portada-tipo {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--azul-800);
+}
+
+.fila-portada.sin-documento {
+  background: var(--ink-50);
+  color: var(--ink-300);
+}
+
+.fila-territorio {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-700);
+  text-overflow: ellipsis;
+}
+
+.fila-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fila-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.meta-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 6px;
+  border: var(--border-strong);
+  border-radius: var(--radius-0);
+  color: var(--ink-500);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.fila-titulo {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-900);
+}
+
+.fila-resumen {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 78ch;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-500);
+  text-align: justify;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.fila-ods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+// El color oficial del objetivo va relleno y el número encima en blanco: es
+// como los publica Naciones Unidas y como ya se citan en el resto del sistema,
+// así que delinearlos aquí los haría irreconocibles. Son 20 px, del tamaño de
+// una microetiqueta, y por eso llevan `--radius-0`: subirles el radio los
+// convertiría en las píldoras que DISENO.md §1 prohíbe.
+.ods-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: var(--radius-0);
+  background: var(--ods-color, var(--ink-300));
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fila-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+// En estrecho la portada y el territorio dejan de ser columnas: apilarlos es
+// preferible a comprimir el título hasta que no entre media frase.
+@media (max-width: 720px) {
+  .fila-proyecto {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+
+  .fila-territorio {
+    grid-column: 2;
+    order: -1;
+  }
+
+  .fila-cuerpo {
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,141 @@
+<a class="salto" href="#tablero-principal">Ir al tablero</a>
+
+<div class="apartado">
+  <!-- ===== Barra lateral propia del apartado ===== -->
+  <aside class="lateral">
+    <app-marca class="marca" [destino]="volverA()" />
+
+    <nav class="lateral-nav" aria-label="Secciones del análisis">
+      <p class="lateral-grupo">Análisis</p>
+      <ul>
+        <li>
+          <button
+            type="button"
+            class="lateral-item"
+            [class.activo]="vista() === 'tablero'"
+            [attr.aria-current]="vista() === 'tablero' ? 'page' : null"
+            (click)="abrirVista('tablero')"
+          >
+            <app-icono nombre="panel" [tamano]="20" />
+            <span>Tablero</span>
+          </button>
+        </li>
+        <!--
+          La segunda entrada no está desde el principio: aparece al pedir añadir
+          proyectos, o al llegar con una selección hecha desde el catálogo.
+        -->
+        @if (hayQueEnsenarSeleccion()) {
+          <li>
+            <button
+              type="button"
+              class="lateral-item"
+              [class.activo]="vista() === 'seleccion'"
+              [attr.aria-current]="vista() === 'seleccion' ? 'page' : null"
+              (click)="abrirVista('seleccion')"
+            >
+              <app-icono nombre="proyectos" [tamano]="20" />
+              <span>Selección</span>
+              @if (recorte().proyectos.length) {
+                <span class="chip tnum">{{ recorte().proyectos.length }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <!--
+      La salida es una entrada más de la barra, no un enlace escondido: se entra
+      a un sitio con navegación propia y hay que poder volver sin retroceder a
+      ciegas.
+    -->
+    <div class="lateral-pie">
+      <a class="lateral-item" [routerLink]="volverA()">
+        <app-icono nombre="salir" [tamano]="20" />
+        <span>Volver a la plataforma</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="cuerpo">
+    <header class="cabecera">
+      <div class="cabecera-titulo">
+        <p class="kicker">Análisis estadístico</p>
+        <h1>{{ vista() === 'seleccion' ? 'Selección' : 'Tablero' }}</h1>
+      </div>
+
+      <div class="cabecera-estado">
+        @if (vista() === 'tablero' && actualizado(); as cuando) {
+          <p class="actualizado">
+            Actualizado <span class="actualizado-valor">{{ cuando }}</span>
+          </p>
+        }
+        @if (vista() === 'tablero') {
+          <button type="button" class="btn btn-secondary btn-sm" (click)="recargar()">
+            <app-icono nombre="recargar" [tamano]="14" />
+            Actualizar
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary btn-sm" (click)="abrirVista('tablero')">
+            <app-icono nombre="panel" [tamano]="14" />
+            Ver el tablero
+          </button>
+        }
+      </div>
+    </header>
+
+    <!--
+      Los filtros van arriba y son estáticos: no se mueven con el deslizamiento,
+      porque lo que cambia al deslizar es el análisis, no el recorte de datos. Se
+      quedan puestos también en la selección: son el mismo recorte y esconderlos
+      haría creer que allí no está aplicado.
+    -->
+    <section class="filtros" aria-label="Recorte de datos">
+      <app-filtros-del-tablero
+        [recorte]="recorte()"
+        (recorteChange)="cambiarRecorte($event)"
+      />
+
+      <div class="filtros-acciones">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="abrirVista('seleccion')">
+          <app-icono nombre="mas" [tamano]="14" />
+          Añadir proyecto al análisis
+        </button>
+      </div>
+
+      <!--
+        Dos ejes del encargo no se pueden aplicar y hay que decirlo aquí y no solo
+        dentro de sus paneles: quien no los abre no se enteraría de que la
+        pregunta que quería hacer no está contestada.
+      -->
+      <p class="recorte-nota">
+        Tipo y ODS salen apagados: el servidor todavía no los acepta como recorte en ninguna consulta
+        de listado. De las fechas, solo la de creación.
+      </p>
+    </section>
+
+    <main class="tablero" id="tablero-principal">
+      @if (vista() === 'seleccion') {
+        <app-seleccion-de-proyectos
+          [elegidos]="recorte().proyectos"
+          (elegidosChange)="cambiarElegidos($event)"
+        />
+      } @else {
+        <app-navegacion-deslizante
+          [paginas]="paginas"
+          [activa]="pagina()"
+          (activaChange)="abrirPagina($event)"
+          [contenido]="contenidoDeLaPagina"
+        />
+
+        <ng-template #contenidoDeLaPagina let-pagina>
+          @switch (pagina.id) {
+            @case ('estado-y-tiempo') {
+              <app-estado-y-tiempo />
+            }
+          }
+        </ng-template>
+      }
+    </main>
+  </div>
+</div>

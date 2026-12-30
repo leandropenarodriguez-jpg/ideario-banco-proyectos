@@ -1,0 +1,301 @@
+:host {
+  display: contents;
+}
+
+.proyecto-reciente {
+  --desplazamiento-hover: -4px;
+
+  display: flex;
+  min-height: 190px;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  // El botón hereda del navegador una tipografía propia y el texto centrado.
+  // Solo se anula eso: el borde, el fondo y la elevación los pone
+  // `.tarjeta-interactiva`, y tocarlos aquí los pisaría.
+  font: inherit;
+  text-align: inherit;
+}
+
+.proyecto-reciente__encabezado,
+.proyecto-reciente__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.proyecto-reciente__categoria {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--azul-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proyecto-reciente__fecha {
+  flex: none;
+  color: var(--ink-500);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.proyecto-reciente__titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-900);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.proyecto-reciente__autor {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+
+  > span {
+    display: grid;
+    min-width: 0;
+  }
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: var(--ink-700);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+  }
+}
+
+/**
+ * Lo que ocupa el sitio del autor en la bandeja propia. Pesa menos que él a
+ * propósito: es una referencia para citar el proyecto, no el segundo renglón
+ * que se lee de la tarjeta.
+ */
+.proyecto-reciente__codigo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+
+  span,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: var(--ink-700);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    color: var(--ink-500);
+    font-size: var(--text-xs);
+  }
+}
+
+.proyecto-reciente__pie {
+  margin-top: auto;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--ink-100);
+}
+
+/**
+ * El paso del borrador, en el sitio donde las demás tarjetas llevan el estado.
+ *
+ * <p><strong>Recuadro de contorno y no relleno.</strong> La geometría es la
+ * misma que la de la insignia —mismo alto, mismo radio, misma esquina de la
+ * ficha— para que conmutar de bandeja no mueva nada; lo que cambia es que aquí
+ * no hay masa de color. Y no es una decisión estética: en el sistema, un
+ * recuadro **relleno** significa estado del proyecto. Rellenar este en gris lo
+ * dejaría a un paso de leerse como «Archivado», que es exactamente el estado que
+ * un borrador no tiene.
+ *
+ * <p>Sin croma tampoco compite con nada: en esta bandeja el estado no distingue
+ * dos fichas —todas son borradores— y el color se reserva para donde sí decide,
+ * que es la otra bandeja.
+ */
+.proyecto-reciente__paso {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 3px var(--sp-2);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-700);
+  font-family: var(--font-ui);
+  // Es el único dato del pie y aguanta el peso de la insignia a la que
+  // sustituye. Medido en pantalla sobre los tokens reales: 9,90:1 sobre el
+  // papel, muy por encima de AA a doce píxeles.
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/**
+ * El dato que falta se dice, no se rellena. Va en cursiva y apagado para que se
+ * lea como «aquí no hay nada» y no como el nombre de una categoría; el catálogo
+ * de gestión tiene que enseñar los proyectos a medio llenar, que son justo los
+ * que hay que encontrar.
+ */
+.proyecto-reciente__hueco {
+  color: var(--ink-400);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/**
+ * Compacta: la misma tarjeta con el título un escalón más abajo.
+ *
+ * <p>El panel de control enseña cuatro como muestra y allí el título a dieciocho
+ * es lo único que hay que leer de esa zona. El catálogo enseña decenas en
+ * rejilla, y a dieciocho la pantalla entera se convierte en un muro de titulares
+ * del mismo peso: no se distingue una tarjeta de la siguiente, el ojo no tiene
+ * dónde descansar y los títulos largos se cortan con puntos suspensivos.
+ *
+ * <p>Se baja **un solo paso** de la escala —de `--text-lg` a `--text-md`— y no
+ * dos. A catorce el título pesaría lo mismo que el nombre del autor y la tarjeta
+ * se quedaría sin jerarquía: dejaría de leerse mal por grande para leerse mal
+ * por plana. Con dieciséis sobre trece y doce, la proporción entre los tres
+ * niveles se mantiene y el título sigue mandando.
+ *
+ * <p>El interlineado sube y el interletraje se afloja porque el ajuste óptico
+ * que necesita un titular de dieciocho no es el mismo que el de uno de
+ * dieciséis: apretar las letras de un tamaño menor es lo que lo hace parecer
+ * borroso.
+ *
+ * <p>Lo demás **no se toca**: ni el relleno, ni el avatar, ni la elevación al
+ * pasar por encima. La tarjeta compacta es la misma tarjeta leída más cómoda, no
+ * otra tarjeta.
+ */
+.proyecto-reciente--compacta {
+  min-height: 176px;
+
+  .proyecto-reciente__titulo {
+    font-size: var(--text-md);
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    // Un renglón más que en el panel. Medido sobre el catálogo real: a dos
+    // líneas se cortaban tres de treinta y nueve títulos, todos por encima de
+    // setenta y cinco caracteres. El tercer renglón los recoge, y como solo lo
+    // usan los que lo necesitan, las filas que no tienen ninguno largo siguen
+    // midiendo lo mismo.
+    -webkit-line-clamp: 3;
+  }
+}
+
+/**
+ * Elegida: azul plano, como cualquier selección del sistema (DISENO.md §4).
+ *
+ * La elevación al pasar por encima NO se toca. Es del sistema
+ * —`.tarjeta-interactiva` sube la tarjeta y le cambia la sombra— y esta
+ * pantalla no tiene por qué inventarse una variante: la tarjeta se replica tal
+ * cual y solo se le añade el color de la selección.
+ *
+ * El azul se fija también en `:hover` porque, si no, el fondo del hover del
+ * sistema aclararía la tarjeta ya elegida y eso se lee como que se está
+ * deseleccionando.
+ */
+.proyecto-reciente--elegida,
+.proyecto-reciente--elegida:hover {
+  background: var(--azul-100);
+}
+
+// ----- Elegir para el análisis -----------------------------------------------
+
+// El anfitrión pasa a ser bloque relativo solo en este modo: es lo que permite
+// anclar el botón dentro de la tarjeta. Fuera de él sigue con `display: contents`
+// y las cinco pantallas que ya la usan no notan nada.
+:host(.tarjeta--seleccionable) {
+  position: relative;
+  display: block;
+}
+
+:host(.tarjeta--seleccionable) .proyecto-reciente {
+  height: 100%;
+}
+
+// La capa de selección es el azul del sistema, no un verde inventado: azul es
+// «esto está elegido» en toda la plataforma, y un color nuevo obligaría a
+// aprenderlo. Se marca con borde y fondo, no solo con el botón: en una rejilla de
+// treinta hay que ver de un vistazo cuáles están dentro.
+:host(.tarjeta--seleccionada) .proyecto-reciente {
+  border-color: var(--azul-600);
+  background: var(--azul-50);
+}
+
+// Anclado al pie y a la derecha, sobre el hueco que la tarjeta deja libre: no
+// tapa ni el título, ni el autor, ni el estado. Abajo porque es donde llega el
+// pulgar y donde menos recorrido hay desde el borde (Fitts), y el objetivo es el
+// táctil del sistema entero, no un tamaño propio.
+.seleccion {
+  position: absolute;
+  z-index: 1;
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  display: inline-flex;
+  min-height: var(--area-tactil);
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--sp-3);
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-700);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+
+  &:hover {
+    border-color: var(--azul-600);
+    color: var(--azul-700);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.seleccion--puesta {
+  border-color: var(--azul-600);
+  background: var(--azul-600);
+  color: var(--paper);
+
+  &:hover {
+    background: var(--azul-700);
+    border-color: var(--azul-700);
+    color: var(--paper);
+  }
+}

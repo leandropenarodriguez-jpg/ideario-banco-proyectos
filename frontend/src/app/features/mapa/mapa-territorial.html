@@ -1,0 +1,1320 @@
+@if (esPublico) {
+  <app-cabecera-publica />
+}
+
+<section
+  class="pagina-mapa"
+  [class.publica]="esPublico"
+  [class.ampliado]="pantallaCompleta()"
+  [attr.aria-labelledby]="esPublico ? 'titulo-mapa' : null"
+  [attr.aria-label]="esPublico ? null : 'Proyectos en el Caribe colombiano'"
+>
+  <header class="introduccion">
+    <div>
+      <!-- Dentro del panel el titulo lo pone el shell, con el mismo texto que
+           aqui. Repetirlo daria dos encabezados seguidos diciendo lo mismo, asi
+           que la pagina solo lo escribe cuando no hay shell que lo haga. -->
+      @if (esPublico) {
+        <p class="kicker">Repositorio territorial</p>
+        <h1 id="titulo-mapa">Proyectos en el Caribe colombiano</h1>
+      }
+      <p>
+        Explora cuántos proyectos visibles se ubican en cada municipio y qué contribuciones ODS
+        fueron validadas. Los conteos respetan los permisos de esta sesión.
+      </p>
+    </div>
+    @if (respuesta(); as datosMapa) {
+      <dl class="cobertura-resumen">
+        <div>
+          <dt>Visibles</dt>
+          <dd class="tnum">{{ datosMapa.cobertura.proyectosVisibles }}</dd>
+        </div>
+        <div>
+          <dt>Ubicables</dt>
+          <dd class="tnum">{{ datosMapa.cobertura.ubicables }}</dd>
+        </div>
+        <!--
+          Va justo detrás de «Ubicables» porque su trabajo es explicarlo: un
+          proyecto que se aplica en cuatro municipios se cuenta una vez ahí y
+          cuatro aquí, y es este número —no el otro— el que suman las
+          chinchetas. Sin él, contar las gotas del mapa nunca daba la cifra de
+          al lado y parecía que aparecían proyectos al hacer zoom.
+
+          Solo aparece cuando difiere: si cada proyecto está en un único sitio
+          los dos números son iguales y el segundo no distingue nada.
+        -->
+        @if (datosMapa.cobertura.ubicaciones > datosMapa.cobertura.ubicables) {
+          <div>
+            <dt>Ubicaciones</dt>
+            <dd class="tnum">{{ datosMapa.cobertura.ubicaciones }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Sin municipio</dt>
+          <dd class="tnum">{{ datosMapa.cobertura.sinMunicipio }}</dd>
+        </div>
+      </dl>
+    }
+  </header>
+
+  <!--
+    El mismo panel de filtros en los dos modos. No se duplica el marcado para
+    la pantalla completa: se recoloca. Dos copias del mismo formulario acaban
+    divergiendo, y además duplicarían los identificadores de cada campo.
+  -->
+  <aside
+    class="filtros card"
+    [class.flotante]="pantallaCompleta()"
+    [class.plegado]="pantallaCompleta() && filtrosPlegados()"
+    aria-label="Filtros del mapa territorial"
+  >
+    <header class="filtros-cabecera">
+      <div>
+        <p>Refinar resultados</p>
+        <h2>Filtros</h2>
+      </div>
+      <div class="filtros-mandos">
+        @if (hayFiltros()) {
+          <button type="button" (click)="limpiarFiltros()" aria-label="Quitar todos los filtros">
+            <app-icono nombre="cerrar" [tamano]="14" />
+          </button>
+        }
+        <!--
+          Plegar, no quitar. La equis de al lado ya significa «quitar los
+          filtros puestos»; si esta significara «quitar el panel», dos equis
+          juntas harían dos cosas distintas. Por eso esta es un chevron que
+          gira, que es lo que dice si va a abrir o a cerrar.
+        -->
+        @if (pantallaCompleta()) {
+          <button
+            type="button"
+            class="plegar-filtros"
+            [class.plegada]="filtrosPlegados()"
+            [attr.aria-expanded]="!filtrosPlegados()"
+            aria-controls="cuerpo-de-filtros"
+            [attr.aria-label]="filtrosPlegados() ? 'Desplegar los filtros' : 'Plegar los filtros'"
+            (click)="alternarFiltrosPlegados()"
+          >
+            <app-icono nombre="chevron" [tamano]="14" />
+          </button>
+        }
+      </div>
+    </header>
+    <!--
+      Plegado se deja de RENDERIZAR, no se esconde con `hidden`: ese atributo lo
+      gana cualquier `display` de la hoja de estilos —aquí `grid`— y el panel se
+      quedaba entero a la vista con el chevron ya girado. Y aunque se escondiera,
+      un formulario invisible sigue recibiendo el tabulador.
+    -->
+    @if (!(pantallaCompleta() && filtrosPlegados())) {
+      <div id="cuerpo-de-filtros" class="filtros-cuerpo">
+        <label>
+          <span>Categoría</span>
+          <select
+            [disabled]="cargandoFiltros()"
+            [ngModel]="filtro().categoriaId ?? ''"
+            (ngModelChange)="actualizarFiltro('categoriaId', $event)"
+          >
+            <option value="">Todas</option>
+            @for (opcion of filtros().categoria; track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Estado</span>
+          <select
+            [disabled]="cargandoFiltros()"
+            [ngModel]="filtro().estado ?? ''"
+            (ngModelChange)="actualizarFiltro('estado', $event)"
+          >
+            <option value="">Todos los visibles</option>
+            @for (opcion of filtros().estado; track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Año</span>
+          <select
+            [disabled]="cargandoFiltros()"
+            [ngModel]="filtro().ano ?? ''"
+            (ngModelChange)="actualizarFiltro('ano', $event)"
+          >
+            <option value="">Todos</option>
+            @for (opcion of filtros().ano; track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Departamento</span>
+          <select
+            [disabled]="cargandoLimites()"
+            [ngModel]="filtro().departamentoId ?? ''"
+            (ngModelChange)="seleccionarDepartamento($event)"
+          >
+            <option value="">Todos</option>
+            @for (opcion of departamentosFiltro(); track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Municipio</span>
+          <select
+            [disabled]="!filtro().departamentoId"
+            [ngModel]="filtro().municipioId ?? ''"
+            (ngModelChange)="seleccionarMunicipio($event)"
+          >
+            <option value="">Todos</option>
+            @for (opcion of municipiosFiltro(); track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Grupo académico</span>
+          <select
+            [disabled]="cargandoFiltros()"
+            [ngModel]="filtro().grupoId ?? ''"
+            (ngModelChange)="actualizarFiltro('grupoId', $event)"
+          >
+            <option value="">Todos</option>
+            @for (opcion of filtros().grupo; track opcion.id) {
+              <option [value]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+        </label>
+        @if (hayFiltros()) {
+          <button type="button" class="limpiar-filtros" (click)="limpiarFiltros()">
+            Quitar filtros
+          </button>
+        }
+      </div>
+      @if (mensajeFiltros()) {
+        <p
+          class="aviso-filtros aviso-sistema aviso-sistema--atencion aviso-sistema--compacto"
+          role="status"
+        >
+          <app-icono nombre="alerta" [tamano]="13" />
+          <span class="aviso-sistema__contenido">{{ mensajeFiltros() }}</span>
+          <button type="button" class="aviso-sistema__accion" (click)="cargarOpciones()">
+            Reintentar
+          </button>
+        </p>
+      }
+      <p class="nota-filtros">La selección actualiza el mapa y los resultados de abajo.</p>
+    }
+  </aside>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <section class="mapa-cargando card" aria-hidden="true">
+        <app-skeleton ancho="34%" alto="18px" />
+        <app-skeleton alto="520px" />
+      </section>
+      <p class="visually-hidden" role="status">Cargando el mapa territorial…</p>
+    }
+    @case ('error') {
+      <section class="estado-principal card">
+        <app-estado-error
+          titulo="No se pudo cargar el mapa territorial"
+          [detalle]="mensajeError()"
+          (reintentar)="reintentar()"
+        />
+      </section>
+    }
+    @default {
+      @if (respuesta(); as datosMapa) {
+        <!--
+          El mapa se dibuja aunque no haya un solo proyecto: el territorio no
+          depende de ellos. Lo que queda vacío es la capa de gotas, y eso se
+          dice dentro del mapa (ver `.avisos-mapa`), no sustituyéndolo. Antes se
+          reemplazaba la pantalla entera por un vacío que además culpaba a unos
+          filtros que podían no estar puestos.
+        -->
+        @if (configuracion(); as config) {
+          <section class="mapa-herramientas card" aria-label="Herramientas del mapa territorial">
+            <div class="capas-mapa" role="group" aria-label="Capas del mapa">
+              <button
+                type="button"
+                [class.activa]="calorActivo()"
+                [attr.aria-pressed]="calorActivo()"
+                [disabled]="!calorDisponible() && !calorActivo()"
+                aria-label="Mapa de calor"
+                [attr.title]="calorDisponible() ? null : motivoSinCalor()"
+                (click)="alternarCalor()"
+              >
+                <app-icono nombre="mapa" [tamano]="14" />
+                Mapa de calor
+              </button>
+              <button
+                type="button"
+                [class.activa]="mapaDepartamental()"
+                [attr.aria-pressed]="mapaDepartamental()"
+                [disabled]="cargandoLimites()"
+                (click)="alternarMapaDepartamental()"
+              >
+                <app-icono nombre="mapa" [tamano]="14" />
+                {{ cargandoLimites() ? 'Cargando departamentos…' : 'Mapa departamental' }}
+              </button>
+            </div>
+
+            <div class="mapa-herramientas-acciones">
+              <div class="mapa-ajustes">
+                <button
+                  #botonAjustes
+                  type="button"
+                  aria-label="Configurar elementos del mapa"
+                  aria-controls="configuracion-elementos-mapa"
+                  [attr.aria-expanded]="configuracionMapaAbierta()"
+                  (click)="alternarConfiguracionMapa($event)"
+                >
+                  <app-icono nombre="configuracion" [tamano]="17" />
+                </button>
+              </div>
+            </div>
+          </section>
+          <section
+            class="mapa-card card"
+            [class.con-panel]="departamentoAbierto()"
+            [class.ampliado]="pantallaCompleta()"
+            [style.grid-template-columns]="plantillaDeColumnas()"
+          >
+            <div #areaMapa class="mapa-area" [attr.aria-busy]="actualizandoMapa()">
+              <div class="mapa-configuracion-emergente">
+                @if (configuracionMapaAbierta()) {
+                  <section
+                    id="configuracion-elementos-mapa"
+                    class="configuracion-elementos card"
+                    aria-label="Elementos visibles del mapa"
+                    (click)="detenerCierreConfiguracion($event)"
+                    (focusout)="alSalirFocoConfiguracion($event)"
+                  >
+                    <header>
+                      <div>
+                        <strong>Elementos del mapa</strong>
+                        <span>Elige qué ayudas de lectura permanecen visibles.</span>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Cerrar configuración del mapa"
+                        (click)="cerrarConfiguracionMapa()"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="15" />
+                      </button>
+                    </header>
+                    <button
+                      type="button"
+                      class="opcion-elemento"
+                      [attr.aria-pressed]="mundoCompleto()"
+                      (click)="alternarMundoCompleto()"
+                    >
+                      <span class="marca-seleccion" aria-hidden="true">
+                        @if (mundoCompleto()) {
+                          <app-icono nombre="check" [tamano]="14" />
+                        }
+                      </span>
+                      <span>
+                        <strong>Resto del mundo</strong>
+                        <small>Fuera de Colombia, hoy en gris</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="opcion-elemento"
+                      [attr.aria-pressed]="leyendaOdsVisible()"
+                      (click)="alternarVisibilidadOds()"
+                    >
+                      <span class="marca-seleccion" aria-hidden="true">
+                        @if (leyendaOdsVisible()) {
+                          <app-icono nombre="check" [tamano]="14" />
+                        }
+                      </span>
+                      <span>
+                        <strong>Leyenda ODS</strong>
+                        <small>Los 17 objetivos y sus colores</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="opcion-elemento"
+                      [attr.aria-pressed]="leyendaTerritorialVisible()"
+                      (click)="alternarVisibilidadTerritorial()"
+                    >
+                      <span class="marca-seleccion" aria-hidden="true">
+                        @if (leyendaTerritorialVisible()) {
+                          <app-icono nombre="check" [tamano]="14" />
+                        }
+                      </span>
+                      <span>
+                        <strong>Leyenda territorial</strong>
+                        <small>Conteos, estados y método</small>
+                      </span>
+                    </button>
+                  </section>
+                }
+              </div>
+              <mgl-map
+                [mapStyle]="config.styleUrl"
+                [center]="centro"
+                [zoom]="[6.2]"
+                [bearing]="[-12]"
+                [pitch]="[inclinacionInicial]"
+                [maxPitch]="70"
+                [minZoom]="4"
+                [maxZoom]="15"
+                [interactive]="true"
+                [dragPan]="true"
+                [scrollZoom]="true"
+                [dragRotate]="true"
+                [pitchWithRotate]="true"
+                [touchPitch]="true"
+                [touchZoomRotate]="true"
+                [doubleClickZoom]="true"
+                [keyboard]="true"
+                [centerClampedToGround]="true"
+                [fadeDuration]="movimientoReducido ? 0 : 200"
+                [cooperativeGestures]="false"
+                (styleDataLoading)="alIniciarCargaMapa($event)"
+                (mapLoad)="alCargarMapa($event)"
+                (sourceData)="alCambiarFuenteMapa($event)"
+                (mapError)="alErrorMapa($event)"
+                (webGlContextLost)="alPerderContextoWebGl($event)"
+                (webGlContextRestored)="alRestaurarContextoWebGl()"
+              >
+                <mgl-control mglScale position="bottom-right" unit="metric" />
+              </mgl-map>
+
+              <div class="controles-navegacion" role="group" aria-label="Navegación del mapa">
+                <!--
+                  Ampliar va el primero, encima del más: es el control que
+                  cambia el marco entero, y los de zoom y giro operan dentro de
+                  ese marco. Ni este ni la tuerca se pueden quitar: son la
+                  entrada y la salida del modo.
+                -->
+                <button
+                  type="button"
+                  class="control-marco"
+                  [attr.aria-pressed]="pantallaCompleta()"
+                  [attr.aria-label]="
+                    pantallaCompleta()
+                      ? 'Salir de la pantalla completa'
+                      : 'Ver el mapa a pantalla completa'
+                  "
+                  (click)="alternarPantallaCompleta()"
+                >
+                  <app-icono [nombre]="pantallaCompleta() ? 'reducir' : 'ampliar'" [tamano]="17" />
+                </button>
+                <button type="button" aria-label="Acercar el mapa" (click)="acercarMapa()">
+                  <app-icono nombre="mas" [tamano]="16" />
+                </button>
+                <button type="button" aria-label="Alejar el mapa" (click)="alejarMapa()">
+                  <app-icono nombre="menos" [tamano]="16" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Girar el mapa a la izquierda"
+                  (click)="girarMapa(-30)"
+                >
+                  <app-icono class="giro-izquierda" nombre="recargar" [tamano]="16" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Girar el mapa a la derecha"
+                  (click)="girarMapa(30)"
+                >
+                  <app-icono nombre="recargar" [tamano]="16" />
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="
+                    orientacion()
+                      ? 'Volver al norte, ahora a ' + orientacion() + ' grados'
+                      : 'Restablecer norte y perspectiva'
+                  "
+                  (click)="orientarMapa()"
+                >
+                  <!-- La aguja gira al revés que el mapa: señala el norte, no el rumbo. -->
+                  <app-icono
+                    nombre="brujula"
+                    [tamano]="17"
+                    [style.transform]="'rotate(' + -orientacion() + 'deg)'"
+                  />
+                </button>
+                <!--
+                  En pantalla completa la barra de herramientas de arriba no
+                  existe, así que la tuerca baja aquí, debajo de la brújula.
+                  Es la única forma de recuperar un panel plegado, así que
+                  tampoco se puede quitar.
+                -->
+                @if (pantallaCompleta()) {
+                  <button
+                    #botonAjustesAmpliado
+                    type="button"
+                    class="control-marco"
+                    aria-label="Configurar elementos del mapa"
+                    aria-controls="configuracion-elementos-mapa"
+                    [attr.aria-expanded]="configuracionMapaAbierta()"
+                    (click)="alternarConfiguracionMapa($event)"
+                  >
+                    <app-icono nombre="configuracion" [tamano]="17" />
+                  </button>
+                }
+              </div>
+
+              @if (estadoBaseMapa() !== 'datos') {
+                <div class="estado-base-mapa" [class.error]="estadoBaseMapa() === 'error'">
+                  @if (estadoBaseMapa() === 'error') {
+                    <app-icono nombre="alerta" [tamano]="17" />
+                    <p>{{ mensajeBaseMapa() }}</p>
+                    <button type="button" (click)="reintentarMapaBase()">Reintentar mapa</button>
+                  } @else {
+                    <span aria-hidden="true"></span>
+                    <p role="status">Cargando cartografía y teselas…</p>
+                  }
+                </div>
+              }
+
+              @if (actualizandoMapa()) {
+                <div class="actualizando-mapa" role="status">
+                  <span>Actualizando el territorio…</span>
+                </div>
+              }
+
+              <div class="avisos-mapa" aria-label="Estado operativo del mapa">
+                @if (!datosMapa.content.length) {
+                  @if (hayFiltros()) {
+                    <p
+                      class="aviso-sistema aviso-sistema--atencion aviso-sistema--compacto"
+                      role="status"
+                    >
+                      <app-icono nombre="filtro" [tamano]="13" />
+                      <span class="aviso-sistema__contenido">
+                        Ningún proyecto ubicable con estos filtros.
+                      </span>
+                      <button
+                        type="button"
+                        class="aviso-sistema__accion"
+                        (click)="limpiarFiltros()"
+                      >
+                        Quitar filtros
+                      </button>
+                    </p>
+                  } @else {
+                    <p
+                      class="aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+                      role="status"
+                    >
+                      <app-icono nombre="mapa" [tamano]="13" />
+                      <span class="aviso-sistema__contenido">
+                        Todavía no hay proyectos ubicables. Un proyecto aparece aquí cuando su autor
+                        le señala un lugar en el mapa.
+                      </span>
+                    </p>
+                  }
+                }
+
+                @if (calorEnError()) {
+                  <p class="estado-calor aviso-sistema aviso-sistema--error" role="alert">
+                    <app-icono nombre="alerta" [tamano]="15" />
+                    <span class="aviso-sistema__contenido">
+                      No se pudo cargar el mapa de calor. {{ mensajeCalor() }}
+                    </span>
+                    <button type="button" class="aviso-sistema__accion" (click)="reintentarCalor()">
+                      Reintentar
+                    </button>
+                  </p>
+                }
+
+                @if (datosMapa.content.length && !departamentoAbierto() && limitesTerritoriales()) {
+                  <p
+                    class="invitacion-mapa aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+                    role="status"
+                  >
+                    <app-icono nombre="mapa" [tamano]="13" />
+                    <span class="aviso-sistema__contenido">
+                      Pulsa un departamento para ver sus proyectos en el mapa y en la lista.
+                    </span>
+                  </p>
+                }
+
+                @if (estadoDepartamento() === 'cargando' || mensajeMarcadores()) {
+                  <p
+                    class="estado-marcadores aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+                    [class.aviso-sistema--error]="mensajeMarcadoresEsError()"
+                    [attr.role]="mensajeMarcadoresEsError() ? 'alert' : 'status'"
+                  >
+                    <app-icono
+                      [nombre]="mensajeMarcadoresEsError() ? 'alerta' : 'reloj'"
+                      [tamano]="13"
+                    />
+                    <span class="aviso-sistema__contenido">
+                      @if (mensajeMarcadores()) {
+                        {{ mensajeMarcadores() }}
+                      } @else {
+                        Cargando los proyectos del departamento…
+                      }
+                    </span>
+                  </p>
+                }
+              </div>
+
+              @if (leyendaOdsVisible()) {
+                <aside
+                  class="leyenda-panel leyenda-ods card"
+                  [class.plegada]="!leyendaOdsExpandida()"
+                  aria-labelledby="titulo-leyenda-ods"
+                >
+                  <header class="cabecera-leyenda">
+                    <div>
+                      <strong id="titulo-leyenda-ods">Objetivos de Desarrollo Sostenible</strong>
+                      <span>17 objetivos del catálogo oficial</span>
+                    </div>
+                    <div class="acciones-leyenda">
+                      <button
+                        type="button"
+                        aria-controls="contenido-leyenda-ods"
+                        [attr.aria-expanded]="leyendaOdsExpandida()"
+                        [attr.aria-label]="
+                          leyendaOdsExpandida() ? 'Plegar leyenda ODS' : 'Desplegar leyenda ODS'
+                        "
+                        (click)="alternarLeyendaOds()"
+                      >
+                        <app-icono
+                          nombre="chevron"
+                          [tamano]="15"
+                          [class.abierto]="leyendaOdsExpandida()"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Quitar leyenda ODS del mapa"
+                        (click)="ocultarLeyendaOds()"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="15" />
+                      </button>
+                    </div>
+                  </header>
+                  <div
+                    id="contenido-leyenda-ods"
+                    class="contenido-leyenda-ods"
+                    [hidden]="!leyendaOdsExpandida()"
+                  >
+                    <p>
+                      Ideario indexa cada proyecto por sus contribuciones ODS declaradas y
+                      validadas.
+                    </p>
+                    @switch (estadoCatalogoOds()) {
+                      @case ('cargando') {
+                        <div class="catalogo-ods-cargando" aria-hidden="true">
+                          @for (indice of [1, 2, 3, 4, 5, 6]; track indice) {
+                            <span></span>
+                          }
+                        </div>
+                        <span class="visually-hidden" role="status"
+                          >Cargando los 17 objetivos…</span
+                        >
+                      }
+                      @case ('error') {
+                        <div
+                          class="catalogo-ods-error aviso-sistema aviso-sistema--error aviso-sistema--compacto"
+                          role="alert"
+                        >
+                          <app-icono nombre="alerta" [tamano]="15" />
+                          <p class="aviso-sistema__contenido">{{ mensajeCatalogoOds() }}</p>
+                          <button
+                            type="button"
+                            class="aviso-sistema__accion"
+                            (click)="cargarCatalogoOds()"
+                          >
+                            Reintentar
+                          </button>
+                        </div>
+                      }
+                      @default {
+                        <ul class="catalogo-ods">
+                          @for (ods of catalogoOds(); track ods.numero) {
+                            <li [style.--ods-color]="ods.color">
+                              <span class="marca-ods" aria-hidden="true">
+                                <app-icono [nombre]="iconoDeOds(ods.numero)" [tamano]="24" />
+                                <i></i>
+                              </span>
+                              <span class="numero-leyenda-ods tnum">{{ ods.numero }}</span>
+                              <span class="nombre-leyenda-ods">{{ ods.nombre }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    }
+                  </div>
+                </aside>
+              }
+
+              @if (leyendaTerritorialVisible()) {
+                <aside
+                  class="leyenda-panel leyenda-territorial card"
+                  [class.plegada]="!leyendaTerritorialExpandida()"
+                  aria-labelledby="titulo-leyenda-territorial"
+                >
+                  <header class="cabecera-leyenda">
+                    <div>
+                      <strong id="titulo-leyenda-territorial"
+                        >Proyectos visibles por municipio</strong
+                      >
+                      <span>{{ datosMapa.medicion.unidad }}</span>
+                    </div>
+                    <div class="acciones-leyenda">
+                      <button
+                        type="button"
+                        aria-controls="contenido-leyenda-territorial"
+                        [attr.aria-expanded]="leyendaTerritorialExpandida()"
+                        [attr.aria-label]="
+                          leyendaTerritorialExpandida()
+                            ? 'Plegar leyenda territorial'
+                            : 'Desplegar leyenda territorial'
+                        "
+                        (click)="alternarLeyendaTerritorial()"
+                      >
+                        <app-icono
+                          nombre="chevron"
+                          [tamano]="15"
+                          [class.abierto]="leyendaTerritorialExpandida()"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Quitar leyenda territorial del mapa"
+                        (click)="ocultarLeyendaTerritorial()"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="15" />
+                      </button>
+                    </div>
+                  </header>
+                  <div
+                    id="contenido-leyenda-territorial"
+                    class="contenido-leyenda-territorial"
+                    [hidden]="!leyendaTerritorialExpandida()"
+                  >
+                    <p>
+                      Conteo absoluto. No está ajustado por población ni por número de
+                      universidades.
+                    </p>
+                    @if (calorActivo() && calor(); as datosCalor) {
+                      <p class="que-mide-el-calor">
+                        Cada hexágono mide
+                        <span class="tnum">{{ datosCalor.ladoEnKilometros }}</span> km de lado y
+                        cuenta los proyectos visibles ubicados dentro de él.
+                        <strong>Sin ajustar por población</strong>: una zona más poblada tiende a
+                        tener más proyectos sin que eso signifique más actividad por habitante.
+                      </p>
+                      <ul class="escala-calor">
+                        @for (tramo of escalaCalor(); track tramo.desde) {
+                          <li>
+                            <span
+                              class="muestra-calor"
+                              [style.background]="tramo.color"
+                              aria-hidden="true"
+                            ></span>
+                            {{ etiquetaTramo(tramo.desde, tramo.hasta) }}
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <p class="nota-marcadores">
+                      Los pines permanecen visibles al cambiar de modo o de escala. De lejos, cada
+                      pin resume un departamento; al acercarte, se reparte en las ubicaciones
+                      municipales de sus proyectos. La cifra del centro se actualiza con los filtros
+                      activos.
+                    </p>
+                    @if (!calorDisponible() && motivoSinCalor()) {
+                      <p class="calor-no-disponible">
+                        <app-icono nombre="alerta" [tamano]="13" />
+                        {{ motivoSinCalor() }}
+                      </p>
+                    }
+                  </div>
+                </aside>
+              }
+            </div>
+
+            @if (departamentoAbierto(); as departamento) {
+              <aside
+                id="panel-territorial"
+                class="panel-territorio"
+                [class.con-ficha]="codigoDetalle()"
+                [class.expandido]="panelExpandido()"
+                [style.height.px]="alturaTemporalPanel()"
+                aria-label="Detalle territorial"
+              >
+                <button
+                  class="asa-panel"
+                  type="button"
+                  aria-controls="panel-territorial"
+                  [attr.aria-expanded]="panelExpandido()"
+                  [attr.aria-label]="
+                    panelExpandido()
+                      ? 'Contraer detalle territorial'
+                      : 'Expandir detalle territorial'
+                  "
+                  (click)="alternarExpansionPanel()"
+                  (pointerdown)="iniciarArrastrePanel($event)"
+                  (pointermove)="moverArrastrePanel($event)"
+                  (pointerup)="terminarArrastrePanel($event)"
+                  (pointercancel)="cancelarArrastrePanel($event)"
+                >
+                  <span aria-hidden="true"></span>
+                </button>
+
+                <!--
+                  El canto izquierdo, agarrable. Solo en pantalla completa: en la
+                  vista normal el panel comparte la página con los filtros y los
+                  resultados, y ensancharlo ahí estrecharía un mapa que ya es el
+                  trozo pequeño.
+
+                  `role="separator"` con `aria-valuenow` es el patrón de la
+                  divisoria de ventana: sin él sería un `div` que solo entiende
+                  el ratón, y el ancho del panel dejaría de existir para quien
+                  navega con teclado.
+                -->
+                @if (pantallaCompleta() && !vistaEstrecha()) {
+                  <div
+                    class="asa-ancho-panel"
+                    role="separator"
+                    tabindex="0"
+                    aria-orientation="vertical"
+                    aria-controls="panel-territorial"
+                    aria-label="Ancho del panel de detalle"
+                    [attr.aria-valuenow]="anchoActualDelPanel()"
+                    [attr.aria-valuemin]="320"
+                    [attr.aria-valuemax]="720"
+                    [class.imantada]="anchoImantado()"
+                    [class.arrastrando]="arrastrandoElAncho()"
+                    (pointerdown)="iniciarArrastreDeAncho($event)"
+                    (pointermove)="seguirArrastreDeAncho($event)"
+                    (pointerup)="terminarArrastreDeAncho($event)"
+                    (pointercancel)="terminarArrastreDeAncho($event)"
+                    (dblclick)="devolverAnchoDelPanel()"
+                    (keydown)="alTeclearEnElAsaDeAncho($event)"
+                  >
+                    <span aria-hidden="true"></span>
+                  </div>
+                }
+
+                <!--
+                  La bandeja solo aparece cuando hay más de uno que comparar. Con
+                  uno solo el panel se queda exactamente como estaba: un rótulo
+                  que dice «comparando 1 proyecto» encima de la ficha de ese
+                  proyecto no informa de nada y roba dos renglones de alto.
+                -->
+                @if (comparando()) {
+                  <app-bandeja-seleccion
+                    [proyectos]="seleccionados()"
+                    [activo]="codigoDetalle()"
+                    [encabezado]="rotuloDeLaSeleccion()"
+                    (activar)="activarDeLaBandeja($event)"
+                    (quitar)="quitarDeLaSeleccion($event)"
+                    (vaciar)="cerrarFicha()"
+                  />
+                }
+
+                <!--
+                  La ficha del proyecto va arriba y la del departamento debajo, cada
+                  una con su propio desplazamiento. Antes se sustituían: abrir un
+                  proyecto se llevaba por delante la lista y volver a ella obligaba a
+                  pedirla otra vez. Cerrar esta solo cierra esta.
+                -->
+                @if (codigoDetalle()) {
+                  <section
+                    class="ficha-apilada ficha-proyecto"
+                    [class.plegada]="proyectoPlegado()"
+                    aria-label="Proyecto abierto"
+                  >
+                    <header class="cabecera-apilada">
+                      <div>
+                        <span>Proyecto</span>
+                        <h2>
+                          {{
+                            detalle()?.titulo ?? proyectoElegido()?.titulo ?? 'Abriendo la ficha…'
+                          }}
+                        </h2>
+                      </div>
+                      <div class="mandos-ficha">
+                        <!--
+                          El chevron solo existe en la ficha PLEGADA, que es la
+                          única donde hacer algo tiene sentido: desplegar las dos
+                          es lo que no cabe. Un control que a veces no hace nada
+                          enseña a desconfiar de los controles.
+                        -->
+                        @if (proyectoPlegado()) {
+                          <button
+                            type="button"
+                            class="desplegar-ficha"
+                            aria-expanded="false"
+                            aria-controls="cuerpo-del-proyecto"
+                            aria-label="Desplegar la ficha del proyecto"
+                            (click)="expandirFicha('proyecto')"
+                          >
+                            <app-icono nombre="chevron" [tamano]="16" />
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          [attr.aria-label]="
+                            comparando()
+                              ? 'Cerrar la comparación de proyectos'
+                              : 'Cerrar la ficha del proyecto'
+                          "
+                          (click)="cerrarFicha()"
+                        >
+                          <app-icono nombre="cerrar" [tamano]="16" />
+                        </button>
+                      </div>
+                    </header>
+                    @if (proyectoPlegado()) {
+                      <!-- Plegada: solo la cabecera. El cuerpo NO se pinta, y no
+                           es lo mismo que esconderlo: un cuerpo escondido con CSS
+                           sigue recogiendo el tabulador y llevaría el foco a
+                           botones que no se ven. -->
+                    } @else if (estadoFicha() === 'cargando') {
+                      <div class="panel-cargando" aria-hidden="true">
+                        <app-skeleton alto="52px" />
+                        <app-skeleton alto="52px" />
+                        <app-skeleton alto="90px" />
+                      </div>
+                      <span class="visually-hidden" role="status">
+                        Cargando la ficha del proyecto…
+                      </span>
+                    } @else if (estadoFicha() === 'error') {
+                      <div class="panel-estado">
+                        <app-estado-error
+                          titulo="No se pudo cargar la ficha"
+                          [detalle]="mensajeFicha()"
+                          (reintentar)="reintentarFicha()"
+                        />
+                      </div>
+                    } @else if (detalle(); as proyecto) {
+                      <article class="detalle-proyecto" id="cuerpo-del-proyecto">
+                        @if (proyecto.fotoZona; as foto) {
+                          <figure class="foto-zona">
+                            <img
+                              [src]="foto.url"
+                              [alt]="foto.descripcion"
+                              loading="lazy"
+                              decoding="async"
+                              (error)="descartarFotoDeZona()"
+                            />
+                            @if (foto.atribucion) {
+                              <figcaption>{{ foto.atribucion }}</figcaption>
+                            }
+                          </figure>
+                        }
+                        <div class="detalle-meta">
+                          <app-estado-badge [estado]="proyecto.estado" />
+                        </div>
+                        <!--
+                          El título no se repite aquí: lo lleva la cabecera de la
+                          ficha, que se queda fija mientras el cuerpo se desplaza.
+                          Escrito dos veces, la mitad de la altura útil de la ficha
+                          se iba en decir lo mismo.
+                        -->
+                        <p class="autor">
+                          <app-icono nombre="perfil" [tamano]="13" />
+                          <app-proyecto-autoria
+                            [autor]="proyecto.autor"
+                            [ano]="proyecto.fechas.creadoEl"
+                          />
+                        </p>
+                        @if (proyecto.ubicacion; as ubicacion) {
+                          <p class="ubicacion-proyecto">
+                            <app-icono nombre="mapa" [tamano]="13" />
+                            <span>
+                              {{ ubicacion.municipio.nombre }}, {{ ubicacion.departamento.nombre }}
+                            </span>
+                          </p>
+                        }
+
+                        <!--
+                          Lo que DEFINE el proyecto, en pares corto-valor.
+                          Sigue sin ser la ficha entera —el resumen, los
+                          objetivos y la metodología se leen en su pantalla, y
+                          el botón de abajo lleva allí—: son los parámetros con
+                          los que se reconoce y se compara uno con otro sin
+                          salir del mapa.
+
+                          Cada dato solo aparece si existe. Un renglón con un
+                          guion no informa de nada y roba sitio al que sí.
+                        -->
+                        <dl class="parametros-proyecto">
+                          @if (proyecto.tipo) {
+                            <div>
+                              <dt>Naturaleza</dt>
+                              <dd>{{ proyecto.tipo }}</dd>
+                            </div>
+                          }
+                          @if (proyecto.categoria; as categoria) {
+                            <div>
+                              <dt>Categoría</dt>
+                              <dd>{{ categoria.nombre }}</dd>
+                            </div>
+                          }
+                          @if (proyecto.grupo) {
+                            <div>
+                              <dt>Grupo</dt>
+                              <dd>{{ proyecto.grupo }}</dd>
+                            </div>
+                          }
+                          <!--
+                            Las tres fechas del ciclo, y solo las que ocurrieron:
+                            enseñar «Publicado —» en un borrador sugiere que algo
+                            falta cuando lo que pasa es que todavía no toca.
+                          -->
+                          <div>
+                            <dt>Cargado</dt>
+                            <dd class="tnum">{{ fechaCorta(proyecto.fechas.creadoEl) }}</dd>
+                          </div>
+                          @if (proyecto.fechas.recibidoEl; as recibido) {
+                            <div>
+                              <dt>Recibido</dt>
+                              <dd class="tnum">{{ fechaCorta(recibido) }}</dd>
+                            </div>
+                          }
+                          @if (proyecto.fechas.publicadoEl; as publicado) {
+                            <div>
+                              <dt>Publicado</dt>
+                              <dd class="tnum">{{ fechaCorta(publicado) }}</dd>
+                            </div>
+                          }
+                          @if (proyecto.ods.length) {
+                            <div>
+                              <dt>ODS</dt>
+                              <dd class="tnum">{{ proyecto.ods.length }}</dd>
+                            </div>
+                          }
+                          @if (proyecto.adjuntosPublicos.length) {
+                            <div>
+                              <dt>Adjuntos</dt>
+                              <dd class="tnum">{{ proyecto.adjuntosPublicos.length }}</dd>
+                            </div>
+                          }
+                        </dl>
+                        <!--
+                          De qué va el proyecto, con sus palabras. Va DESPUÉS de
+                          los parámetros y antes de la acción: los parámetros
+                          dicen qué es —naturaleza, categoría, fechas— y esto
+                          dice de qué trata, que es lo último que hace falta para
+                          decidir si merece abrirse entero.
+
+                          Sobre papel y no en otro bloque gris: dos superficies
+                          grises apiladas pesan más que lo que separan, y el
+                          filete de arriba ya dice que empieza otra cosa.
+
+                          Recortado a seis líneas. La ficha completa está a un
+                          clic y esta columna no es para leer un proyecto: es
+                          para reconocer cuál se acaba de abrir.
+                        -->
+                        @if (proyecto.resumen) {
+                          <section class="resumen-proyecto">
+                            <h4>Resumen</h4>
+                            <p>{{ proyecto.resumen }}</p>
+                          </section>
+                        }
+                      </article>
+                      <!--
+                        La acción vive FUERA del cuerpo que se desplaza, como el
+                        pie de un diálogo. Dentro quedaba a 262 px por debajo del
+                        corte —medido— y la única salida hacia la ficha completa
+                        no se veía sin desplazarse hasta el final. Un botón que
+                        hay que buscar es un botón que no está.
+                      -->
+                      <div class="detalle-acciones">
+                        @if (proyecto.estado === 'publicado') {
+                          <a
+                            class="btn btn-primary btn-dialogo"
+                            [routerLink]="['/repositorio', proyecto.codigo]"
+                          >
+                            Abrir ficha pública
+                          </a>
+                        } @else if (fichaPrivada === 'admin') {
+                          <a
+                            class="btn btn-secondary btn-dialogo"
+                            [routerLink]="['/admin/proyectos', proyecto.id]"
+                          >
+                            Abrir ficha administrativa
+                          </a>
+                        } @else if (fichaPrivada === 'autor') {
+                          <!-- Es suyo: la frontera del servidor solo le enseña
+                               sin publicar lo propio. Va a su formulario, no a
+                               la ficha administrativa, que tiene vetada. -->
+                          <a
+                            class="btn btn-secondary btn-dialogo"
+                            [routerLink]="['/autor/proyectos', proyecto.id, 'editar']"
+                          >
+                            Abrir mi proyecto
+                          </a>
+                        }
+                      </div>
+                    }
+                  </section>
+                }
+
+                <section
+                  class="ficha-apilada ficha-departamento"
+                  [class.plegada]="departamentoPlegado()"
+                  aria-label="Departamento abierto"
+                >
+                  <header class="cabecera-apilada">
+                    <div>
+                      <span>Departamento</span>
+                      <h2>{{ departamento.nombre }}</h2>
+                      <p class="tnum">
+                        {{ totalDelDepartamento() }}
+                        {{
+                          totalDelDepartamento() === 1 ? 'proyecto visible' : 'proyectos visibles'
+                        }}
+                      </p>
+                      <!--
+                        Sin esta línea los dos números de la pantalla se
+                        contradicen a la vista: el panel cuenta proyectos del
+                        departamento y cada gota cuenta los que hay en su celda,
+                        así que un proyecto aplicado en cuatro municipios se
+                        suma cuatro veces al recorrer las gotas. Los dos datos
+                        son correctos y cuentan cosas distintas; lo que faltaba
+                        era decirlo donde se ven juntos.
+                      -->
+                      <p class="nota-conteo">
+                        Un proyecto que se aplica en varios municipios aparece en cada uno, así que
+                        las gotas suman más que este total.
+                      </p>
+                    </div>
+                    <div class="mandos-ficha">
+                      @if (departamentoPlegado()) {
+                        <button
+                          type="button"
+                          class="desplegar-ficha"
+                          aria-expanded="false"
+                          aria-controls="cuerpo-del-departamento"
+                          aria-label="Desplegar el departamento"
+                          (click)="expandirFicha('departamento')"
+                        >
+                          <app-icono nombre="chevron" [tamano]="16" />
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        aria-label="Salir del departamento"
+                        (click)="cerrarDepartamento()"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="16" />
+                      </button>
+                    </div>
+                  </header>
+
+                  @if (departamentoPlegado()) {
+                    <!-- Plegado: la cabecera sigue diciendo dónde estás. El cuerpo
+                         no se pinta, por lo mismo que en la ficha del proyecto. -->
+                  } @else if (estadoDepartamento() === 'cargando') {
+                    <div class="panel-cargando" aria-hidden="true">
+                      <app-skeleton alto="52px" />
+                      <app-skeleton alto="52px" />
+                      <app-skeleton alto="90px" />
+                    </div>
+                    <span class="visually-hidden" role="status">
+                      Cargando los proyectos de {{ departamento.nombre }}…
+                    </span>
+                  } @else if (estadoDepartamento() === 'error') {
+                    <div class="panel-estado">
+                      <app-estado-error
+                        titulo="No se pudieron cargar los proyectos"
+                        [detalle]="mensajeDepartamento()"
+                        (reintentar)="reintentarDepartamento()"
+                      />
+                    </div>
+                  } @else {
+                    <div class="cuerpo-departamento" id="cuerpo-del-departamento">
+                      @if (desgloseDelDepartamento().length) {
+                        <section class="reparto-estados">
+                          <h3>En qué estado están</h3>
+                          <!--
+                            Una sola barra con la cifra al lado de cada color. Sustituye
+                            a los puntos que rodeaban el marcador: aquellos no decían ni
+                            cuántos proyectos había ni cuántos de cada estado, y para
+                            averiguar qué significaba cada color había que ir a la
+                            leyenda. Los estados van en su secuencia real, no ordenados
+                            por cantidad: el orden es lo que la barra puede contar bien.
+                          -->
+                          <div class="barra-estados" aria-hidden="true">
+                            @for (tramo of desgloseDelDepartamento(); track tramo.estado) {
+                              <span
+                                [attr.data-estado]="tramo.estado"
+                                [style.flex-grow]="tramo.porcentaje"
+                              ></span>
+                            }
+                          </div>
+                          <ul class="claves-estados">
+                            @for (tramo of desgloseDelDepartamento(); track tramo.estado) {
+                              <li>
+                                <span [attr.data-estado]="tramo.estado" aria-hidden="true"></span>
+                                {{ etiquetaDeEstado(tramo.estado) }}
+                                <b class="tnum">{{ tramo.proyectos }}</b>
+                              </li>
+                            }
+                          </ul>
+                          @if (desgloseParcial()) {
+                            <p class="alcance-reparto">
+                              Cuenta los {{ proyectos().length }} proyectos ya traídos, no los
+                              {{ totalDelDepartamento() }} del departamento.
+                            </p>
+                          }
+                        </section>
+                      }
+
+                      @switch (estadoIndicadoresZona()) {
+                        @case ('cargando') {
+                          <p
+                            class="ods-zona-estado aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+                            role="status"
+                          >
+                            Cargando contribución ODS validada de este departamento…
+                          </p>
+                        }
+                        @case ('error') {
+                          <div
+                            class="ods-zona-estado aviso-sistema aviso-sistema--error aviso-sistema--compacto"
+                            role="alert"
+                          >
+                            <app-icono nombre="alerta" [tamano]="13" />
+                            <p class="aviso-sistema__contenido">
+                              No fue posible cargar la contribución ODS validada de este
+                              departamento. {{ mensajeIndicadoresZona() }}
+                            </p>
+                            <button
+                              type="button"
+                              class="aviso-sistema__accion"
+                              (click)="reintentarIndicadoresZona()"
+                            >
+                              Reintentar
+                            </button>
+                          </div>
+                        }
+                        @default {
+                          @if (indicadoresZona(); as zona) {
+                            <!--
+                              Fichas de dominó, no pastillas de color: el número
+                              del objetivo y la cantidad de proyectos iban antes
+                              pegados en horizontal y se leían como una sola
+                              cifra, y de qué objetivo se hablaba solo lo decía
+                              el color —diecisiete colores que nadie recuerda—.
+                            -->
+                            <app-tira-ods
+                              [contribuciones]="zona.ods"
+                              [zona]="departamento.nombre"
+                              (abrir)="abrirFichaOds($event)"
+                            />
+                          } @else {
+                            <p class="ods-zona-estado">
+                              Ningún proyecto visible de este departamento tiene una contribución
+                              ODS validada.
+                            </p>
+                          }
+                        }
+                      }
+
+                      <!--
+                        Aquí iba la lista de proyectos del departamento, y era
+                        la MISMA que el bloque de resultados de debajo del mapa:
+                        dos listas de lo mismo en la misma pantalla obligan a
+                        elegir cuál mirar y a mantener las dos. Se queda la de
+                        abajo, que tiene sitio para la ficha completa de cada
+                        uno. Este panel pasa a contar lo que la otra no puede:
+                        el reparto por estado, los objetivos de la zona y los
+                        parámetros del proyecto que se elija.
+                      -->
+                    </div>
+                  }
+                </section>
+              </aside>
+            }
+          </section>
+
+          @if (hayFiltros()) {
+            <section class="resultados-mapa card" aria-labelledby="titulo-resultados-mapa">
+              <header>
+                <div>
+                  <h2 id="titulo-resultados-mapa">Resultados</h2>
+                  @if (estadoResultados() === 'datos') {
+                    <p class="tnum">
+                      {{ totalResultados() }}
+                      {{
+                        totalResultados() === 1 ? 'proyecto encontrado' : 'proyectos encontrados'
+                      }}
+                    </p>
+                  }
+                </div>
+              </header>
+
+              @if (estadoResultados() === 'cargando') {
+                <div class="resultados-cargando" aria-hidden="true">
+                  <app-skeleton alto="104px" />
+                  <app-skeleton alto="104px" />
+                </div>
+                <p class="visually-hidden" role="status">Actualizando los resultados filtrados…</p>
+              } @else if (estadoResultados() === 'error') {
+                <div class="resultado-estado">
+                  <app-estado-error
+                    titulo="No se pudieron cargar los resultados"
+                    [detalle]="mensajeResultados()"
+                    (reintentar)="reintentar()"
+                  />
+                </div>
+              } @else if (resultados().length) {
+                <ul class="lista-resultados-mapa">
+                  @for (proyecto of resultados(); track proyecto.id) {
+                    <li>
+                      <app-fila-proyecto [proyecto]="filaDe(proyecto)" />
+                    </li>
+                  }
+                </ul>
+                @if ((paginaResultados()?.totalElements ?? 0) > 100) {
+                  <p class="resultados-limite">
+                    Se muestran los primeros {{ resultados().length }} resultados. Acota los filtros
+                    para ver un conjunto más preciso.
+                  </p>
+                }
+              } @else {
+                <div class="resultado-estado">
+                  <app-estado-vacio
+                    titulo="No hay proyectos con estos filtros"
+                    detalle="Prueba otra combinación o quita los filtros para volver al territorio completo."
+                    accion="Quitar filtros"
+                    icono="mapa"
+                    (accionar)="limpiarFiltros()"
+                  />
+                </div>
+              }
+            </section>
+          }
+        }
+      }
+    }
+  }
+</section>
+
+<!--
+  Fuera de la sección del mapa a propósito: el diálogo se superpone a la
+  pantalla entera, y anidarlo dentro del panel lo dejaría atrapado por el
+  recorte y el desplazamiento de la ficha del departamento.
+-->
+@if (odsAbierto(); as objetivo) {
+  @if (departamentoAbierto(); as departamento) {
+    <app-ficha-ods
+      [ods]="objetivo"
+      [zona]="departamento.nombre"
+      [departamentoId]="departamento.id"
+      [filtro]="filtro()"
+      (cerrar)="cerrarFichaOds()"
+      (abrirProyecto)="abrirProyectoDesdeOds($event)"
+    />
+  }
+}

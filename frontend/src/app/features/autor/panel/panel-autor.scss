@@ -1,0 +1,247 @@
+:host {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.filtros {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.catalogo {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.catalogo__cabecera {
+  display: flex;
+  // `flex-start` y no `baseline`: el título lleva debajo una línea de alcance,
+  // así que su bloque es más alto que las medidas y alinearlos por la primera
+  // base de texto las dejaba colgando a media altura.
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+
+  h2 {
+    color: var(--ink-900);
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+}
+
+.catalogo__alcance {
+  margin-top: 2px;
+  max-width: 62ch;
+  color: var(--ink-500);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.catalogo__medidas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.catalogo__recuento {
+  color: var(--ink-500);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/**
+ * El cupo se lee como un dato, no como una alarma: mientras quede sitio va con
+ * la misma tinta que el recuento de al lado. Solo cuando ya no cabe ninguno
+ * más cambia de tono, porque entonces sí condiciona lo siguiente que la
+ * persona iba a hacer.
+ */
+.aviso-operativo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+
+  span {
+    flex: 1;
+  }
+}
+
+.aviso-operativo__cerrar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(13, 27, 46, 0.08);
+  }
+}
+
+.estados-rapidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--sp-2);
+  border-top: var(--border);
+}
+
+.estado-chip {
+  min-height: 32px;
+  padding: 0 11px;
+  border: var(--border);
+  border-radius: var(--radius-1);
+  background: var(--arena-50);
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--ink-100);
+    color: var(--ink-900);
+  }
+
+  &.estado-chip--activo {
+    background: var(--azul-100);
+    border-color: var(--azul-300);
+    color: var(--azul-800);
+  }
+}
+
+.catalogo__cupo {
+  padding: 3px var(--sp-2);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-1);
+  background: var(--ink-50);
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalogo__cupo--lleno {
+  border-color: color-mix(in srgb, var(--ambar-600) 32%, var(--paper));
+  background: var(--ambar-100);
+  color: var(--ambar-700);
+}
+
+.catalogo__lienzo {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  // Un contenedor con desplazamiento recorta en su borde de relleno: una tarjeta
+  // que se levanta 2 px al pasar el cursor —y que proyecta sombra y saca un
+  // anillo de foco 4 px por fuera— pierde el canto contra el borde de arriba y
+  // parece cortada. El aire vertical es exactamente el sitio de ese relieve, no
+  // una separación estética.
+  padding-block: var(--sp-2);
+  // Aire a la derecha para que la barra de desplazamiento no toque las fichas.
+  padding-right: var(--sp-3);
+}
+
+/**
+ * La misma tarjeta y el mismo tamaño que en el catálogo de gestión, pero no la
+ * misma cuenta de columnas.
+ *
+ * <p>Allí las tres columnas viven dentro de los dos tercios que deja la ficha
+ * de análisis, así que cada tarjeta mide unos 270 px. Aquí no hay ficha lateral
+ * y el ancho es el completo: repetir «tres columnas» habría dado tarjetas la
+ * mitad de anchas otra vez, que es justo lo que se pidió no cambiar. Se fija el
+ * ancho mínimo de la tarjeta y que quepan las que quepan.
+ */
+.catalogo__rejilla {
+  display: grid;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+}
+
+/**
+ * El conmutador de bandeja: el mismo control que las dos caras del repositorio
+ * en gestión. Se replica el estilo y no el componente porque todavía son dos
+ * usos; al tercero, se extrae.
+ */
+.vista-cambio {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 3px;
+  border: var(--border);
+  // Cápsula, pero contenida: el radio se calcula sobre la altura para que los
+  // extremos sean arcos y no medias circunferencias. `999px` daría la píldora
+  // que `DISENO.md` no quiere.
+  border-radius: 10px;
+  background: var(--ink-50);
+
+  button {
+    position: relative;
+    z-index: 1;
+    min-height: 30px;
+    padding: 0 var(--sp-3);
+    border: 0;
+    background: transparent;
+    color: var(--ink-500);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 160ms var(--ease);
+
+    &[aria-pressed='true'] {
+      color: var(--azul-800);
+    }
+
+    &:hover[aria-pressed='false'] {
+      color: var(--ink-900);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--azul-600);
+      outline-offset: -2px;
+      border-radius: 8px;
+    }
+  }
+}
+
+.vista-cambio__pastilla {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border: var(--border);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: var(--shadow-1);
+  transition: transform 180ms var(--ease);
+}
+
+.vista-cambio--borradores .vista-cambio__pastilla {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vista-cambio__pastilla {
+    transition: none;
+  }
+}

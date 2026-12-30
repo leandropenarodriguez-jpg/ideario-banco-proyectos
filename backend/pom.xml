@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.16</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.ideario</groupId>
+    <artifactId>banco-proyectos</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>banco-proyectos</name>
+    <description>Backend del banco y repositorio de proyectos Ideario</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <aws.sdk.version>2.49.0</aws.sdk.version>
+        <springdoc.version>2.8.17</springdoc.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws.sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!--
+            Emisión y validación de JWT con Nimbus a través de JwtEncoder/JwtDecoder.
+            Es la implementación que mantiene el propio equipo de Spring Security:
+            evita firmar y verificar HS256 a mano, que es donde se cometen los
+            errores (algoritmo `none`, comparación de firmas no constante).
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!--
+            Extracción de texto de los adjuntos (bloque 2.A). Ambas son de la
+            Apache Software Foundation, licencia Apache 2.0 y sin CVE abierta en
+            las ramas que se usan.
+
+            PDFBox 3.x: las CVE de entidades externas XML son de las ramas 1.8.x
+            y 2.0.x; la 3.x las tiene resueltas.
+
+            POI aporta además ZipSecureFile, con setMinInflateRatio y
+            setMaxEntrySize, que es la defensa contra bomba de descompresión que
+            el bloque exige. java.util.zip por sí solo descomprime sin mirar
+            ratio ni tamaño.
+        -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.5.1</version>
+        </dependency>
+        <!--
+            Geometría: punto dentro de polígono para comprobar que la coordenada
+            declarada cae en el municipio que dice.
+
+            Se eligió JTS y NO PostGIS, con los datos delante. PostGIS es una
+            extensión, y este esquema no tiene ni una `CREATE EXTENSION` en sus
+            treinta y una migraciones: la V20 rechazó `unaccent` por escrito y
+            razonadamente. Además obligaría a cambiar los CINCO anclajes de la
+            imagen de postgres —uno en docker-compose y cuatro en pruebas— y
+            cada intento contra la suite completa cuesta doce minutos.
+
+            Lo que gana PostGIS es el índice espacial, y aquí no hay problema
+            que resolver: son 197 polígonos estáticos y un puñado de puntos por
+            revisión. Con una caja envolvente por municipio, la comprobación es
+            de microsegundos en memoria.
+
+            La decisión se reabre el día que haya consultas espaciales de verdad
+            a escala —distancia, vecino más próximo, intersecciones sobre
+            millones de filas—; ahí el índice sí compensa la extensión.
+
+            Licencia EPL-2.0 / EDL-1.0 (BSD), sin problema para uso comercial.
+        -->
+        <dependency>
+            <groupId>org.locationtech.jts</groupId>
+            <artifactId>jts-core</artifactId>
+            <version>1.20.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

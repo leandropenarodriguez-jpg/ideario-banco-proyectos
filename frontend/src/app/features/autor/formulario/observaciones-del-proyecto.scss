@@ -1,0 +1,245 @@
+.panel-obs {
+  overflow: hidden;
+  border: var(--border);
+}
+
+.panel-obs--devuelto {
+  border-color: color-mix(in srgb, var(--violeta-600) 34%, var(--paper));
+
+  .panel-obs__cabecera {
+    background: var(--violeta-100);
+  }
+
+  .panel-obs__icono {
+    background: var(--paper);
+    color: var(--violeta-700);
+  }
+
+  .panel-obs__cabecera h3 {
+    color: var(--violeta-700);
+  }
+}
+
+.panel-obs--rechazado {
+  border-color: color-mix(in srgb, var(--rojo-600) 32%, var(--paper));
+
+  .panel-obs__cabecera {
+    background: var(--rojo-100);
+  }
+
+  .panel-obs__icono {
+    background: var(--paper);
+    color: var(--rojo-700);
+  }
+
+  .panel-obs__cabecera h3 {
+    color: var(--rojo-700);
+  }
+}
+
+.panel-obs__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--arena-50);
+  border-bottom: var(--border);
+  flex-wrap: wrap;
+
+  h3 {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--ink-900);
+  }
+}
+
+.panel-obs__titular {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.panel-obs__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-1);
+  background: var(--azul-100);
+  color: var(--azul-700);
+}
+
+.panel-obs__sub {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--ink-500);
+}
+
+.panel-obs__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.panel-obs__conteo {
+  padding: 2px 8px;
+  border: var(--border);
+  border-radius: var(--radius-0);
+  background: var(--paper);
+  color: var(--ink-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.panel-obs__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--paper);
+}
+
+.panel-obs__esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.panel-obs__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.obs-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--arena-50);
+  border: var(--border);
+  border-radius: var(--radius-1);
+}
+
+.obs-item--reciente {
+  background: var(--paper);
+  border-color: var(--ink-200);
+}
+
+.obs-item__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+
+  strong {
+    color: var(--ink-900);
+    font-weight: 600;
+  }
+
+  time {
+    color: var(--ink-500);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.obs-item__texto {
+  margin: 0;
+  color: var(--ink-700);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.obs-anteriores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.obs-anteriores__toggle {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--azul-700);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.obs-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-obs__vacio {
+  margin: 0;
+  color: var(--ink-500);
+  font-size: var(--text-sm);
+}
+
+.historial-bloque {
+  padding-top: var(--sp-3);
+  border-top: var(--border);
+
+  h4 {
+    margin: 0 0 var(--sp-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--ink-700);
+  }
+}
+
+.historial-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial-fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  padding: 6px var(--sp-3);
+  border-radius: var(--radius-1);
+  background: var(--arena-50);
+  font-size: var(--text-xs);
+}
+
+.historial-actor {
+  color: var(--ink-700);
+  font-weight: 600;
+}
+
+.historial-fecha {
+  margin-left: auto;
+  color: var(--ink-500);
+}
+
+.historial-motivo {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--ink-500);
+}

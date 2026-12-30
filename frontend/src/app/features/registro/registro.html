@@ -1,0 +1,391 @@
+<main class="registro" [class.registro--confirmado]="registrado()">
+  <div class="registro-layout">
+    <aside class="registro-contexto" aria-labelledby="titulo-contexto-registro">
+      <a class="volver-portada" routerLink="/">
+        <app-icono class="flecha-izquierda" nombre="flecha" [tamano]="15" />
+        Volver a la portada pública
+      </a>
+      <p class="eyebrow"><span aria-hidden="true"></span> Ideario · Comunidad académica</p>
+      <h1 id="titulo-contexto-registro">Haz que tu proyecto encuentre su lugar.</h1>
+      <p>
+        Crea tu cuenta para registrar ideas, seguir su recorrido y compartir conocimiento con el
+        Caribe colombiano.
+      </p>
+      <!-- Los tres pasos son una secuencia real, así que marcar el cumplido
+           dice algo cierto: tras registrarse, el rail dejaba de describir dónde
+           está la persona y seguía vendiendo el recorrido entero. -->
+      <div class="pasos-registro">
+        <div [class.paso-cumplido]="registrado()">
+          <strong>
+            @if (registrado()) {
+              <app-icono nombre="check" [tamano]="14" />
+            } @else {
+              01
+            }
+          </strong>
+          <span>Cuéntanos quién eres</span>
+        </div>
+        <div><strong>02</strong><span>Ubica tu trabajo</span></div>
+        <div><strong>03</strong><span>Empieza a participar</span></div>
+      </div>
+      <p class="ya-cuenta">¿Ya tienes cuenta? <a routerLink="/acceso">Inicia sesión</a></p>
+    </aside>
+
+    <section class="tarjeta">
+      <app-marca class="marca" />
+
+      @if (registrado()) {
+        <!-- Confirmación: al profesor hay que explicarle la espera o creerá que falló -->
+        <div class="confirmacion" role="status">
+          <span class="confirmacion-glifo" aria-hidden="true">
+            <app-icono nombre="check" [tamano]="20" />
+          </span>
+          <h1>Cuenta creada</h1>
+          <!-- La primera duda al registrarse es si el correo quedó bien escrito,
+               y es el dato con el que se inicia sesión. Enseñarlo la resuelve. -->
+          <p class="confirmacion-correo">{{ correo }}</p>
+          @if (rol() === 'profesor') {
+            <p>
+              Tu cuenta de profesor queda <b>pendiente de aprobación</b>. Un administrador la revisa
+              y te avisamos por correo cuando esté lista. Hasta entonces no podrás iniciar sesión:
+              no es un error.
+            </p>
+          } @else {
+            <p>Ya puedes iniciar sesión y registrar tu primer proyecto.</p>
+          }
+          <button type="button" class="btn btn-primary btn-bloque" (click)="irAAcceso()">
+            Ir a iniciar sesión
+          </button>
+        </div>
+      } @else {
+        <div class="encabezado">
+          <h1>Crear cuenta</h1>
+          <p>Registra tus proyectos en el banco de proyectos del Caribe colombiano.</p>
+        </div>
+
+        @if (correoDuplicado()) {
+          <div class="aviso-sistema aviso-sistema--atencion" role="alert">
+            <app-icono nombre="alerta" [tamano]="16" />
+            <div class="aviso-sistema__contenido">
+              <p>Ese correo ya tiene una cuenta en Ideario.</p>
+              <a routerLink="/acceso">Iniciar sesión con ese correo</a>
+            </div>
+          </div>
+        }
+        @if (error()) {
+          <p class="aviso-sistema aviso-sistema--error" role="alert">
+            <app-icono nombre="alerta" [tamano]="16" />
+            {{ error() }}
+          </p>
+        }
+
+        <form (ngSubmit)="enviar()" #formulario="ngForm" novalidate>
+          <!-- ----- Quién eres ----- -->
+          <fieldset class="grupo-campos">
+            <legend>Tus datos</legend>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Nombre completo</span>
+              <input
+                type="text"
+                name="nombre"
+                autocomplete="name"
+                required
+                [(ngModel)]="nombre"
+                [disabled]="enviando()"
+              />
+            </label>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Correo institucional</span>
+              <input
+                type="email"
+                name="correo"
+                autocomplete="username"
+                inputmode="email"
+                required
+                [(ngModel)]="correo"
+                [disabled]="enviando()"
+              />
+            </label>
+
+            <div class="campo">
+              <span class="campo-etiqueta" id="rotulo-rol">¿Cómo participas?</span>
+              <div class="opciones-rol" role="radiogroup" aria-labelledby="rotulo-rol">
+                <button
+                  type="button"
+                  class="opcion"
+                  [class.elegida]="rol() === 'estudiante'"
+                  role="radio"
+                  [attr.aria-checked]="rol() === 'estudiante'"
+                  (click)="rol.set('estudiante')"
+                >
+                  <span class="opcion-nombre">Estudiante</span>
+                  <span class="opcion-nota">Tu cuenta queda activa al instante</span>
+                </button>
+                <button
+                  type="button"
+                  class="opcion"
+                  [class.elegida]="rol() === 'profesor'"
+                  role="radio"
+                  [attr.aria-checked]="rol() === 'profesor'"
+                  (click)="rol.set('profesor')"
+                >
+                  <span class="opcion-nombre">Profesor</span>
+                  <span class="opcion-nota">Requiere aprobación de un administrador</span>
+                </button>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- ----- Contraseña ----- -->
+          <fieldset class="grupo-campos">
+            <legend>Contraseña</legend>
+
+            <div class="campo">
+              <label class="campo-etiqueta" for="contrasena-registro">Contraseña</label>
+              <div class="control-contrasena control-contrasena--doble">
+                <input
+                  id="contrasena-registro"
+                  [type]="contrasenaVisible() ? 'text' : 'password'"
+                  name="contrasena"
+                  autocomplete="new-password"
+                  required
+                  [ngModel]="contrasena()"
+                  (ngModelChange)="contrasena.set($event)"
+                  [disabled]="enviando()"
+                  aria-describedby="requisitos-contrasena"
+                />
+                <button
+                  type="button"
+                  class="control-contrasena__accion control-contrasena__accion--previa"
+                  [attr.aria-label]="
+                    contrasenaCopiada() ? 'Contraseña copiada' : 'Copiar contraseña'
+                  "
+                  [disabled]="enviando() || !contrasena()"
+                  (click)="copiarContrasena()"
+                >
+                  <app-icono
+                    [nombre]="contrasenaCopiada() ? 'check' : 'copiar'"
+                    [tamano]="17"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="control-contrasena__accion"
+                  [attr.aria-label]="
+                    contrasenaVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                  "
+                  [attr.aria-pressed]="contrasenaVisible()"
+                  [disabled]="enviando()"
+                  (click)="contrasenaVisible.set(!contrasenaVisible())"
+                >
+                  <app-icono [nombre]="contrasenaVisible() ? 'ojo-cerrado' : 'ojo'" [tamano]="17" />
+                </button>
+              </div>
+              <!-- El cambio de icono no lo ve quien usa lector de pantalla -->
+              <p class="aviso-copiado" role="status">
+                @if (contrasenaCopiada()) {
+                  Contraseña copiada
+                }
+              </p>
+            </div>
+
+            <div class="fuerza" id="requisitos-contrasena">
+              <div class="fuerza-barra" aria-hidden="true">
+                @for (tramo of [1, 2, 3, 4]; track tramo) {
+                  <span
+                    [class.lleno]="fuerza().cumplidos >= tramo"
+                    [class]="'tramo nivel-' + fuerza().nivel"
+                  ></span>
+                }
+              </div>
+              <ul class="requisitos">
+                @for (requisito of fuerza().requisitos; track requisito.etiqueta) {
+                  <li [class.cumplido]="requisito.cumple">
+                    <app-icono [nombre]="requisito.cumple ? 'check' : 'chevron'" [tamano]="12" />
+                    {{ requisito.etiqueta }}
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <div class="campo">
+              <label class="campo-etiqueta" for="confirmacion-registro">Repite la contraseña</label>
+              <div class="control-contrasena">
+                <input
+                  id="confirmacion-registro"
+                  [type]="confirmacionVisible() ? 'text' : 'password'"
+                  name="confirmacion"
+                  autocomplete="new-password"
+                  required
+                  [ngModel]="confirmacion()"
+                  (ngModelChange)="confirmacion.set($event)"
+                  [disabled]="enviando()"
+                  [attr.aria-invalid]="!coincideConfirmacion()"
+                />
+                <button
+                  type="button"
+                  class="control-contrasena__accion"
+                  [attr.aria-label]="
+                    confirmacionVisible() ? 'Ocultar confirmación' : 'Mostrar confirmación'
+                  "
+                  [attr.aria-pressed]="confirmacionVisible()"
+                  [disabled]="enviando()"
+                  (click)="confirmacionVisible.set(!confirmacionVisible())"
+                >
+                  <app-icono
+                    [nombre]="confirmacionVisible() ? 'ojo-cerrado' : 'ojo'"
+                    [tamano]="17"
+                  />
+                </button>
+              </div>
+              @if (!coincideConfirmacion()) {
+                <span class="campo-error">Las dos contraseñas no coinciden.</span>
+              }
+            </div>
+          </fieldset>
+
+          <!-- ----- Contexto académico ----- -->
+          <fieldset class="grupo-campos">
+            <legend>Dónde estudias o enseñas</legend>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Institución</span>
+              <input
+                type="text"
+                name="institucion"
+                required
+                [(ngModel)]="institucion"
+                [disabled]="enviando()"
+              />
+            </label>
+
+            <label class="campo">
+              <span class="campo-etiqueta">Programa académico</span>
+              <input
+                type="text"
+                name="programa"
+                required
+                [(ngModel)]="programa"
+                [disabled]="enviando()"
+              />
+            </label>
+
+            <div class="campo">
+              <label class="campo-etiqueta" for="busqueda-municipio">Municipio</label>
+              <div class="selector-municipio" (focusout)="cerrarListaMunicipios($event)">
+                <div class="selector-municipio__entrada">
+                  <app-icono nombre="buscar" [tamano]="16" />
+                  <input
+                    id="busqueda-municipio"
+                    type="search"
+                    name="busquedaMunicipio"
+                    autocomplete="off"
+                    placeholder="Busca un municipio por nombre"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="lista-municipios"
+                    aria-describedby="ayuda-municipio"
+                    [attr.aria-expanded]="listaMunicipiosAbierta()"
+                    [attr.aria-activedescendant]="
+                      indiceMunicipioActivo() >= 0
+                        ? 'municipio-opcion-' + municipiosFiltrados()[indiceMunicipioActivo()].id
+                        : null
+                    "
+                    [ngModel]="consultaMunicipio()"
+                    (ngModelChange)="actualizarConsultaMunicipio($event)"
+                    (focus)="abrirListaMunicipios()"
+                    (keydown)="manejarTecladoMunicipio($event)"
+                    [disabled]="enviando()"
+                  />
+                </div>
+
+                @if (listaMunicipiosAbierta()) {
+                  <div class="lista-municipios" id="lista-municipios" role="listbox">
+                    @if (cargandoMunicipios()) {
+                      <p class="lista-municipios__estado">Cargando municipios…</p>
+                    } @else if (errorMunicipios()) {
+                      <p class="lista-municipios__estado">No se pudo cargar el catálogo.</p>
+                    } @else if (municipiosFiltrados().length === 0) {
+                      <p class="lista-municipios__estado">
+                        No hay coincidencias. Prueba otro nombre.
+                      </p>
+                    } @else {
+                      @for (
+                        municipio of municipiosFiltrados();
+                        track municipio.id;
+                        let indice = $index
+                      ) {
+                        <div
+                          class="municipio-opcion"
+                          role="option"
+                          [id]="'municipio-opcion-' + municipio.id"
+                          [class.activa]="indiceMunicipioActivo() === indice"
+                          [class.seleccionada]="municipioId === municipio.id"
+                          [attr.aria-selected]="municipioId === municipio.id"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="seleccionarMunicipio(municipio)"
+                        >
+                          <span>{{ municipio.nombre }}</span>
+                          @if (municipioId === municipio.id) {
+                            <app-icono nombre="check" [tamano]="14" />
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+
+                <input type="hidden" name="municipio" required [(ngModel)]="municipioId" />
+              </div>
+              <span class="campo-ayuda" id="ayuda-municipio">
+                Desplázate por la lista completa o escribe para filtrar por nombre.
+              </span>
+            </div>
+          </fieldset>
+
+          <!-- ----- Consentimientos: nunca premarcados (Ley 1581) ----- -->
+          <fieldset class="grupo-campos grupo-consentimiento">
+            <legend>Autorizaciones</legend>
+
+            <label class="casilla">
+              <input
+                type="checkbox"
+                name="terminos"
+                [ngModel]="aceptaTerminos()"
+                (ngModelChange)="aceptaTerminos.set($event)"
+                [disabled]="enviando()"
+              />
+              <span>Acepto los términos y condiciones de uso de la plataforma.</span>
+            </label>
+
+            <label class="casilla">
+              <input
+                type="checkbox"
+                name="tratamiento"
+                [ngModel]="autorizaTratamiento()"
+                (ngModelChange)="autorizaTratamiento.set($event)"
+                [disabled]="enviando()"
+              />
+              <span>
+                Autorizo el tratamiento de mis datos personales conforme a la política de
+                privacidad, según la Ley 1581 de 2012.
+              </span>
+            </label>
+          </fieldset>
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-bloque"
+            [disabled]="!puedeEnviar() || formulario.invalid"
+          >
+            {{ enviando() ? 'Creando la cuenta…' : 'Crear cuenta' }}
+          </button>
+        </form>
+
+        <p class="pie">¿Ya tienes cuenta? <a routerLink="/acceso">Inicia sesión</a></p>
+      }
+    </section>
+  </div>
+</main>

@@ -1,0 +1,146 @@
+<section class="selector-ods" aria-labelledby="titulo-ods">
+  <header class="ods-cabecera">
+    <div>
+      <h3 id="titulo-ods">Contribución a los ODS</h3>
+      <p>
+        Puedes elegir ninguno, uno o varios objetivos, según su relación concreta con el proyecto.
+        La revisión confirmará esta alineación; no acredita resultados logrados.
+      </p>
+      <!--
+        La ayuda va en letra pequeña y a un lado: presente para quien la
+        necesita, invisible para quien no. Abre en otra pestaña a propósito —la
+        selección de ODS se guarda con su propio botón, y salir de aquí sin
+        guardar perdería lo elegido—.
+      -->
+      <p class="ayuda-guia">
+        ¿No estás seguro de cuáles aplican?
+        <a href="/ods" target="_blank" rel="noopener">
+          Abrir la guía de los ODS
+          <span class="visually-hidden">(se abre en otra pestaña)</span>
+        </a>
+      </p>
+    </div>
+    @if (explicacionGuardado()) {
+      <span class="estado-guardado" role="status">{{ explicacionGuardado() }}</span>
+    }
+  </header>
+
+  @switch (estado()) {
+    @case ('esperando') {
+      <p class="ods-aviso aviso-sistema aviso-sistema--informacion">
+        <app-icono nombre="mapa" [tamano]="15" />
+        Elige primero el grupo académico para crear el borrador y declarar sus ODS.
+      </p>
+    }
+    @case ('cargando') {
+      <div class="ods-cargando" aria-hidden="true">
+        <app-skeleton alto="40px" />
+        <app-skeleton alto="84px" />
+      </div>
+      <span class="visually-hidden" role="status"
+        >Cargando los Objetivos de Desarrollo Sostenible…</span
+      >
+    }
+    @case ('error') {
+      <div class="ods-error aviso-sistema aviso-sistema--error" role="alert">
+        <app-icono nombre="alerta" [tamano]="15" />
+        <span>{{ mensajeError() }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="cargar()">
+          Reintentar
+        </button>
+      </div>
+    }
+    @default {
+      <fieldset class="secundarios" [disabled]="bloqueadoEdicion()">
+        <legend>
+          ODS relacionados
+          <span class="tnum">{{ seleccionadosNumeros().length }} seleccionados</span>
+        </legend>
+        <div class="catalogo-ods">
+          @for (objetivo of catalogo(); track objetivo.numero) {
+            <label
+              class="opcion-ods"
+              [class.seleccionada]="estaSeleccionado(objetivo.numero)"
+              [style.--ods-color]="objetivo.color"
+              [style.--ods-texto]="colorDeTexto(objetivo.color)"
+            >
+              <input
+                type="checkbox"
+                [checked]="estaSeleccionado(objetivo.numero)"
+                (change)="alternarOds(objetivo.numero, $any($event.target).checked)"
+              />
+              <span class="numero-ods tnum">{{ objetivo.numero }}</span>
+              <span>{{ objetivo.nombre }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @if (seleccionados().length) {
+        <div class="explicaciones">
+          @for (item of seleccionados(); track item.numeroOds) {
+            <label
+              class="explicacion"
+              [style.--ods-color]="item.ods.color"
+              [style.--ods-texto]="colorDeTexto(item.ods.color)"
+            >
+              <span class="explicacion-cabecera">
+                <span class="numero-ods tnum">{{ item.ods.numero }}</span>
+                <strong>{{ item.ods.nombre }}</strong>
+                @if (automatico(item.numeroOds)) {
+                  <span class="origen"
+                    ><app-icono nombre="analisis" [tamano]="12" /> Sugerido por análisis</span
+                  >
+                }
+                @if (estadoValidacion(item.numeroOds); as validacion) {
+                  <span class="validacion">{{ validacion }}</span>
+                }
+              </span>
+              <span class="campo-ayuda"
+                >Explica qué actividad o resultado del proyecto contribuye a este objetivo.</span
+              >
+              <textarea
+                rows="2"
+                maxlength="2000"
+                [disabled]="bloqueadoEdicion()"
+                [ngModel]="item.contribucion"
+                (ngModelChange)="cambiarExplicacion(item.numeroOds, $event)"
+                [attr.aria-label]="'Contribución al ODS ' + item.numeroOds"
+              ></textarea>
+            </label>
+          }
+        </div>
+      }
+
+      @if (mensajeError()) {
+        <p class="mensaje-error aviso-sistema aviso-sistema--error" role="alert">
+          <app-icono nombre="alerta" [tamano]="14" />
+          {{ mensajeError() }}
+        </p>
+      }
+      @if (!soloLectura()) {
+        <div class="guardar-ods">
+          <p>
+            @if (!seleccionValida()) {
+              Explica la contribución de cada ODS seleccionado antes de guardar.
+            } @else if (guardado() === 'pendiente') {
+              Hay cambios que todavía no forman parte del borrador guardado.
+            } @else if (!seleccionados().length) {
+              La selección es opcional. Puedes enviar el proyecto sin asociar ODS.
+            }
+          </p>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="
+              !seleccionValida() || guardado() === 'guardando' || guardado() === 'guardado'
+            "
+            (click)="guardar()"
+          >
+            {{ guardado() === 'guardando' ? 'Guardando…' : 'Guardar contribuciones' }}
+          </button>
+        </div>
+      }
+    }
+  }
+</section>

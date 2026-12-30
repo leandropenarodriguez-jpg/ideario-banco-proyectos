@@ -1,0 +1,42 @@
+<div class="velo" (click)="cancelar.emit()" aria-hidden="true"></div>
+
+<div
+  class="modal card"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-analizar"
+  appFocoModal
+  (cerrar)="cancelar.emit()"
+>
+  <header class="modal-cabecera">
+    <h2 id="titulo-analizar">Analizar {{ cuenta() }}</h2>
+    <button type="button" class="accion-icono" aria-label="Cerrar" (click)="cancelar.emit()">
+      <app-icono nombre="cerrar" [tamano]="16" />
+    </button>
+  </header>
+
+  <div class="modal-cuerpo">
+    <!--
+      Qué pasa, en el orden en que pasa. Sin esto, «Aceptar» es una apuesta: no
+      se sabe si abre otra pantalla, si descarga algo o si lanza un cálculo que
+      cuesta dinero.
+    -->
+    <p>
+      Se abre el apartado de análisis con el tablero recortado a
+      <b class="tnum">{{ cuenta() }}</b
+      >. Las gráficas se calculan solo con esos.
+    </p>
+    <p class="detalle">
+      No se envía nada a ningún motor y no se gasta nada: el tablero se hace con
+      datos que ya están en el sistema. Puedes volver al catálogo desde la barra
+      lateral del análisis, y la selección se puede cambiar allí.
+    </p>
+  </div>
+
+  <footer class="modal-pie">
+    <button type="button" class="btn btn-secondary" (click)="cancelar.emit()">Cancelar</button>
+    <button type="button" class="btn btn-primary" (click)="aceptar.emit()">
+      Abrir el análisis
+    </button>
+  </footer>
+</div>

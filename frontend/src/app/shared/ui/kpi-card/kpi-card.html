@@ -1,0 +1,10 @@
+<span class="kpi-chip" aria-hidden="true">
+  <app-icono [nombre]="icono()" [tamano]="18" />
+</span>
+<div class="kpi-datos">
+  <p class="kpi-etiqueta">{{ etiqueta() }}</p>
+  <p class="kpi-valor">{{ valor() }}</p>
+  @if (nota()) {
+    <p class="kpi-nota">{{ nota() }}</p>
+  }
+</div>

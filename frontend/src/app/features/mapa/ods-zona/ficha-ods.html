@@ -1,0 +1,191 @@
+<div class="velo" (click)="cerrar.emit()" aria-hidden="true"></div>
+
+<!--
+  El color del objetivo y su tinta se declaran en el diálogo entero, no en la
+  marca: el filete del aparte editorial también los necesita, y una variable
+  puesta en un hijo no sube.
+-->
+<div
+  class="modal card"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="titulo-ficha-ods"
+  appFocoModal
+  [style.--ods-color]="ods().color"
+  [style.--ods-tinta]="tinta()"
+  (cerrar)="cerrar.emit()"
+>
+  <header class="modal-cabecera">
+    <!--
+      La marca del objetivo se queda en los dos pasos. Es lo que dice de qué se
+      está hablando cuando el título ya no lo repite: sin ella, el segundo paso
+      sería una lista de proyectos sin contexto.
+    -->
+    <span class="marca-objetivo" aria-hidden="true">
+      <app-icono [nombre]="icono()" [tamano]="19" />
+      <b class="tnum">{{ ods().numero }}</b>
+    </span>
+
+    <div class="titulos">
+      <!--
+        `tabindex="-1"` no lo mete en el recorrido del tabulador: solo lo hace
+        capaz de recibir el foco a mano al cambiar de paso.
+      -->
+      @if (paso() === 'objetivo') {
+        <span class="antetitulo">ODS {{ ods().numero }} · {{ zona() }}</span>
+        <h2 id="titulo-ficha-ods" tabindex="-1" #titulo>{{ ods().nombre }}</h2>
+      } @else {
+        <span class="antetitulo">ODS {{ ods().numero }} · {{ ods().nombre }}</span>
+        <h2 id="titulo-ficha-ods" tabindex="-1" #titulo>Proyectos en {{ zona() }}</h2>
+      }
+    </div>
+
+    <button type="button" class="accion-icono" aria-label="Cerrar" (click)="cerrar.emit()">
+      <app-icono nombre="cerrar" [tamano]="15" />
+    </button>
+  </header>
+
+  @if (paso() === 'objetivo') {
+    <div class="modal-cuerpo">
+      <!--
+        La cuenta primero y con la zona nombrada: es la pregunta con la que se
+        abrió la ficha, y responderla al final obligaría a leer todo lo demás
+        para llegar a ella.
+      -->
+      <p class="recuento">
+        En {{ zona() }} hay <b class="tnum">{{ cuantosVisibles() }}</b> con contribución validada a
+        este objetivo.
+      </p>
+
+      <!--
+        Los matices van en lista con viñeta propia, no como párrafos sueltos:
+        son apuntes sobre la cifra de arriba, y en párrafo se leían como si
+        cada uno abriera un tema nuevo.
+      -->
+      @if (hayMatizDePrincipales() || hayOrigenAutomatico()) {
+        <ul class="matices">
+          @if (hayMatizDePrincipales()) {
+            <li>
+              <b class="tnum">{{ ods().principales }}</b> lo declaran como contribución principal;
+              el resto, como secundaria.
+            </li>
+          }
+          @if (hayOrigenAutomatico()) {
+            <li>
+              <b class="tnum">{{ ods().originadosEnSugerenciaAutomatica }}</b> partieron de una
+              sugerencia automática y fueron validados después por una persona.
+            </li>
+          }
+        </ul>
+      }
+
+      @if (editorial(); as ficha) {
+        <dl class="editorial">
+          <dt>Qué persigue</dt>
+          <dd>{{ ficha.queBusca }}</dd>
+          <dt>Cuándo un proyecto aporta aquí</dt>
+          <dd>{{ ficha.enUnProyecto }}</dd>
+        </dl>
+      }
+
+      <p class="advertencia">
+        Cuenta proyectos con contribución validada. No equivale a resultados sociales, ambientales o
+        económicos ya alcanzados.
+      </p>
+    </div>
+
+    <footer class="modal-pie">
+      <button type="button" class="btn btn-secondary btn-dialogo" (click)="cerrar.emit()">
+        Cerrar
+      </button>
+      <button type="button" class="btn btn-primary btn-dialogo" (click)="verProyectos()">
+        Ver {{ cuantos() }}
+      </button>
+    </footer>
+  } @else {
+    <div class="modal-cuerpo">
+      @switch (estado()) {
+        @case ('cargando') {
+          <div class="lista-cargando" aria-hidden="true">
+            <app-skeleton alto="60px" />
+            <app-skeleton alto="60px" />
+            <app-skeleton alto="60px" />
+          </div>
+          <span class="visually-hidden" role="status">
+            Cargando los proyectos con contribución validada al ODS {{ ods().numero }}…
+          </span>
+        }
+        @case ('error') {
+          <app-estado-error
+            titulo="No se pudieron cargar los proyectos"
+            [detalle]="mensajeError()"
+            (reintentar)="reintentar()"
+          />
+        }
+        @default {
+          @if (proyectos().length) {
+            <!--
+              Cada proyecto en su propia tarjeta, no como párrafos seguidos: dos
+              títulos de dos líneas uno debajo del otro se leen como un solo
+              bloque de texto y no hay forma de saber dónde acaba uno. El canto y
+              el aire de alrededor son lo que dice «esto es una cosa».
+            -->
+            <ul class="lista-proyectos-ods">
+              @for (proyecto of proyectos(); track proyecto.id) {
+                <li>
+                  <button type="button" (click)="abrirProyecto.emit(proyecto.codigo)">
+                    <span class="cuerpo-proyecto">
+                      <strong>{{ proyecto.titulo }}</strong>
+                      <span class="lugar">
+                        {{ proyecto.municipio.nombre }} ·
+                        {{ proyecto.categoria?.nombre ?? 'Sin categoría' }}
+                      </span>
+                    </span>
+                    <!--
+                      La flecha es lo único que anuncia que la fila lleva a otro
+                      sitio. Sin ella solo lo dice el fondo al pasar por encima,
+                      y en una pantalla táctil eso no ocurre nunca.
+                    -->
+                    <app-icono nombre="chevron" [tamano]="15" />
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (seRecorto()) {
+              <!--
+                Decirlo es obligatorio: una lista cortada en silencio se lee como
+                completa, y entonces la cuenta de la ficha parecería equivocada.
+              -->
+              <p class="recorte-lista">
+                Se enseñan {{ proyectos().length }} de {{ total() }}. Cierra la ficha y usa la lista
+                del departamento para verlos todos.
+              </p>
+            }
+          } @else {
+            <app-estado-vacio
+              titulo="Ningún proyecto visible aquí"
+              detalle="Con los filtros puestos no queda ninguno con contribución validada a este objetivo."
+              icono="mapa"
+            />
+          }
+        }
+      }
+    </div>
+
+    <footer class="modal-pie con-vuelta">
+      <!--
+        Atrás va a la izquierda y con flecha, donde está en todas partes. La
+        salida al mapa sigue siendo la equis y la tecla de escape: dos vueltas
+        distintas para dos sitios distintos.
+      -->
+      <button
+        type="button"
+        class="btn btn-secondary btn-dialogo volver"
+        (click)="volverAlObjetivo()"
+      >
+        <app-icono nombre="chevron" [tamano]="13" />
+        Volver al objetivo
+      </button>
+    </footer>
+  }
+</div>
