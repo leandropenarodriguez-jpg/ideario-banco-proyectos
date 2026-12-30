@@ -106,14 +106,11 @@ administrador las apruebe, y sirven para ejercitar ese flujo.
 | Testcontainers | 1.21.4, administrado por Spring Boot |
 | springdoc-openapi | 2.8.17 |
 | PostgreSQL | 16.14-bookworm |
-| MinIO OSS | RELEASE.2025-09-07T16-13-09Z |
-| MinIO Client | RELEASE.2025-08-13T08-35-41Z |
+| PGSTY Silo (fork S3 compatible de MinIO + `mc`) | `docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z` |
 
-## Advertencia sobre MinIO OSS
+## Nota sobre almacenamiento S3 local (MinIO → PGSTY Silo)
 
-El repositorio de MinIO OSS fue archivado en abril de 2026. Su última imagen oficial publicada tiene vulnerabilidades conocidas que solo fueron corregidas en AIStor o en código fuente sin imagen OSS oficial. Por eso este Compose enlaza MinIO exclusivamente a `127.0.0.1` y se limita a desarrollo local.
-
-Esta imagen no debe desplegarse en producción. Antes de una entrega productiva se debe aprobar una de estas decisiones: construir y mantener internamente la versión OSS corregida, aceptar la licencia de AIStor o elegir otro proveedor S3 compatible. La configuración Java ya permite cambiar proveedor únicamente mediante variables de entorno.
+MinIO archivó su repositorio OSS en abril de 2026 y cerró el acceso público a sus imágenes en Docker Hub y `quay.io/minio/*` (`401 Unauthorized`) en septiembre de 2026. Para desarrollo y pruebas locales, `docker-compose.yml` usa **`docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z`**, fork comunitario mantenido que conserva intactas la API S3, las variables `MINIO_*`, el cliente `mc` y la consola web en el puerto `9001`, enlazado únicamente a `127.0.0.1`. La configuración Java permite cambiar a cualquier proveedor S3 compatible en producción únicamente mediante variables de entorno.
 
 ## Decisiones pendientes de producto
 

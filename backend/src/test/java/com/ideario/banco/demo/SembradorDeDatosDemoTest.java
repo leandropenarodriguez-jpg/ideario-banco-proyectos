@@ -44,7 +44,7 @@ class SembradorDeDatosDemoTest {
                     .withPassword("ideario_demo_password");
 
     private static final GenericContainer<?> MINIO =
-            new GenericContainer<>("quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z")
+            new GenericContainer<>("docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z")
                     .withCommand("server", "/data")
                     .withEnv("MINIO_ROOT_USER", CLAVE_MINIO)
                     .withEnv("MINIO_ROOT_PASSWORD", CLAVE_MINIO)

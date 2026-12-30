@@ -12,10 +12,19 @@ rem ---------------------------------------------------------------------------
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-rem El proyecto exige Java 21; el JDK por defecto del sistema es el 17 y no
-rem compila. Se prefiere el 21 cuando esta instalado.
-if exist "C:\Program Files\Java\jdk-21\bin\java.exe" (
-    set "JAVA_HOME=C:\Program Files\Java\jdk-21"
+rem El proyecto exige Java 21; se busca primero en rutas habituales de JDK 21
+rem y, si no, se deduce desde `where java` en PATH.
+if not defined JAVA_HOME (
+    for /d %%D in ("C:\Program Files\Java\jdk-21*" "C:\Program Files\Eclipse Adoptium\jdk-21*" "C:\Program Files\Microsoft\jdk-21*" "C:\Program Files\Amazon Corretto\jdk21*" "C:\Program Files\Zulu\zulu-21*") do (
+        if exist "%%~fD\bin\java.exe" set "JAVA_HOME=%%~fD"
+    )
+)
+if not defined JAVA_HOME (
+    for /f "delims=" %%J in ('where java 2^>nul') do (
+        if not defined JAVA_HOME (
+            for %%P in ("%%~dpJ..") do set "JAVA_HOME=%%~fP"
+        )
+    )
 )
 if not defined JAVA_HOME (
     echo [dev-server] No se encontro un JDK. Instala Java 21 o define JAVA_HOME.
