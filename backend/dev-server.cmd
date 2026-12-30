@@ -14,6 +14,8 @@ cd /d "%~dp0"
 
 rem El proyecto exige Java 21; se busca primero en rutas habituales de JDK 21
 rem y, si no, se deduce desde `where java` en PATH.
+rem Si JAVA_HOME apunta a un JRE (sin javac.exe), se descarta para buscar un JDK real.
+if defined JAVA_HOME if not exist "%JAVA_HOME%\bin\javac.exe" set "JAVA_HOME="
 if not defined JAVA_HOME (
     for /d %%D in ("C:\Program Files\Java\jdk-21*" "C:\Program Files\Eclipse Adoptium\jdk-21*" "C:\Program Files\Microsoft\jdk-21*" "C:\Program Files\Amazon Corretto\jdk21*" "C:\Program Files\Zulu\zulu-21*") do (
         if exist "%%~fD\bin\javac.exe" set "JAVA_HOME=%%~fD"

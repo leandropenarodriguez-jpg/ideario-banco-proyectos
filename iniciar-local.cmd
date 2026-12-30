@@ -13,17 +13,19 @@ echo   Ideario - Banco de Proyectos del Caribe - Arranque local
 echo ============================================================
 echo.
 
-rem 1. Verificar Java 21
+rem 1. Verificar JDK 21 (con compilador javac.exe)
+if defined JAVA_HOME if not exist "%JAVA_HOME%\bin\javac.exe" set "JAVA_HOME="
 if not defined JAVA_HOME (
     for /d %%D in ("C:\Program Files\Java\jdk-21*" "C:\Program Files\Eclipse Adoptium\jdk-21*" "C:\Program Files\Microsoft\jdk-21*" "C:\Program Files\Amazon Corretto\jdk21*" "C:\Program Files\Zulu\zulu-21*") do (
-        if exist "%%~fD\bin\java.exe" set "JAVA_HOME=%%~fD"
+        if exist "%%~fD\bin\javac.exe" set "JAVA_HOME=%%~fD"
     )
 )
 if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
 
-where java >nul 2>&1
+where javac >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] No se encontro Java 21. Instala JDK 21 y vuelve a intentar.
+    echo [ERROR] No se encontro un JDK 21 con compilador ^(javac^). Solo tienes JRE o falta Java 21.
+    echo         Instalalo con: winget install --id EclipseAdoptium.Temurin.21.JDK -e
     pause
     exit /b 1
 )
@@ -116,8 +118,9 @@ echo ============================================================
 echo   Todo iniciado. En 20-40 segundos abre en tu navegador:
 echo   http://localhost:4200
 echo.
-echo   Credenciales demo:
-echo   - Autora:         laura.meza@unimagdalena.edu.co / Demo.Ideario2026
+echo   Credenciales demo ^(Universidad del Magdalena^):
+echo   - Estudiante:     laura.meza@unimagdalena.edu.co / Demo.Ideario2026
+echo   - Profesora:      marta.villalba@unimagdalena.edu.co / Demo.Ideario2026
 echo   - Administradora: adriana.castro@unimagdalena.edu.co / Adm1n.Ideario2026
 echo ============================================================
 echo.
