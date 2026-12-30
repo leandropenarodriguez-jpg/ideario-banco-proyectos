@@ -27,19 +27,21 @@ export const routes: Routes = [
     // Fuera del shell y sin guarda: es la cara pública y se ve sin sesión.
     path: 'repositorio',
     title: 'Repositorio público · Ideario',
+    data: { rutaMapa: '/mapa' },
     loadComponent: () =>
       import('./features/publico/repositorio/repositorio').then((m) => m.RepositorioPublico),
   },
   {
     path: 'repositorio/:codigo',
     title: 'Proyecto publicado · Ideario',
+    data: { rutaMapa: '/mapa' },
     loadComponent: () =>
       import('./features/publico/proyecto/proyecto-publico').then((m) => m.ProyectoPublico),
   },
   {
     path: 'mapa',
     title: 'Mapa territorial · Ideario',
-    data: { publico: true },
+    data: { publico: true, basePublica: '/repositorio', rutaRepositorio: '/repositorio' },
     loadComponent: () => import('./features/mapa/mapa-territorial').then((m) => m.MapaTerritorial),
   },
   {
@@ -124,6 +126,7 @@ export const routes: Routes = [
           titulo: 'Repositorio público',
           incrustado: true,
           baseFicha: '/autor/repositorio',
+          rutaMapa: '/autor/mapa',
         },
         loadComponent: () =>
           import('./features/publico/repositorio/repositorio').then((m) => m.RepositorioPublico),
@@ -142,6 +145,8 @@ export const routes: Routes = [
           // A donde lleva un proyecto propio sin publicar. Sin esto el mapa
           // enviaba al autor a la ficha administrativa, que el backend le niega.
           fichaPrivada: 'autor',
+          basePublica: '/autor/repositorio',
+          rutaRepositorio: '/autor/repositorio',
         },
         loadComponent: () =>
           import('./features/mapa/mapa-territorial').then((m) => m.MapaTerritorial),
@@ -157,6 +162,7 @@ export const routes: Routes = [
           dentroDeProyectos: true,
           volverA: '/autor/repositorio',
           etiquetaVolver: 'Volver al repositorio',
+          rutaMapa: '/autor/mapa',
         },
         loadComponent: () =>
           import('./features/publico/proyecto/proyecto-publico').then((m) => m.ProyectoPublico),
@@ -220,6 +226,7 @@ export const routes: Routes = [
           kicker: 'Gestión',
           titulo: 'Proyecto publicado',
           dentroDeProyectos: true,
+          rutaMapa: '/admin/mapa',
         },
         loadComponent: () =>
           import('./features/publico/proyecto/proyecto-publico').then((m) => m.ProyectoPublico),
@@ -259,6 +266,8 @@ export const routes: Routes = [
           kicker: 'Repositorio territorial',
           titulo: 'Proyectos en el Caribe colombiano',
           fichaPrivada: 'admin',
+          basePublica: '/admin/proyectos/publico',
+          rutaRepositorio: '/admin/proyectos',
         },
         loadComponent: () =>
           import('./features/mapa/mapa-territorial').then((m) => m.MapaTerritorial),

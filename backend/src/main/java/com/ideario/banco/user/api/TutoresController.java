@@ -29,8 +29,8 @@ public class TutoresController {
         this.cuentaService = cuentaService;
     }
 
-    @Operation(summary = "Lista profesores activos y aprobados disponibles como tutor de proyecto.")
-    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lista profesores activos y aprobados disponibles como docente a cargo. Público.")
+    @PreAuthorize("permitAll()")
     @GetMapping
     public List<TutorResponse> listar() {
         return cuentaService.profesoresVigentes().stream()

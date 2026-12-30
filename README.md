@@ -1,6 +1,6 @@
-# Ideario — Banco y Repositorio de Proyectos del Caribe
+# Ideario — Banco y Repositorio de Proyectos · Universidad del Magdalena
 
-Plataforma web full-stack (**Java 21 / Spring Boot 3.5 / PostgreSQL 16 / Flyway / MinIO** + **Angular 21 / MapLibre GL / Vitest**) para el registro, validación académica, seguimiento territorial por ODS y publicación abierta de proyectos universitarios del Caribe colombiano.
+Plataforma web full-stack (**Java 21 / Spring Boot 3.5 / PostgreSQL 16 / Flyway / MinIO** + **Angular 21 / MapLibre GL / Vitest**) para el registro, validación académica por docentes y administración, seguimiento territorial por ODS y publicación abierta de los proyectos de intervención de la **Universidad del Magdalena** en las comunidades del Caribe colombiano.
 
 ## Arranque rápido en tu computador
 
@@ -33,9 +33,9 @@ Abre luego en tu navegador:
 
 | Perfil | Correo | Contraseña | Alcance |
 |---|---|---|---|
-| Estudiante | `laura.meza@unimagdalena.edu.co` | `Demo.Ideario2026` | Crea y gestiona solo sus proyectos, asigna profesor tutor y consulta el repositorio público |
-| Profesor tutor | `marta.villalba@unimagdalena.edu.co` | `Demo.Ideario2026` | Crea proyectos propios, ve todos los proyectos de sus estudiantes asignados y revisa/aprueba/devuelve/observa sus entregas |
-| Profesor tutor (alterno) | `rafael.zuleta@uniatlantico.edu.co` | `Demo.Ideario2026` | Igual que profesor tutor, asignado a otro grupo de estudiantes (aislado de los de Marta) |
+| Estudiante | `laura.meza@unimagdalena.edu.co` | `Demo.Ideario2026` | Crea y gestiona solo sus proyectos, selecciona docente a cargo al registrarse y consulta el repositorio y mapa públicos |
+| Profesor tutor | `marta.villalba@unimagdalena.edu.co` | `Demo.Ideario2026` | Crea proyectos propios, ve los proyectos de sus estudiantes asignados (también en el mapa) y revisa/aprueba/devuelve/observa sus entregas |
+| Profesor tutor (alterno) | `rafael.zuleta@unimagdalena.edu.co` | `Demo.Ideario2026` | Igual que profesor tutor, asignado a otro grupo de estudiantes de la Universidad del Magdalena |
 | Administradora (nivel superior) | `adriana.castro@unimagdalena.edu.co` | `Adm1n.Ideario2026` | Control total del repositorio público (publicación/retiro), cuentas, taxonomía, categorías, auditoría y supervisión global |
 
 ## Pruebas y verificación
@@ -58,4 +58,4 @@ Abre luego en tu navegador:
 - [AGENTS.md](AGENTS.md) — Reglas de ingeniería y arquitectura.
 - [DISENO.md](DISENO.md) — Guía visual e identidad Editorial Caribe.
 - [ESTADO_DEL_PROYECTO.md](ESTADO_DEL_PROYECTO.md) — Bitácora técnica verificada y estado actual.
-- [backend/README.md](backend/README.md) — Detalle de infraestructura, migraciones Flyway (`V1`–`V34`) y perfil `demo`.
+- [backend/README.md](backend/README.md) — Detalle de infraestructura, migraciones Flyway (`V1`–`V35`) y perfil `demo`.

@@ -191,6 +191,10 @@ export class PanelAutor {
     }
   }
 
+  protected verEnElMapa(): void {
+    void this.router.navigate(['/autor/mapa']);
+  }
+
   private bandejaInicial(): BandejaDelAutor {
     const parametro = this.ruta.snapshot.queryParamMap.get('bandeja');
     return parametro === 'borradores' ? 'borradores' : 'proyectos';

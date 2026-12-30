@@ -4,15 +4,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Taxonomía académica de demostración: las cuatro universidades públicas de
- * los municipios sembrados en `V2`, con facultades y asignaturas de proyecto
- * de grado verosímiles.
+ * Taxonomía académica de demostración de la Universidad del Magdalena.
  *
- * <p>`facultadPorCategoria` dirige la asignación de grupo de cada proyecto
- * según su categoría (`categories.slug`); lo que no aparece en el mapa cae en
- * la primera facultad de la universidad.
+ * <p>El ecosistema institucional pertenece exclusivamente a la Universidad del
+ * Magdalena (sede Santa Marta), cuyos grupos académicos formulan proyectos de
+ * intervención en comunidades de todo el territorio Caribe.
+ *
+ * <p>{@code facultadPorCategoria} dirige la asignación de grupo de cada proyecto
+ * según su categoría ({@code categories.slug}); lo que no aparece en el mapa cae
+ * en la primera facultad.
  */
 final class DatosDeTaxonomiaDemo {
+
+    static final String SIGLA_UNIMAGDALENA = "UNIMAGDALENA";
+    static final String NOMBRE_UNIMAGDALENA = "Universidad del Magdalena";
 
     private DatosDeTaxonomiaDemo() {
     }
@@ -46,73 +51,36 @@ final class DatosDeTaxonomiaDemo {
         return new Facultad(nombre, codigo, List.of(asignaturas));
     }
 
-    static final List<Universidad> UNIVERSIDADES = List.of(
-            new Universidad(
-                    "Universidad del Magdalena", "UNIMAGDALENA", DatosDemo.SANTA_MARTA,
-                    List.of(
-                            facultad("Facultad de Ingeniería", "ING",
-                                    asignatura("Proyecto de Grado I", "ING-401",
-                                            grupo("G1", "2026-1"), grupo("G2", "2026-1")),
-                                    asignatura("Seminario de Investigación", "ING-302",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Ciencias de la Salud", "SAL",
-                                    asignatura("Proyecto de Grado I", "SAL-401",
-                                            grupo("G1", "2026-1"), grupo("G2", "2026-1"))),
-                            facultad("Facultad de Humanidades", "HUM",
-                                    asignatura("Trabajo de Grado", "HUM-401",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Ciencias Básicas", "CBA",
-                                    asignatura("Proyecto de Investigación", "CBA-401",
-                                            grupo("G1", "2026-1"), grupo("G1", "2025-2")))),
-                    Map.of("ing", "ING", "salud", "SAL", "sociales", "HUM",
-                            "edu", "HUM", "ambiente", "CBA", "agro", "CBA")),
-            new Universidad(
-                    "Universidad del Atlántico", "UNIATLANTICO", DatosDemo.BARRANQUILLA,
-                    List.of(
-                            facultad("Facultad de Ingeniería", "ING",
-                                    asignatura("Proyecto de Grado I", "ING-401",
-                                            grupo("G1", "2026-1"), grupo("G2", "2026-1")),
-                                    asignatura("Proyecto de Grado II", "ING-402",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Ciencias de la Educación", "EDU",
-                                    asignatura("Trabajo de Grado", "EDU-401",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Química y Farmacia", "QF",
-                                    asignatura("Proyecto de Investigación", "QF-401",
-                                            grupo("G1", "2026-1")))),
-                    Map.of("ing", "ING", "edu", "EDU", "sociales", "EDU",
-                            "salud", "QF", "ambiente", "QF", "agro", "ING")),
-            new Universidad(
-                    "Universidad de La Guajira", "UNIGUAJIRA", DatosDemo.RIOHACHA,
-                    List.of(
-                            facultad("Facultad de Ingeniería", "ING",
-                                    asignatura("Proyecto de Grado", "ING-401",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Ciencias Sociales y Humanas", "SOC",
-                                    asignatura("Trabajo de Grado", "SOC-401",
-                                            grupo("G1", "2026-1"), grupo("G2", "2026-1"))),
-                            facultad("Facultad de Ciencias de la Educación", "EDU",
-                                    asignatura("Proyecto Pedagógico", "EDU-401",
-                                            grupo("G1", "2026-1")))),
-                    Map.of("ing", "ING", "sociales", "SOC", "edu", "EDU",
-                            "salud", "SOC", "ambiente", "ING", "agro", "ING")),
-            new Universidad(
-                    "Universidad Popular del Cesar", "UNICESAR", DatosDemo.VALLEDUPAR,
-                    List.of(
-                            facultad("Facultad de Ingenierías y Tecnológicas", "ING",
-                                    asignatura("Proyecto de Grado I", "ING-401",
-                                            grupo("G1", "2026-1"), grupo("G2", "2026-1"))),
-                            facultad(
-                                    "Facultad de Ciencias Administrativas, Contables y Económicas",
-                                    "ACE",
-                                    asignatura("Trabajo de Grado", "ACE-401",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Ciencias de la Salud", "SAL",
-                                    asignatura("Proyecto de Investigación", "SAL-401",
-                                            grupo("G1", "2026-1"))),
-                            facultad("Facultad de Ciencias Básicas y de la Educación", "EDU",
-                                    asignatura("Proyecto Pedagógico", "EDU-401",
-                                            grupo("G1", "2026-1")))),
-                    Map.of("ing", "ING", "agro", "ING", "salud", "SAL",
-                            "edu", "EDU", "sociales", "ACE", "ambiente", "ING")));
+    static final Universidad UNIMAGDALENA = new Universidad(
+            NOMBRE_UNIMAGDALENA, SIGLA_UNIMAGDALENA, DatosDemo.SANTA_MARTA,
+            List.of(
+                    facultad("Facultad de Ingeniería", "ING",
+                            asignatura("Proyecto de Grado I", "ING-401",
+                                    grupo("G1", "2026-1"), grupo("G2", "2026-1")),
+                            asignatura("Seminario de Investigación", "ING-302",
+                                    grupo("G1", "2026-1"))),
+                    facultad("Facultad de Ciencias de la Salud", "SAL",
+                            asignatura("Proyecto de Grado I", "SAL-401",
+                                    grupo("G1", "2026-1"), grupo("G2", "2026-1"))),
+                    facultad("Facultad de Humanidades", "HUM",
+                            asignatura("Trabajo de Grado", "HUM-401",
+                                    grupo("G1", "2026-1"))),
+                    facultad("Facultad de Ciencias Básicas", "CBA",
+                            asignatura("Proyecto de Investigación", "CBA-401",
+                                    grupo("G1", "2026-1"), grupo("G1", "2025-2"))),
+                    facultad("Facultad de Ciencias de la Educación", "EDU",
+                            asignatura("Proyecto Pedagógico Comunitario", "EDU-401",
+                                    grupo("G1", "2026-1"))),
+                    facultad("Facultad de Ciencias Empresariales y Económicas", "CEE",
+                            asignatura("Taller de Emprendimiento y Territorio", "CEE-401",
+                                    grupo("G1", "2026-1")))),
+            Map.of(
+                    "ing", "ING",
+                    "salud", "SAL",
+                    "sociales", "HUM",
+                    "edu", "EDU",
+                    "ambiente", "CBA",
+                    "agro", "CBA"));
+
+    static final List<Universidad> UNIVERSIDADES = List.of(UNIMAGDALENA);
 }

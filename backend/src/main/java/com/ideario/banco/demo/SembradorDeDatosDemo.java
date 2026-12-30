@@ -100,6 +100,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
         }
 
         if (yaSembrado()) {
+            consolidarSoloUniversidadDelMagdalena(municipiosPorCodigo);
             asegurarPropietariosDemo();
             asignarGrupoALosProyectosSinGrupo();
             asignarTutoresALosProyectosDeEstudiantes();
@@ -829,49 +830,192 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
     }
 
     /**
-     * Ancla cada proyecto sin grupo a la universidad de su municipio y a la
-     * facultad afín a su categoría. Solo toca `group_id` nulos: es idempotente
-     * y también actualiza bases sembradas antes del bloque 1.C.
+     * Garantiza en bases ya sembradas que el ecosistema académico pertenezca
+     * exclusivamente a la Universidad del Magdalena: completa facultades y
+     * grupos faltantes de UNIMAGDALENA, normaliza perfiles y correos demo
+     * antiguos, reubica proyectos en grupos de UNIMAGDALENA y retira las
+     * universidades demo anteriores sin tocar la cobertura comunitaria.
+     */
+    private void consolidarSoloUniversidadDelMagdalena(Map<String, Long> municipiosPorCodigo) {
+        asegurarTaxonomiaDeUnimagdalena(municipiosPorCodigo);
+
+        Map<String, String> correosMigrados = Map.of(
+                "camilo.barros@uniatlantico.edu.co", "camilo.barros@unimagdalena.edu.co",
+                "yuliana.cantillo@uniguajira.edu.co", "yuliana.cantillo@unimagdalena.edu.co",
+                "andres.pumarejo@unicesar.edu.co", "andres.pumarejo@unimagdalena.edu.co",
+                "jhon.movilla@uninorte.edu.co", "jhon.movilla@unimagdalena.edu.co",
+                "keila.epiayu@uniguajira.edu.co", "keila.epiayu@unimagdalena.edu.co",
+                "sebastian.daza@unicesar.edu.co", "sebastian.daza@unimagdalena.edu.co",
+                "rafael.zuleta@uniatlantico.edu.co", "rafael.zuleta@unimagdalena.edu.co",
+                "norelis.brito@uniguajira.edu.co", "norelis.brito@unimagdalena.edu.co",
+                "hernan.maestre@unicesar.edu.co", "hernan.maestre@unimagdalena.edu.co");
+
+        for (Map.Entry<String, String> cambio : correosMigrados.entrySet()) {
+            jdbcTemplate.update("""
+                    UPDATE users
+                       SET email = ?, updated_at = CURRENT_TIMESTAMP
+                     WHERE lower(email) = lower(?)
+                       AND NOT EXISTS (SELECT 1 FROM users u2 WHERE lower(u2.email) = lower(?))
+                    """, cambio.getValue(), cambio.getKey(), cambio.getValue());
+        }
+
+        jdbcTemplate.update("""
+                UPDATE profiles
+                   SET institution = ?, updated_at = CURRENT_TIMESTAMP
+                 WHERE institution IN (
+                     'Universidad del Atlántico',
+                     'Universidad de La Guajira',
+                     'Universidad Popular del Cesar',
+                     'Universidad del Norte')
+                """, DatosDeTaxonomiaDemo.NOMBRE_UNIMAGDALENA);
+
+        // Desacopla proyectos de universidades demo retiradas para que
+        // asignarGrupoALosProyectosSinGrupo() los reasigne a UNIMAGDALENA.
+        jdbcTemplate.update("""
+                UPDATE projects
+                   SET group_id = NULL
+                 WHERE group_id IN (
+                     SELECT grupo.id
+                     FROM academic_groups grupo
+                     JOIN subjects asignatura ON asignatura.id = grupo.subject_id
+                     JOIN faculties facultad ON facultad.id = asignatura.faculty_id
+                     JOIN universities universidad ON universidad.id = facultad.university_id
+                     WHERE universidad.acronym IN ('UNIATLANTICO', 'UNIGUAJIRA', 'UNICESAR'))
+                """);
+
+        jdbcTemplate.update("""
+                DELETE FROM academic_groups grupo
+                 USING subjects asignatura, faculties facultad, universities universidad
+                 WHERE grupo.subject_id = asignatura.id
+                   AND asignatura.faculty_id = facultad.id
+                   AND facultad.university_id = universidad.id
+                   AND universidad.acronym IN ('UNIATLANTICO', 'UNIGUAJIRA', 'UNICESAR')
+                   AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.group_id = grupo.id)
+                """);
+
+        jdbcTemplate.update("""
+                DELETE FROM subjects asignatura
+                 USING faculties facultad, universities universidad
+                 WHERE asignatura.faculty_id = facultad.id
+                   AND facultad.university_id = universidad.id
+                   AND universidad.acronym IN ('UNIATLANTICO', 'UNIGUAJIRA', 'UNICESAR')
+                   AND NOT EXISTS (SELECT 1 FROM academic_groups g WHERE g.subject_id = asignatura.id)
+                """);
+
+        jdbcTemplate.update("""
+                DELETE FROM faculties facultad
+                 USING universities universidad
+                 WHERE facultad.university_id = universidad.id
+                   AND universidad.acronym IN ('UNIATLANTICO', 'UNIGUAJIRA', 'UNICESAR')
+                   AND NOT EXISTS (SELECT 1 FROM subjects s WHERE s.faculty_id = facultad.id)
+                """);
+
+        jdbcTemplate.update("""
+                DELETE FROM universities universidad
+                 WHERE universidad.acronym IN ('UNIATLANTICO', 'UNIGUAJIRA', 'UNICESAR')
+                   AND NOT EXISTS (SELECT 1 FROM faculties f WHERE f.university_id = universidad.id)
+                """);
+    }
+
+    private void asegurarTaxonomiaDeUnimagdalena(Map<String, Long> municipiosPorCodigo) {
+        DatosDeTaxonomiaDemo.Universidad unimag = DatosDeTaxonomiaDemo.UNIMAGDALENA;
+        Long municipioId = municipiosPorCodigo.get(unimag.municipio());
+
+        List<Long> universidades = jdbcTemplate.queryForList(
+                "SELECT id FROM universities WHERE acronym = ?",
+                Long.class, unimag.sigla());
+        long universidadId;
+        if (universidades.isEmpty()) {
+            UniversityEntity.crear(unimag.nombre(), unimag.sigla(), municipioId);
+            universidadId = jdbcTemplate.queryForObject("""
+                    INSERT INTO universities (municipality_id, name, acronym)
+                    VALUES (?, ?, ?) RETURNING id
+                    """, Long.class, municipioId, unimag.nombre(), unimag.sigla());
+        } else {
+            universidadId = universidades.getFirst();
+        }
+
+        for (DatosDeTaxonomiaDemo.Facultad facultad : unimag.facultades()) {
+            List<Long> facultades = jdbcTemplate.queryForList(
+                    "SELECT id FROM faculties WHERE university_id = ? AND code = ?",
+                    Long.class, universidadId, facultad.codigo());
+            long facultadId;
+            if (facultades.isEmpty()) {
+                FacultyEntity.crear(universidadId, facultad.nombre(), facultad.codigo());
+                facultadId = jdbcTemplate.queryForObject("""
+                        INSERT INTO faculties (university_id, name, code)
+                        VALUES (?, ?, ?) RETURNING id
+                        """, Long.class, universidadId, facultad.nombre(), facultad.codigo());
+            } else {
+                facultadId = facultades.getFirst();
+            }
+
+            for (DatosDeTaxonomiaDemo.Asignatura asignatura : facultad.asignaturas()) {
+                List<Long> asignaturas = jdbcTemplate.queryForList(
+                        "SELECT id FROM subjects WHERE faculty_id = ? AND code = ?",
+                        Long.class, facultadId, asignatura.codigo());
+                long asignaturaId;
+                if (asignaturas.isEmpty()) {
+                    SubjectEntity.crear(facultadId, asignatura.nombre(), asignatura.codigo());
+                    asignaturaId = jdbcTemplate.queryForObject("""
+                            INSERT INTO subjects (faculty_id, name, code)
+                            VALUES (?, ?, ?) RETURNING id
+                            """, Long.class, facultadId, asignatura.nombre(), asignatura.codigo());
+                } else {
+                    asignaturaId = asignaturas.getFirst();
+                }
+
+                for (DatosDeTaxonomiaDemo.Grupo grupo : asignatura.grupos()) {
+                    List<Long> grupos = jdbcTemplate.queryForList(
+                            "SELECT id FROM academic_groups WHERE subject_id = ? AND code = ? AND term = ?",
+                            Long.class, asignaturaId, grupo.codigo(), grupo.periodo());
+                    if (grupos.isEmpty()) {
+                        AcademicGroupEntity.crear(
+                                asignaturaId, grupo.nombre(), grupo.codigo(), grupo.periodo());
+                        jdbcTemplate.update("""
+                                INSERT INTO academic_groups (subject_id, name, code, term)
+                                VALUES (?, ?, ?, ?)
+                                """, asignaturaId, grupo.nombre(), grupo.codigo(), grupo.periodo());
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Ancla cada proyecto sin grupo a la facultad de la Universidad del
+     * Magdalena afín a su categoría. Solo toca {@code group_id} nulos: es
+     * idempotente y mantiene intacta la cobertura comunitaria del proyecto.
      */
     private void asignarGrupoALosProyectosSinGrupo() {
-        Map<String, DatosDeTaxonomiaDemo.Universidad> universidadesPorMunicipio = new HashMap<>();
-        for (DatosDeTaxonomiaDemo.Universidad universidad : DatosDeTaxonomiaDemo.UNIVERSIDADES) {
-            universidadesPorMunicipio.put(universidad.municipio(), universidad);
-        }
+        DatosDeTaxonomiaDemo.Universidad unimag = DatosDeTaxonomiaDemo.UNIMAGDALENA;
 
         Map<String, List<Long>> gruposPorFacultad = new HashMap<>();
         jdbcTemplate.query("""
-                SELECT grupo.id, universidad.acronym, facultad.code
+                SELECT grupo.id, facultad.code
                 FROM academic_groups grupo
                 JOIN subjects asignatura ON asignatura.id = grupo.subject_id
                 JOIN faculties facultad ON facultad.id = asignatura.faculty_id
                 JOIN universities universidad ON universidad.id = facultad.university_id
+                WHERE universidad.acronym = ?
                 ORDER BY asignatura.code, grupo.code, grupo.term
                 """, fila -> {
             gruposPorFacultad
-                    .computeIfAbsent(
-                            fila.getString("acronym") + "/" + fila.getString("code"),
-                            clave -> new ArrayList<>())
+                    .computeIfAbsent(fila.getString("code"), clave -> new ArrayList<>())
                     .add(fila.getLong("id"));
-        });
+        }, unimag.sigla());
 
         List<long[]> asignaciones = new ArrayList<>();
         jdbcTemplate.query("""
-                SELECT proyecto.id, categoria.slug, municipio.dane_code
+                SELECT proyecto.id, categoria.slug
                 FROM projects proyecto
                 LEFT JOIN categories categoria ON categoria.id = proyecto.category_id
-                LEFT JOIN municipalities municipio ON municipio.id = proyecto.municipality_id
                 WHERE proyecto.group_id IS NULL
                 """, fila -> {
             long proyectoId = fila.getLong("id");
-            DatosDeTaxonomiaDemo.Universidad universidad =
-                    universidadesPorMunicipio.get(fila.getString("dane_code"));
-            if (universidad == null) {
-                return;
-            }
-            String facultad = universidad.facultadPorCategoria().getOrDefault(
-                    fila.getString("slug"), universidad.facultades().getFirst().codigo());
-            List<Long> candidatos = gruposPorFacultad.get(universidad.sigla() + "/" + facultad);
+            String facultad = unimag.facultadPorCategoria().getOrDefault(
+                    fila.getString("slug"), unimag.facultades().getFirst().codigo());
+            List<Long> candidatos = gruposPorFacultad.get(facultad);
             if (candidatos == null || candidatos.isEmpty()) {
                 return;
             }
@@ -887,25 +1031,26 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
     }
 
     /**
-     * Asigna los profesores tutores de demostración a los proyectos de los
-     * estudiantes que todavía no tienen tutor. Solo toca {@code tutor_id IS NULL}
-     * en proyectos cuyo dueño es {@code ESTUDIANTE}, por lo que es idempotente
-     * y también actualiza bases ya sembradas antes de V34.
+     * Asigna los profesores tutores de la Universidad del Magdalena a los
+     * perfiles y proyectos de los estudiantes que todavía no tienen tutor. Solo
+     * toca {@code tutor_id IS NULL}, por lo que es idempotente y también
+     * actualiza bases ya sembradas antes de V34/V35.
      */
     private void asignarTutoresALosProyectosDeEstudiantes() {
         Map<String, List<String>> estudiantesPorTutor = Map.of(
                 "marta.villalba@unimagdalena.edu.co", List.of(
                         "laura.meza@unimagdalena.edu.co",
                         "daniela.ospino@unimagdalena.edu.co",
-                        "andres.pumarejo@unicesar.edu.co",
-                        "sebastian.daza@unicesar.edu.co"),
-                "rafael.zuleta@uniatlantico.edu.co", List.of(
-                        "camilo.barros@uniatlantico.edu.co",
-                        "jhon.movilla@uninorte.edu.co",
-                        "yuliana.cantillo@uniguajira.edu.co",
-                        "keila.epiayu@uniguajira.edu.co"));
+                        "andres.pumarejo@unimagdalena.edu.co",
+                        "sebastian.daza@unimagdalena.edu.co"),
+                "rafael.zuleta@unimagdalena.edu.co", List.of(
+                        "camilo.barros@unimagdalena.edu.co",
+                        "jhon.movilla@unimagdalena.edu.co",
+                        "yuliana.cantillo@unimagdalena.edu.co",
+                        "keila.epiayu@unimagdalena.edu.co"));
 
-        int actualizados = 0;
+        int proyectosActualizados = 0;
+        int perfilesActualizados = 0;
         for (Map.Entry<String, List<String>> entrada : estudiantesPorTutor.entrySet()) {
             List<Long> tutores = jdbcTemplate.queryForList(
                     "SELECT id FROM users WHERE lower(email) = lower(?)",
@@ -915,7 +1060,17 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
             }
             long tutorId = tutores.getFirst();
             for (String correoEstudiante : entrada.getValue()) {
-                actualizados += jdbcTemplate.update("""
+                perfilesActualizados += jdbcTemplate.update("""
+                        UPDATE profiles perfil
+                           SET tutor_id = ?
+                          FROM users estudiante
+                         WHERE perfil.user_id = estudiante.id
+                           AND lower(estudiante.email) = lower(?)
+                           AND perfil.tutor_id IS NULL
+                           AND perfil.user_id <> ?
+                        """, tutorId, correoEstudiante, tutorId);
+
+                proyectosActualizados += jdbcTemplate.update("""
                         UPDATE projects proyecto
                            SET tutor_id = ?
                           FROM users autor
@@ -926,8 +1081,9 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                         """, tutorId, correoEstudiante, tutorId);
             }
         }
-        if (actualizados > 0) {
-            LOGGER.info("Tutores demo asignados a {} proyectos de estudiantes.", actualizados);
+        if (proyectosActualizados > 0 || perfilesActualizados > 0) {
+            LOGGER.info("Tutores demo asignados a {} perfiles y {} proyectos de estudiantes.",
+                    perfilesActualizados, proyectosActualizados);
         }
     }
 

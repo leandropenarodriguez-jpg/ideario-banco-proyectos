@@ -27,10 +27,22 @@
         @if (ficha(); as f) {
           <header class="revision-cabecera">
             <div class="cabecera-texto">
-              <a class="volver" [routerLink]="rutaVolver()">
-                <app-icono nombre="flecha" [tamano]="14" />
-                {{ etiquetaVolver() }}
-              </a>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                <a class="volver" [routerLink]="rutaVolver()">
+                  <app-icono nombre="flecha" [tamano]="14" />
+                  {{ etiquetaVolver() }}
+                </a>
+                @if (f.codigo) {
+                  <a
+                    class="btn btn-secondary btn-sm"
+                    [routerLink]="rutaMapa()"
+                    [queryParams]="{ codigo: f.codigo }"
+                  >
+                    <app-icono nombre="mapa" [tamano]="14" />
+                    Ver en el mapa
+                  </a>
+                }
+              </div>
               <span class="cabecera-meta"><app-estado-badge [estado]="f.estado" /></span>
               <h2>{{ f.titulo ?? 'Proyecto sin título' }}</h2>
               <p class="cabecera-autor">

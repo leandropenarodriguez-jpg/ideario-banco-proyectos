@@ -17,6 +17,8 @@ export interface UsuarioSesion {
    * botones que le responderán 403.
    */
   readonly nivelSuperior: boolean;
+  /** Docente a cargo elegido por el estudiante al registrarse, si aplica. */
+  readonly tutorId?: string | number | null;
 }
 
 const CLAVE_TOKEN = 'ideario.token';

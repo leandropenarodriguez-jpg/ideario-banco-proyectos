@@ -43,6 +43,10 @@ export class ProyectoPublico {
     (this.ruta.snapshot.data['etiquetaVolver'] as string | undefined) ??
     (this.dentroDeProyectos ? 'Volver a proyectos' : 'Volver al repositorio');
 
+  protected readonly rutaMapa =
+    (this.ruta.snapshot.data['rutaMapa'] as string | undefined) ??
+    (this.dentroDeProyectos ? '/admin/mapa' : '/mapa');
+
   protected readonly estado = signal<EstadoPantalla>('cargando');
   protected readonly mensajeError = signal('');
   protected readonly ficha = signal<FichaPublica | null>(null);

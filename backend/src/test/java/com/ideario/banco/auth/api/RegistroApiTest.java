@@ -243,6 +243,66 @@ class RegistroApiTest extends IntegracionApiTest {
                         .value(org.hamcrest.Matchers.greaterThan(0)));
     }
 
+    @Test
+    void elCatalogoDeDocentesSeLeeSinSesionSinExponerCorreos() throws Exception {
+        datos.crearUsuario(
+                "marta.docente@unimagdalena.edu.co", "Marta Villalba", PASSWORD_VALIDA,
+                RoleName.PROFESOR, true, "aprobada");
+        datos.crearUsuario(
+                "pendiente.docente@unimagdalena.edu.co", "Docente Pendiente", PASSWORD_VALIDA,
+                RoleName.PROFESOR, true, "pendiente");
+
+        String cuerpo = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/v1/tutores"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nombre").value("Marta Villalba"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(cuerpo).doesNotContain("marta.docente@unimagdalena.edu.co");
+    }
+
+    @Test
+    void elEstudianteRegistraSuDocenteACargoYRechazaUnoNoValido() throws Exception {
+        long profesorId = datos.crearUsuario(
+                "docente.registro@unimagdalena.edu.co", "Rafael Zuleta", PASSWORD_VALIDA,
+                RoleName.PROFESOR, true, "aprobada");
+        long otroEstudianteId = datos.crearUsuario(
+                "par.estudiante@unimagdalena.edu.co", "Otro Estudiante", PASSWORD_VALIDA,
+                RoleName.ESTUDIANTE, true, "aprobada");
+
+        mockMvc.perform(post("/api/v1/auth/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"Estudiante Con Tutor","email":"con.tutor@unimagdalena.edu.co",
+                                 "password":"%s","rol":"ESTUDIANTE",
+                                 "institucion":"Universidad del Magdalena",
+                                 "programa":"Ingeniería de Sistemas","municipioId":"%d",
+                                 "aceptaTerminos":true,"autorizaTratamiento":true,
+                                 "tutorId":%d}
+                                """.formatted(PASSWORD_VALIDA, municipioId, profesorId)))
+                .andExpect(status().isCreated());
+
+        Long tutorGuardado = jdbcTemplate.queryForObject("""
+                SELECT p.tutor_id FROM profiles p
+                JOIN users u ON u.id = p.user_id
+                WHERE u.email = ?
+                """, Long.class, "con.tutor@unimagdalena.edu.co");
+        assertThat(tutorGuardado).isEqualTo(profesorId);
+
+        mockMvc.perform(post("/api/v1/auth/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"Estudiante Mal Tutor","email":"mal.tutor@unimagdalena.edu.co",
+                                 "password":"%s","rol":"ESTUDIANTE",
+                                 "institucion":"Universidad del Magdalena",
+                                 "programa":"Ingeniería de Sistemas","municipioId":"%d",
+                                 "aceptaTerminos":true,"autorizaTratamiento":true,
+                                 "tutorId":%d}
+                                """.formatted(PASSWORD_VALIDA, municipioId, otroEstudianteId)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
     /** Abrir la lectura no abre nada más: el resto de la API sigue cerrado. */
     @Test
     void abrirMunicipiosNoAbreElRestoDeLaApi() throws Exception {

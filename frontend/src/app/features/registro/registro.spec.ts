@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 
 import { RegistroService } from '../../core/data/registro.service';
 import { TaxonomiaService } from '../../core/data/taxonomia.service';
+import { TutoresService } from '../../core/data/tutores.service';
 import { TipoAutor } from '../../core/models/modelos';
 import { Registro } from './registro';
 
@@ -15,12 +16,14 @@ interface RegistroExpuesto {
   institucion: string;
   programa: string;
   municipioId: string;
+  tutorId: WritableSignal<string>;
   rol: WritableSignal<TipoAutor>;
   contrasena: WritableSignal<string>;
   confirmacion: WritableSignal<string>;
   aceptaTerminos: WritableSignal<boolean>;
   autorizaTratamiento: WritableSignal<boolean>;
   enviando: WritableSignal<boolean>;
+  puedeEnviar(): boolean;
   enviar(): Promise<void>;
 }
 
@@ -81,5 +84,61 @@ describe('Registro', () => {
     expect(componente.aceptaTerminos()).toBe(true);
     expect(componente.autorizaTratamiento()).toBe(true);
     expect(componente.enviando()).toBe(false);
+  });
+
+  it('fija Universidad del Magdalena y exige docente a cargo cuando un estudiante se registra con docentes activos', async () => {
+    const registrar = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RegistroService, useValue: { registrar } },
+        {
+          provide: TaxonomiaService,
+          useValue: { obtenerMunicipios: () => Promise.resolve([]) },
+        },
+        {
+          provide: TutoresService,
+          useValue: {
+            listar: () =>
+              Promise.resolve([
+                {
+                  id: '9',
+                  nombre: 'Marta Villalba',
+                  institucion: 'Universidad del Magdalena',
+                  programa: 'Biología Marina',
+                },
+              ]),
+          },
+        },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: ActivatedRoute, useValue: {} },
+      ],
+    });
+    const componente = TestBed.createComponent(Registro).componentInstance as unknown as RegistroExpuesto;
+    await Promise.resolve();
+
+    expect(componente.institucion).toBe('Universidad del Magdalena');
+    componente.nombre = 'Esteban Rojas';
+    componente.correo = 'esteban.rojas@unimagdalena.edu.co';
+    componente.programa = 'Ingeniería de Sistemas';
+    componente.municipioId = '47001';
+    componente.contrasena.set('Ideario.2026.Segura');
+    componente.confirmacion.set('Ideario.2026.Segura');
+    componente.aceptaTerminos.set(true);
+    componente.autorizaTratamiento.set(true);
+
+    expect(componente.puedeEnviar()).toBe(false);
+
+    componente.tutorId.set('9');
+    expect(componente.puedeEnviar()).toBe(true);
+
+    await componente.enviar();
+
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rol: 'estudiante',
+        institucion: 'Universidad del Magdalena',
+        tutorId: '9',
+      }),
+    );
   });
 });

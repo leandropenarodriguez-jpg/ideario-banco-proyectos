@@ -43,7 +43,8 @@ public class AuthController {
                 solicitud.programa(),
                 solicitud.municipioId(),
                 solicitud.aceptaTerminos(),
-                solicitud.autorizaTratamiento()));
+                solicitud.autorizaTratamiento(),
+                solicitud.tutorId()));
         return ResponseEntity.created(URI.create("/api/v1/auth/yo")).body(creado);
     }
 

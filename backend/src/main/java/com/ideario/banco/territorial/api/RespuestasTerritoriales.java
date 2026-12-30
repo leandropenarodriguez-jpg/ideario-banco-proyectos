@@ -24,10 +24,22 @@ public final class RespuestasTerritoriales {
     public record Listado<T>(List<T> content, Pagina page) {
     }
 
-    public record Configuracion(String styleUrl) {
+    public record LimitesIniciales(double oeste, double sur, double este, double norte) {
+    }
+
+    public record Configuracion(
+            String styleUrl,
+            String attribution,
+            LimitesIniciales limitesIniciales) {
+
+        private static final LimitesIniciales CARIBE_COLOMBIANO =
+                new LimitesIniciales(-76.5, 7.4, -71.0, 12.6);
 
         public static Configuracion de(MapaTerritorialProperties propiedades) {
-            return new Configuracion(propiedades.styleUrl().toString());
+            return new Configuracion(
+                    propiedades.styleUrl().toString(),
+                    "OpenFreeMap · OpenStreetMap · DANE",
+                    CARIBE_COLOMBIANO);
         }
     }
 
@@ -192,6 +204,8 @@ public final class RespuestasTerritoriales {
             String codigo,
             String titulo,
             String estado,
+            String autorId,
+            String tutorId,
             Categoria categoria,
             MunicipioMarcador municipio,
             String departamento,
@@ -206,6 +220,7 @@ public final class RespuestasTerritoriales {
             return new ProyectoMinimo(
                     identificador(proyecto.id()), proyecto.codigo(), proyecto.titulo(),
                     proyecto.estado(),
+                    identificador(proyecto.autorId()), identificador(proyecto.tutorId()),
                     Categoria.de(proyecto.categoria()), MunicipioMarcador.de(proyecto.municipio()),
                     proyecto.departamento(), proyecto.resumen(), proyecto.autor(), proyecto.tipo(),
                     proyecto.ano(),
@@ -278,6 +293,8 @@ public final class RespuestasTerritoriales {
             String codigo,
             String titulo,
             String estado,
+            String autorId,
+            String tutorId,
             String autor,
             String grupo,
             Categoria categoria,
@@ -301,6 +318,7 @@ public final class RespuestasTerritoriales {
                     lugar.latitud(), lugar.longitud());
             return new ProyectoDetalle(
                     identificador(ficha.id()), ficha.codigo(), ficha.titulo(), ficha.estado(),
+                    identificador(ficha.autorId()), identificador(ficha.tutorId()),
                     ficha.autor(),
                     ficha.grupo(), Categoria.de(ficha.categoria()), ficha.tipo(),
                     new Fechas(ficha.creadoEl(), ficha.recibidoEl(), ficha.publicadoEl()),

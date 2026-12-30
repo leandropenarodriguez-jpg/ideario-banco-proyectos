@@ -40,7 +40,11 @@
             </p>
           </div>
 
-          <div class="cabecera-acciones">
+          <div class="cabecera-acciones" style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <a class="btn btn-secondary btn-sm" routerLink="/autor/mapa">
+              <app-icono nombre="mapa" [tamano]="14" />
+              Ver en el mapa
+            </a>
             <a class="btn btn-secondary btn-sm" routerLink="/autor/validacion">
               <app-icono nombre="validacion" [tamano]="14" />
               Cola de revisión

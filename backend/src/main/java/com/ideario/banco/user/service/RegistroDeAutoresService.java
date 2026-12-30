@@ -77,12 +77,44 @@ public class RegistroDeAutoresService {
             Long municipioId,
             boolean aceptaTerminos,
             boolean autorizaTratamiento) {
+        return registrar(nombre, correo, password, rol, institucion, programa,
+                municipioId, aceptaTerminos, autorizaTratamiento, null);
+    }
+
+    /**
+     * @param rol solo ESTUDIANTE o PROFESOR; {@code UserEntity.registrar} rechaza
+     *            ADMINISTRADOR por RN-002 aunque llegara hasta aquí
+     * @param tutorId docente a cargo elegido por un estudiante (opcional si aún no hay docentes)
+     * @return la cuenta creada, que queda pendiente de aprobación si es profesor
+     * @throws StateConflictException si el correo ya está registrado (RF-003)
+     */
+    @Transactional
+    public UserEntity registrar(
+            String nombre,
+            String correo,
+            String password,
+            RoleName rol,
+            String institucion,
+            String programa,
+            Long municipioId,
+            boolean aceptaTerminos,
+            boolean autorizaTratamiento,
+            Long tutorId) {
 
         // Sin las dos aceptaciones no hay alta: la autorización de tratamiento
         // es la base legal para guardar estos datos (Ley 1581).
         if (!aceptaTerminos || !autorizaTratamiento) {
             throw new BusinessRuleViolationException(
                     "Debe aceptar los términos y autorizar el tratamiento de datos para crear la cuenta");
+        }
+
+        Long tutorValidado = null;
+        if (rol == RoleName.ESTUDIANTE && tutorId != null) {
+            if (userRoleRepository.esProfesorVigente(tutorId).isEmpty()) {
+                throw new BusinessRuleViolationException(
+                        "El docente a cargo seleccionado no corresponde a un profesor activo y aprobado");
+            }
+            tutorValidado = tutorId;
         }
 
         String correoNormalizado = correo.strip();
@@ -106,8 +138,12 @@ public class RegistroDeAutoresService {
                         .orElseThrow(() -> new IllegalStateException("Falta el rol " + rol))
                         .getId()));
 
+        String institucionEfectiva = (institucion == null || institucion.isBlank())
+                ? "Universidad del Magdalena"
+                : institucion.strip();
         ProfileEntity perfil = ProfileEntity.crearPara(usuario.getId());
-        perfil.actualizar(municipioId, institucion, programa);
+        perfil.actualizar(municipioId, institucionEfectiva, programa);
+        perfil.asignarTutor(tutorValidado);
         profileRepository.save(perfil);
 
         // RN-008 y Planeación §19.7: queda constancia de qué versión aceptó.

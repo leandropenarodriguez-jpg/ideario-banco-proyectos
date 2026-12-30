@@ -113,9 +113,10 @@ final class DatosDemo {
     }
 
     /**
-     * Los ocho proyectos publicados se reparten en 32 lugares. Hay dos
-     * proyectos por departamento y siete municipios distintos en cada uno de
-     * los cuatro departamentos representados por las universidades demo.
+     * Los ocho proyectos publicados se reparten en 32 lugares comunitarios del
+     * territorio Caribe. Todos los autores pertenecen a la Universidad del
+     * Magdalena y desarrollan sus proyectos de intervención en distintas
+     * comunidades de la región.
      */
     static final List<CoberturaDemo> COBERTURAS_TERRITORIALES = List.of(
             new CoberturaDemo(
@@ -180,28 +181,28 @@ final class DatosDemo {
     static final List<Autor> AUTORES = List.of(
             new Autor("Laura Meza", "laura.meza@unimagdalena.edu.co", RoleName.ESTUDIANTE,
                     "Universidad del Magdalena", "Ingeniería Ambiental", SANTA_MARTA, false),
-            new Autor("Camilo Barros", "camilo.barros@uniatlantico.edu.co", RoleName.ESTUDIANTE,
-                    "Universidad del Atlántico", "Ingeniería de Sistemas", BARRANQUILLA, false),
-            new Autor("Yuliana Cantillo", "yuliana.cantillo@uniguajira.edu.co", RoleName.ESTUDIANTE,
-                    "Universidad de La Guajira", "Trabajo Social", RIOHACHA, false),
-            new Autor("Andrés Pumarejo", "andres.pumarejo@unicesar.edu.co", RoleName.ESTUDIANTE,
-                    "Universidad Popular del Cesar", "Ingeniería Agronómica", VALLEDUPAR, false),
+            new Autor("Camilo Barros", "camilo.barros@unimagdalena.edu.co", RoleName.ESTUDIANTE,
+                    "Universidad del Magdalena", "Ingeniería de Sistemas", SANTA_MARTA, false),
+            new Autor("Yuliana Cantillo", "yuliana.cantillo@unimagdalena.edu.co", RoleName.ESTUDIANTE,
+                    "Universidad del Magdalena", "Antropología", SANTA_MARTA, false),
+            new Autor("Andrés Pumarejo", "andres.pumarejo@unimagdalena.edu.co", RoleName.ESTUDIANTE,
+                    "Universidad del Magdalena", "Ingeniería Agronómica", SANTA_MARTA, false),
             new Autor("Daniela Ospino", "daniela.ospino@unimagdalena.edu.co", RoleName.ESTUDIANTE,
                     "Universidad del Magdalena", "Enfermería", SANTA_MARTA, false),
-            new Autor("Jhon Movilla", "jhon.movilla@uninorte.edu.co", RoleName.ESTUDIANTE,
-                    "Universidad del Norte", "Ingeniería Industrial", BARRANQUILLA, false),
-            new Autor("Keila Epiayú", "keila.epiayu@uniguajira.edu.co", RoleName.ESTUDIANTE,
-                    "Universidad de La Guajira", "Licenciatura en Ciencias Naturales", RIOHACHA, false),
-            new Autor("Sebastián Daza", "sebastian.daza@unicesar.edu.co", RoleName.ESTUDIANTE,
-                    "Universidad Popular del Cesar", "Administración de Empresas", VALLEDUPAR, false),
+            new Autor("Jhon Movilla", "jhon.movilla@unimagdalena.edu.co", RoleName.ESTUDIANTE,
+                    "Universidad del Magdalena", "Ingeniería Industrial", SANTA_MARTA, false),
+            new Autor("Keila Epiayú", "keila.epiayu@unimagdalena.edu.co", RoleName.ESTUDIANTE,
+                    "Universidad del Magdalena", "Licenciatura en Ciencias Naturales", SANTA_MARTA, false),
+            new Autor("Sebastián Daza", "sebastian.daza@unimagdalena.edu.co", RoleName.ESTUDIANTE,
+                    "Universidad del Magdalena", "Administración de Empresas", SANTA_MARTA, false),
             new Autor("Marta Villalba", "marta.villalba@unimagdalena.edu.co", RoleName.PROFESOR,
                     "Universidad del Magdalena", "Biología Marina", SANTA_MARTA, false),
-            new Autor("Rafael Zuleta", "rafael.zuleta@uniatlantico.edu.co", RoleName.PROFESOR,
-                    "Universidad del Atlántico", "Ingeniería Química", BARRANQUILLA, false),
-            new Autor("Norelis Brito", "norelis.brito@uniguajira.edu.co", RoleName.PROFESOR,
-                    "Universidad de La Guajira", "Antropología", RIOHACHA, true),
-            new Autor("Hernán Maestre", "hernan.maestre@unicesar.edu.co", RoleName.PROFESOR,
-                    "Universidad Popular del Cesar", "Ciencias Agropecuarias", VALLEDUPAR, true));
+            new Autor("Rafael Zuleta", "rafael.zuleta@unimagdalena.edu.co", RoleName.PROFESOR,
+                    "Universidad del Magdalena", "Ingeniería Ambiental y Sanitaria", SANTA_MARTA, false),
+            new Autor("Norelis Brito", "norelis.brito@unimagdalena.edu.co", RoleName.PROFESOR,
+                    "Universidad del Magdalena", "Antropología", SANTA_MARTA, true),
+            new Autor("Hernán Maestre", "hernan.maestre@unimagdalena.edu.co", RoleName.PROFESOR,
+                    "Universidad del Magdalena", "Ingeniería Agronómica", SANTA_MARTA, true));
 
     static final List<Proyecto> PROYECTOS = List.of(
             new Proyecto("Monitoreo comunitario de la calidad del agua en la Ciénaga Grande de Santa Marta",

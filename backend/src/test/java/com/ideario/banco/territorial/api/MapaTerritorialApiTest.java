@@ -102,6 +102,48 @@ class MapaTerritorialApiTest extends IntegracionApiTest {
     }
 
     @Test
+    void elProfesorVeEnElMapaLosProyectosDeSusEstudiantesPeroNoLosDeOtros() throws Exception {
+        long otroEstudiante = datos.crearUsuario(
+                "otro.est.mapa@unimagdalena.edu.co", "Otro Estudiante", PASSWORD,
+                RoleName.ESTUDIANTE, true, "aprobada");
+        long proyectoTutorado = datos.crearProyecto(
+                "PRY-MAPA-TUTORADO", "Proyecto acompañado", autorId, "enviado");
+        jdbcTemplate.update(
+                "UPDATE projects SET tutor_id = ? WHERE id = ?", otroId, proyectoTutorado);
+        datos.crearProyecto(
+                "PRY-MAPA-AJENO", "Proyecto sin este tutor", otroEstudiante, "enviado");
+
+        // El profesor ve su proyecto asignado y no el del estudiante ajeno.
+        mockMvc.perform(get("/api/v1/mapa/municipios")
+                        .header("Authorization", "Bearer " + acceso(OTRO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cobertura.proyectosVisibles").value(1));
+
+        mockMvc.perform(get("/api/v1/mapa/proyectos/PRY-MAPA-TUTORADO")
+                        .header("Authorization", "Bearer " + acceso(OTRO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigo").value("PRY-MAPA-TUTORADO"))
+                .andExpect(jsonPath("$.autorId").value(String.valueOf(autorId)))
+                .andExpect(jsonPath("$.tutorId").value(String.valueOf(otroId)));
+
+        mockMvc.perform(get("/api/v1/mapa/proyectos/PRY-MAPA-AJENO")
+                        .header("Authorization", "Bearer " + acceso(OTRO)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void laConfiguracionDelMapaIncluyeLimitesInicialesDelCaribe() throws Exception {
+        mockMvc.perform(get("/api/v1/mapa/configuracion"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.styleUrl").isNotEmpty())
+                .andExpect(jsonPath("$.attribution").isNotEmpty())
+                .andExpect(jsonPath("$.limitesIniciales.oeste").isNumber())
+                .andExpect(jsonPath("$.limitesIniciales.sur").isNumber())
+                .andExpect(jsonPath("$.limitesIniciales.este").isNumber())
+                .andExpect(jsonPath("$.limitesIniciales.norte").isNumber());
+    }
+
+    @Test
     void laFichaPublicaExponeAdjuntosYContribucionesValidadasConIdsString() throws Exception {
         long proyecto = publicado("PRY-MAPA-FICHA", "Ficha pública", autorId);
         long declaracion = declararOds(proyecto, 11);

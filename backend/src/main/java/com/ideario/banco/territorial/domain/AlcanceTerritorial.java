@@ -6,6 +6,7 @@ public record AlcanceTerritorial(Tipo tipo, Long actorId) {
     public enum Tipo {
         PUBLICO,
         AUTOR,
+        PROFESOR,
         ADMINISTRADOR
     }
 
@@ -15,6 +16,10 @@ public record AlcanceTerritorial(Tipo tipo, Long actorId) {
 
     public static AlcanceTerritorial autor(long actorId) {
         return new AlcanceTerritorial(Tipo.AUTOR, actorId);
+    }
+
+    public static AlcanceTerritorial profesor(long actorId) {
+        return new AlcanceTerritorial(Tipo.PROFESOR, actorId);
     }
 
     public static AlcanceTerritorial administrador(long actorId) {

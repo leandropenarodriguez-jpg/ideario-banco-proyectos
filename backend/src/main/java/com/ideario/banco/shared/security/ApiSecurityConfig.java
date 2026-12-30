@@ -58,6 +58,12 @@ public class ApiSecurityConfig {
      */
     static final String RUTA_TERRITORIO = "/api/v1/geo/territorio";
     static final String RUTA_CATALOGO_ODS = "/api/v1/ods";
+    /**
+     * Profesores vigentes disponibles como docentes a cargo durante el registro
+     * público de estudiantes. Solo expone id, nombre, institución y programa
+     * (sin correos ni estados de cuenta, RN-010).
+     */
+    static final String RUTA_TUTORES = "/api/v1/tutores";
 
     /**
      * Repositorio público (RF-022, RF-023). Se declaran <strong>una por una</strong>
@@ -122,6 +128,7 @@ public class ApiSecurityConfig {
                         .requestMatchers(HttpMethod.GET, RUTA_MUNICIPIOS).permitAll()
                         .requestMatchers(HttpMethod.GET, RUTA_TERRITORIO).permitAll()
                         .requestMatchers(HttpMethod.GET, RUTA_CATALOGO_ODS).permitAll()
+                        .requestMatchers(HttpMethod.GET, RUTA_TUTORES).permitAll()
                         .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_PROYECTOS).permitAll()
                         .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_PROYECTO).permitAll()
                         .requestMatchers(HttpMethod.GET, RUTA_PUBLICA_ADJUNTO).permitAll()
@@ -151,7 +158,7 @@ public class ApiSecurityConfig {
                                 HttpStatus.FORBIDDEN, "No tiene permisos para realizar esta operación")))
                 // Dos presupuestos con nombres propios en OncePerRequestFilter: el de
                 // acceso defiende contraseñas y el público protege los endpoints
-                // anónimos (repositorio, mapa, geografía y catálogo ODS).
+                // anónimos (repositorio, mapa, geografía, catálogo ODS y docentes).
                 .addFilterBefore(
                         new FiltroDeControlDeTasa(
                                 "autenticacion",
@@ -169,7 +176,8 @@ public class ApiSecurityConfig {
                                         RUTA_CATALOGO_ODS,
                                         RUTA_INDICADORES_ODS,
                                         RUTA_MUNICIPIOS,
-                                        RUTA_TERRITORIO),
+                                        RUTA_TERRITORIO,
+                                        RUTA_TUTORES),
                                 Set.of(PREFIJO_PUBLICO, PREFIJO_MAPA),
                                 objectMapper),
                         BearerTokenAuthenticationFilter.class)

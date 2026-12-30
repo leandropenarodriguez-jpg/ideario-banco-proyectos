@@ -30,6 +30,9 @@ public class ProfileEntity extends AuditableEntity {
     @Column(name = "academic_program", length = 255)
     private String academicProgram;
 
+    @Column(name = "tutor_id")
+    private Long tutorId;
+
     protected ProfileEntity() {
     }
 
@@ -47,6 +50,11 @@ public class ProfileEntity extends AuditableEntity {
         this.municipalityId = municipalityId;
         this.institution = normalizar(institution);
         this.academicProgram = normalizar(academicProgram);
+    }
+
+    /** Vincula al estudiante con el profesor a cargo elegido al registrarse. */
+    public void asignarTutor(Long tutorId) {
+        this.tutorId = tutorId;
     }
 
     private static String normalizar(String valor) {
@@ -75,6 +83,10 @@ public class ProfileEntity extends AuditableEntity {
 
     public String getAcademicProgram() {
         return academicProgram;
+    }
+
+    public Long getTutorId() {
+        return tutorId;
     }
 
     @Override

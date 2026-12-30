@@ -1,12 +1,14 @@
-import { Signal, WritableSignal } from '@angular/core';
+import { Signal, WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { NEVER, of } from 'rxjs';
 
+import { SesionService } from '../../core/auth/sesion.service';
 import { MapaService } from '../../core/data/mapa.service';
 import { OdsService } from '../../core/data/ods.service';
 import {
   ConfiguracionMapa,
+  DetalleProyectoMapa,
   FiltroTerritorial,
   ProyectoEnMapa,
   RegionTerritorial,
@@ -781,6 +783,138 @@ describe('MapaTerritorial', () => {
     // Con siete detrás, ninguno es «el» de esa posición: la gota no abre ficha.
     expect(gota.properties?.['codigo']).toBe('');
 
+    fixture.destroy();
+  });
+
+  it('enruta al profesor hacia revisión docente al abrir un proyecto privado de un estudiante y conserva el shell en publicados', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: {
+                fichaPrivada: 'autor',
+                basePublica: '/autor/repositorio',
+                rutaRepositorio: '/autor/repositorio',
+              },
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
+        {
+          provide: SesionService,
+          useValue: {
+            usuario: signal({
+              id: '10',
+              nombre: 'Marta Villalba',
+              correo: 'marta.villalba@unimagdalena.edu.co',
+              rol: 'profesor',
+              nivelSuperior: false,
+            }),
+          },
+        },
+        {
+          provide: MapaService,
+          useValue: {
+            configuracion: () => NEVER,
+            municipios: () => NEVER,
+            departamentos: () => NEVER,
+            proyectos: () => NEVER,
+            indicadores: () => NEVER,
+            limites: () => NEVER,
+            detalle: () => NEVER,
+            filtros: () => of(PAGINA_VACIA),
+          },
+        },
+        { provide: OdsService, useValue: { catalogo: () => Promise.resolve([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(MapaTerritorial);
+    const componente = fixture.componentInstance as unknown as {
+      rutaDeFicha(p: Partial<DetalleProyectoMapa>): readonly unknown[] | null;
+      etiquetaDeFicha(p: Partial<DetalleProyectoMapa>): string;
+    };
+
+    expect(
+      componente.rutaDeFicha({ id: '44', codigo: 'PRY-EST-1', estado: 'enviado', autorId: '2' }),
+    ).toEqual(['/autor/validacion', '44']);
+    expect(
+      componente.etiquetaDeFicha({ id: '44', codigo: 'PRY-EST-1', estado: 'enviado', autorId: '2' }),
+    ).toBe('Revisar proyecto del estudiante');
+
+    expect(
+      componente.rutaDeFicha({ id: '55', codigo: 'PRY-PROF-1', estado: 'borrador', autorId: '10' }),
+    ).toEqual(['/autor/proyectos', '55', 'editar']);
+
+    expect(
+      componente.rutaDeFicha({ id: '66', codigo: 'PRY-PUB-1', estado: 'publicado', autorId: '2' }),
+    ).toEqual(['/autor/repositorio', 'PRY-PUB-1']);
+
+    fixture.destroy();
+  });
+
+  it('activa cartografía simplificada cuando fallan las teselas externas sin bloquear el mapa', () => {
+    const { fixture, componente } = crearComponente(false);
+    const interno = componente as unknown as {
+      alErrorMapa(evento: { target?: unknown }): void;
+      usandoCartografiaRespaldo(): boolean;
+      estadoBaseMapa(): string;
+    };
+    let estiloAplicado: unknown = null;
+    const mapaFalso = {
+      on: () => mapaFalso,
+      off: () => mapaFalso,
+      setStyle: (estilo: unknown) => {
+        estiloAplicado = estilo;
+        return mapaFalso;
+      },
+    };
+
+    interno.alErrorMapa({ target: mapaFalso });
+
+    expect(interno.usandoCartografiaRespaldo()).toBe(true);
+    expect(interno.estadoBaseMapa()).toBe('datos');
+    expect(estiloAplicado).toMatchObject({ version: 8 });
+    fixture.destroy();
+  });
+
+  it('abre directamente la ficha del proyecto cuando llega ?codigo= en la URL', async () => {
+    const codigosPedidos: string[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              data: { publico: true },
+              queryParamMap: convertToParamMap({ codigo: 'PRY-2026-0001' }),
+            },
+          },
+        },
+        {
+          provide: MapaService,
+          useValue: {
+            configuracion: () => NEVER,
+            municipios: () => NEVER,
+            departamentos: () => NEVER,
+            proyectos: () => NEVER,
+            indicadores: () => NEVER,
+            limites: () => NEVER,
+            detalle: (codigo: string) => {
+              codigosPedidos.push(codigo);
+              return of({ codigo, titulo: 'Proyecto Ciénaga', estado: 'publicado' });
+            },
+            filtros: () => of(PAGINA_VACIA),
+          },
+        },
+        { provide: OdsService, useValue: { catalogo: () => Promise.resolve([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(MapaTerritorial);
+    await Promise.resolve();
+
+    expect(codigosPedidos).toEqual(['PRY-2026-0001']);
     fixture.destroy();
   });
 

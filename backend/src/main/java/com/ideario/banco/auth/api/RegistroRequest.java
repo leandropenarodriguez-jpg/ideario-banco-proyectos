@@ -47,7 +47,9 @@ public record RegistroRequest(
         @AssertTrue(message = "Debe aceptar los términos y condiciones") boolean aceptaTerminos,
 
         @AssertTrue(message = "Debe autorizar el tratamiento de sus datos personales")
-        boolean autorizaTratamiento) {
+        boolean autorizaTratamiento,
+
+        Long tutorId) {
 
     /** Roles que el registro público puede pedir. No hay más, por diseño. */
     public enum RolDeAutor {

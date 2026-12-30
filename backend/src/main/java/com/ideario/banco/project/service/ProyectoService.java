@@ -151,13 +151,19 @@ public class ProyectoService {
         CuentaAutenticable autor = cuentaService.buscarPorId(autorId).orElseThrow(
                 () -> new ResourceNotFoundException("El autor no existe"));
         exigirQuePuedeSerAutor(autor);
-        if (tutorId != null) {
-            exigirTutorValido(tutorId, autorId);
+        Long tutorEfectivo = tutorId;
+        if (tutorEfectivo == null && autor.rol() == RoleName.ESTUDIANTE) {
+            tutorEfectivo = cuentaService.tutorDelPerfil(autorId)
+                    .filter(id -> !id.equals(autorId) && cuentaService.esProfesorVigente(id))
+                    .orElse(null);
+        }
+        if (tutorEfectivo != null) {
+            exigirTutorValido(tutorEfectivo, autorId);
         }
 
         ProjectEntity proyecto = ProjectEntity.crearBorrador(generarCodigo(), autorId);
         proyecto.anclarEnGrupo(grupoId);
-        proyecto.anclarTutorInicial(tutorId);
+        proyecto.anclarTutorInicial(tutorEfectivo);
         ProjectEntity guardado = projectRepository.save(proyecto);
 
         projectAuthorRepository.save(

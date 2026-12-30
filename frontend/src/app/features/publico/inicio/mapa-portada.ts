@@ -26,6 +26,10 @@ import { firstValueFrom } from 'rxjs';
 import { mensajeDeError } from '../../../core/data/api';
 import { LimitesParaMapa, limitesParaMapa } from '../../../core/data/encuadre-mapa';
 import { MapaService } from '../../../core/data/mapa.service';
+import {
+  LIMITES_CARIBE_POR_DEFECTO,
+  estiloCartograficoRespaldo,
+} from '../../../core/mapa/estilo-cartografico';
 import { IconografiaMapa } from '../../../core/mapa/iconografia-mapa';
 import {
   ConfiguracionMapa,
@@ -173,7 +177,10 @@ export class MapaPortada {
 
   protected readonly encuadreInicial = computed<LimitesParaMapa | undefined>(() => {
     const oficiales = this.configuracion()?.limitesIniciales;
-    return this.encuadreDelCaribe() ?? (oficiales ? limitesParaMapa(oficiales) : undefined);
+    return (
+      this.encuadreDelCaribe() ??
+      (oficiales ? limitesParaMapa(oficiales) : limitesParaMapa(LIMITES_CARIBE_POR_DEFECTO))
+    );
   });
 
   /** El título de la ficha aparece desde la lista, sin esperar al detalle. */
@@ -342,6 +349,8 @@ export class MapaPortada {
     }
   }
 
+  private usandoRespaldo = false;
+
   protected alCargarMapa(mapa: MapLibreMap): void {
     if (this.mapa !== mapa) {
       this.desenlazar();
@@ -355,6 +364,18 @@ export class MapaPortada {
     // cuando el contenedor aún no tenía su tamaño final, y con una caja ancha
     // y baja esa diferencia es la que dejaba el Caribe en una esquina.
     this.volverAlCaribe(0);
+  }
+
+  protected alErrorMapa(evento: { target?: unknown }): void {
+    const mapa = (evento.target as MapLibreMap | undefined) ?? this.mapa;
+    if (!mapa || this.usandoRespaldo) {
+      return;
+    }
+    this.usandoRespaldo = true;
+    this.mapa = mapa;
+    this.estiloListo = false;
+    mapa.on('style.load', this.alCargarEstilo);
+    mapa.setStyle(estiloCartograficoRespaldo());
   }
 
   private volverAlCaribe(duracion: number): void {

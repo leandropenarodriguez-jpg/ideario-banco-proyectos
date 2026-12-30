@@ -30,10 +30,15 @@ import type {
 } from 'maplibre-gl';
 import { Subject, catchError, firstValueFrom, forkJoin, map, of, switchMap, timer } from 'rxjs';
 
+import { SesionService } from '../../core/auth/sesion.service';
 import { mensajeDeError } from '../../core/data/api';
-import { limitesParaMapa } from '../../core/data/encuadre-mapa';
+import { LimitesParaMapa, limitesParaMapa } from '../../core/data/encuadre-mapa';
 import { MapaService, TipoFiltroMapa } from '../../core/data/mapa.service';
 import { OdsService } from '../../core/data/ods.service';
+import {
+  LIMITES_CARIBE_POR_DEFECTO,
+  estiloCartograficoRespaldo,
+} from '../../core/mapa/estilo-cartografico';
 import {
   IconografiaMapa,
   imagenDeGotaSegunSeleccion,
@@ -100,6 +105,7 @@ import {
   coleccionDeHexagonos,
   desgloseDeEstados,
   encuadreDeRegion,
+  encuadreDeRegiones,
   escalaDeCalor,
   pinturaDeBordeDepartamentos,
   pinturaDeBordeHexagonos,
@@ -347,6 +353,7 @@ export class MapaTerritorial {
   private readonly servicio = inject(MapaService);
   private readonly ods = inject(OdsService);
   private readonly iconografiaMapa = inject(IconografiaMapa);
+  private readonly sesion = inject(SesionService, { optional: true });
   private readonly ruta = inject(ActivatedRoute);
   private readonly destruir = inject(DestroyRef);
   private readonly consultas = new Subject<FiltroTerritorial>();
@@ -367,6 +374,8 @@ export class MapaTerritorial {
   private interaccionesMapaEnlazadas = false;
   private fuenteBaseLista = false;
   private encuadreInicialAplicado = false;
+  private codigoPendienteDeUrl: string | null = null;
+  private departamentoPendienteDeUrl: string | null = null;
   private zoomDelCalor: number | null = null;
   private zoomDeAgregados: number | null = null;
   private consultaVistaEstrecha: MediaQueryList | null = null;
@@ -493,18 +502,31 @@ export class MapaTerritorial {
   private readonly alCambiarVistaEstrecha = (evento: MediaQueryListEvent): void =>
     this.aplicarVistaEstrecha(evento.matches);
 
-  protected readonly esPublico = this.ruta.snapshot.data['publico'] === true;
+  protected readonly esPublico = this.ruta.snapshot?.data?.['publico'] === true;
   /**
    * Adónde lleva un proyecto que aún no está publicado, que depende de quién
    * mira y no de si hay sesión: el administrador va a la ficha administrativa
-   * y el autor al formulario de su propio proyecto. Viaja por datos de ruta,
-   * como `baseFicha` en el repositorio, y no por el rol de la sesión: el
-   * componente no tiene por qué saber quién es nadie, solo dónde vive.
+   * y el autor al formulario de su propio proyecto (o a revisión docente si el
+   * profesor abre un proyecto de uno de sus estudiantes).
    */
-  protected readonly fichaPrivada = this.ruta.snapshot.data['fichaPrivada'] as
+  protected readonly fichaPrivada = this.ruta.snapshot?.data?.['fichaPrivada'] as
     | 'admin'
     | 'autor'
     | undefined;
+  protected readonly basePublica =
+    (this.ruta.snapshot?.data?.['basePublica'] as string | undefined) ?? '/repositorio';
+  protected readonly rutaRepositorio =
+    (this.ruta.snapshot?.data?.['rutaRepositorio'] as string | undefined) ?? '/repositorio';
+  protected readonly usandoCartografiaRespaldo = signal(false);
+  protected readonly parametrosRepositorio = computed<Record<string, string>>(() => {
+    const f = this.filtro();
+    const params: Record<string, string> = {};
+    if (f.departamentoId) params['departamentoId'] = f.departamentoId;
+    if (f.municipioId) params['municipioId'] = f.municipioId;
+    if (f.categoriaId) params['categoriaId'] = f.categoriaId;
+    if (f.ano !== undefined) params['ano'] = String(f.ano);
+    return params;
+  });
   protected readonly movimientoReducido =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   protected readonly centro = CENTRO_CARIBE;
@@ -1065,6 +1087,40 @@ export class MapaTerritorial {
         this.observadorTamanoMapa = null;
       });
     });
+    effect(() => {
+      const limites = this.limitesTerritoriales();
+      const detalle = this.detalle();
+      this.revisionMapa();
+      untracked(() => {
+        if (this.departamentoPendienteDeUrl && limites) {
+          const destino = this.departamentoPendienteDeUrl;
+          this.departamentoPendienteDeUrl = null;
+          this.abrirDepartamento(destino);
+        }
+        if (this.codigoPendienteDeUrl && detalle && detalle.codigo === this.codigoPendienteDeUrl) {
+          const ubicacion = detalle.ubicacion;
+          if (ubicacion && limites) {
+            const region = limites.departamentos.find((d) => d.id === ubicacion.departamento.id);
+            if (region && this.departamentoAbierto()?.id !== region.id) {
+              this.departamentoAbierto.set(region);
+              this.filtro.update((actual) => ({ ...actual, departamentoId: region.id }));
+              this.consultar(this.filtro());
+            }
+          }
+          if (ubicacion && this.mapa) {
+            this.codigoPendienteDeUrl = null;
+            this.encuadreInicialAplicado = true;
+            this.mapa.easeTo({
+              center: [ubicacion.longitud, ubicacion.latitud],
+              zoom: Math.max(this.zoomActual(), 10.5),
+              duration: this.movimientoReducido ? 0 : 480,
+            });
+          } else if (!ubicacion) {
+            this.codigoPendienteDeUrl = null;
+          }
+        }
+      });
+    });
     this.configurarConsultas();
     this.destruir.onDestroy(() => {
       this.cancelarTimeoutCargaMapa();
@@ -1076,6 +1132,7 @@ export class MapaTerritorial {
       this.cargarColores();
       this.configurarVistaEstrecha();
     });
+    this.aplicarParametrosInicialesDeUrl();
     void this.cargarConfiguracion();
     void this.cargarOpciones();
     void this.cargarCatalogoOds();
@@ -1083,6 +1140,42 @@ export class MapaTerritorial {
     // los tres modos, así que el territorio hace falta desde el primer pintado.
     void this.cargarLimitesTerritoriales();
     this.consultar(this.filtro());
+    if (this.codigoPendienteDeUrl) {
+      this.abrirDetalle(this.codigoPendienteDeUrl);
+    }
+  }
+
+  private aplicarParametrosInicialesDeUrl(): void {
+    const params = this.ruta.snapshot?.queryParamMap;
+    if (!params) {
+      return;
+    }
+    const inicial: FiltroTerritorial = {};
+    const departamentoId = params.get('departamentoId')?.trim();
+    const municipioId = params.get('municipioId')?.trim();
+    const categoriaId = params.get('categoriaId')?.trim();
+    const anoTexto = params.get('ano')?.trim();
+    const codigo = params.get('codigo')?.trim();
+
+    if (departamentoId) {
+      inicial.departamentoId = departamentoId;
+      this.departamentoPendienteDeUrl = departamentoId;
+    }
+    if (municipioId) {
+      inicial.municipioId = municipioId;
+    }
+    if (categoriaId) {
+      inicial.categoriaId = categoriaId;
+    }
+    if (anoTexto && /^\d{4}$/.test(anoTexto)) {
+      inicial.ano = Number(anoTexto);
+    }
+    if (Object.keys(inicial).length) {
+      this.filtro.set(inicial);
+    }
+    if (codigo) {
+      this.codigoPendienteDeUrl = codigo;
+    }
   }
 
   protected alIniciarCargaMapa(evento: EventoCargaEstiloMapa): void {
@@ -1095,34 +1188,41 @@ export class MapaTerritorial {
 
   protected alCargarMapa(mapa: MapLibreMap): void {
     this.enlazarMapa(mapa);
-    // `load` no se emite hasta que el estilo está interpretado, así que aquí ya
-    // se puede montar. Se marca por si `style.load` ocurrió antes de que nos
-    // suscribiéramos: sin esto, ese arranque se quedaría sin capas.
+    // `load` no se emite hasta que el estilo y las teselas iniciales terminaron
+    // de cargar, así que el lienzo ya está operativo (incluidos estilos locales
+    // o de respaldo sin fuentes de teselas externas).
     this.estiloInterpretado = true;
+    this.fuenteBaseLista = true;
     this.prepararEstiloMapa();
     mapa.resize();
     this.encuadrarTerritorio(mapa);
-    if (this.fuenteBaseLista) {
-      this.cancelarTimeoutCargaMapa();
-      this.estadoBaseMapa.set('datos');
-      this.mensajeBaseMapa.set('');
-    } else {
-      this.programarTimeoutCargaMapa();
+    this.cancelarTimeoutCargaMapa();
+    this.estadoBaseMapa.set('datos');
+    this.mensajeBaseMapa.set('');
+  }
+
+  private limitesDeEncuadreInicial(): LimitesParaMapa {
+    const configurados = this.configuracion()?.limitesIniciales;
+    if (configurados) {
+      return limitesParaMapa(configurados);
     }
+    const delCaribe = encuadreDeRegiones(this.limitesTerritoriales()?.departamentos ?? []);
+    if (delCaribe) {
+      return delCaribe;
+    }
+    return limitesParaMapa(LIMITES_CARIBE_POR_DEFECTO);
   }
 
   /**
-   * El encuadre inicial lo declara el servidor. Se aplica una sola vez: repetirlo
-   * devolvería al usuario al Caribe cada vez que el estilo se recarga, y alejarse
-   * a mirar el resto del país es algo que se le permite expresamente.
+   * El encuadre inicial lo declara el servidor (con respaldo del Caribe si aún
+   * no llegó). Se aplica una sola vez para no arrebatar la cámara al usuario.
    */
   private encuadrarTerritorio(mapa: MapLibreMap): void {
-    const limites = this.configuracion()?.limitesIniciales;
-    if (!limites || this.encuadreInicialAplicado) {
+    if (this.encuadreInicialAplicado || this.codigoPendienteDeUrl) {
       return;
     }
     this.encuadreInicialAplicado = true;
-    mapa.fitBounds(limitesParaMapa(limites), {
+    mapa.fitBounds(this.limitesDeEncuadreInicial(), {
       padding: 32,
       duration: 0,
       pitch: this.inclinacionInicial,
@@ -1140,7 +1240,6 @@ export class MapaTerritorial {
     if (mapaDelEvento) {
       this.enlazarMapa(mapaDelEvento);
     }
-    const configuracion = this.configuracion();
     if (
       mapaDelEvento &&
       this.esFuenteBase(evento.sourceId, mapaDelEvento) &&
@@ -1154,10 +1253,27 @@ export class MapaTerritorial {
     }
   }
 
+  private activarCartografiaRespaldo(): boolean {
+    if (!this.mapa || this.usandoCartografiaRespaldo()) {
+      return false;
+    }
+    this.usandoCartografiaRespaldo.set(true);
+    this.fuenteBaseLista = true;
+    this.estiloInterpretado = false;
+    this.cancelarTimeoutCargaMapa();
+    this.estadoBaseMapa.set('datos');
+    this.mensajeBaseMapa.set('');
+    this.mapa.setStyle(estiloCartograficoRespaldo());
+    return true;
+  }
+
   protected alErrorMapa(evento: MapLibreErrorEvent): void {
     const mapaDelEvento = evento.target as MapLibreMap | undefined;
     if (mapaDelEvento) {
       this.enlazarMapa(mapaDelEvento);
+    }
+    if (this.activarCartografiaRespaldo()) {
+      return;
     }
     this.fuenteBaseLista = false;
     this.cancelarTimeoutCargaMapa();
@@ -1190,6 +1306,7 @@ export class MapaTerritorial {
       void this.cargarConfiguracion();
       return;
     }
+    this.usandoCartografiaRespaldo.set(false);
     this.estadoBaseMapa.set('cargando');
     this.fuenteBaseLista = false;
     this.mensajeBaseMapa.set('');
@@ -2240,11 +2357,10 @@ export class MapaTerritorial {
   }
 
   private volverAlEncuadreInicial(): void {
-    const limites = this.configuracion()?.limitesIniciales;
-    if (!this.mapa || !limites) {
+    if (!this.mapa) {
       return;
     }
-    this.mapa.fitBounds(limitesParaMapa(limites), {
+    this.mapa.fitBounds(this.limitesDeEncuadreInicial(), {
       padding: 32,
       duration: this.movimientoReducido ? 0 : 520,
     });
@@ -2527,16 +2643,53 @@ export class MapaTerritorial {
    * de `status = 'publicado'`, así que la primera rama siempre resuelve.
    */
   private rutaDeResultado(proyecto: ProyectoEnMapa): readonly unknown[] | null {
+    return this.resolverRutaDeProyecto(proyecto);
+  }
+
+  protected rutaDeFicha(proyecto: DetalleProyectoMapa): readonly unknown[] | null {
+    return this.resolverRutaDeProyecto(proyecto);
+  }
+
+  protected etiquetaDeFicha(proyecto: DetalleProyectoMapa): string {
     if (proyecto.estado === 'publicado') {
-      return ['/repositorio', proyecto.codigo];
+      return 'Abrir ficha pública';
+    }
+    if (this.fichaPrivada === 'admin') {
+      return 'Abrir ficha administrativa';
+    }
+    if (this.fichaPrivada === 'autor' && this.esProyectoDeEstudianteAjeno(proyecto.autorId)) {
+      return 'Revisar proyecto del estudiante';
+    }
+    return 'Abrir mi proyecto';
+  }
+
+  private resolverRutaDeProyecto(proyecto: {
+    id: string;
+    codigo: string;
+    estado: EstadoProyecto;
+    autorId?: string | null;
+  }): readonly unknown[] | null {
+    if (proyecto.estado === 'publicado') {
+      return [this.basePublica, proyecto.codigo];
     }
     if (this.fichaPrivada === 'admin') {
       return ['/admin/proyectos', proyecto.id];
     }
     if (this.fichaPrivada === 'autor') {
+      if (this.esProyectoDeEstudianteAjeno(proyecto.autorId)) {
+        return ['/autor/validacion', proyecto.id];
+      }
       return ['/autor/proyectos', proyecto.id, 'editar'];
     }
     return null;
+  }
+
+  private esProyectoDeEstudianteAjeno(autorId?: string | null): boolean {
+    const usuario = this.sesion?.usuario();
+    if (!usuario || usuario.rol !== 'profesor' || !autorId) {
+      return false;
+    }
+    return String(autorId) !== String(usuario.id);
   }
 
   protected abrirFichaOds(ods: ConteoOdsAgregado): void {
@@ -2742,6 +2895,9 @@ export class MapaTerritorial {
     this.temporizadorCargaMapa = setTimeout(() => {
       this.temporizadorCargaMapa = null;
       if (this.estadoBaseMapa() === 'datos') {
+        return;
+      }
+      if (this.activarCartografiaRespaldo()) {
         return;
       }
       this.estadoBaseMapa.set('error');

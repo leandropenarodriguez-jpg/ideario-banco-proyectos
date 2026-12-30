@@ -414,6 +414,7 @@ export interface RegistroAutor {
   municipioId: string;
   aceptaTerminos: boolean;
   autorizaTratamiento: boolean;
+  tutorId?: string;
 }
 
 // --------------------------------------------------------------------------
@@ -1036,6 +1037,8 @@ export interface ProyectoEnMapa {
   codigo: string;
   titulo: string;
   estado: EstadoProyecto;
+  autorId?: string | null;
+  tutorId?: string | null;
   categoria: { id: string; nombre: string; slug: string } | null;
   municipio: {
     id: string;
@@ -1063,6 +1066,8 @@ export interface DetalleProyectoMapa {
   codigo: string;
   titulo: string;
   estado: EstadoProyecto;
+  autorId?: string | null;
+  tutorId?: string | null;
   autor: string | null;
   grupo: string | null;
   categoria: { id: string; nombre: string; slug: string } | null;

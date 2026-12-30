@@ -23,7 +23,20 @@ public record CuentaAutenticable(
          * dibujar</em>; quien autoriza sigue siendo el backend, que la comprueba
          * por identidad en cada operación.
          */
-        boolean nivelSuperior) {
+        boolean nivelSuperior,
+        /** Docente a cargo elegido por el estudiante al registrarse, si aplica. */
+        Long tutorId) {
+
+    public CuentaAutenticable(
+            Long id,
+            String nombre,
+            String correo,
+            String passwordHash,
+            RoleName rol,
+            boolean puedeAutenticarse,
+            boolean nivelSuperior) {
+        this(id, nombre, correo, passwordHash, rol, puedeAutenticarse, nivelSuperior, null);
+    }
 
     /** El hash nunca puede acabar en un log ni en una traza. */
     @Override

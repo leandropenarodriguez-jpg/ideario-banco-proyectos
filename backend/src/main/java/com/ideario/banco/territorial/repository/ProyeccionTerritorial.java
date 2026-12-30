@@ -84,6 +84,8 @@ public final class ProyeccionTerritorial {
             String codigo,
             String titulo,
             String estado,
+            Long autorId,
+            Long tutorId,
             Categoria categoria,
             Municipio municipio,
             String departamento,
@@ -101,8 +103,8 @@ public final class ProyeccionTerritorial {
             List<OdsEnFila> ods) {
 
         public ProyectoMinimo conOds(List<OdsEnFila> objetivos) {
-            return new ProyectoMinimo(id, codigo, titulo, estado, categoria, municipio,
-                    departamento, resumen, autor, tipo, ano, documento, objetivos);
+            return new ProyectoMinimo(id, codigo, titulo, estado, autorId, tutorId, categoria,
+                    municipio, departamento, resumen, autor, tipo, ano, documento, objetivos);
         }
     }
 
@@ -114,6 +116,8 @@ public final class ProyeccionTerritorial {
             String codigo,
             String titulo,
             String estado,
+            Long autorId,
+            Long tutorId,
             String autor,
             String grupo,
             Categoria categoria,

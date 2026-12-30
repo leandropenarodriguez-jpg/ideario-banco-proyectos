@@ -15,6 +15,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { mensajeDeError } from '../../../core/data/api';
 import { MapaService } from '../../../core/data/mapa.service';
+import { estiloCartograficoRespaldo } from '../../../core/mapa/estilo-cartografico';
 import {
   ConfiguracionMapa,
   MunicipioCatalogo,
@@ -36,10 +37,10 @@ import {
   ubicacionNueva,
 } from './coordenada';
 
-/** Encuadre de arranque cuando no hay ni punto ni municipio del que tirar. */
-const CENTRO_DEL_PAIS: Punto = { latitud: 8.5, longitud: -74 };
-const ZOOM_PAIS = 4.6;
-const ZOOM_MUNICIPIO = 10;
+/** Encuadre de arranque centrado en Santa Marta / Magdalena (Universidad del Magdalena). */
+const CENTRO_MAGDALENA: Punto = { latitud: 11.2408, longitud: -74.199 };
+const ZOOM_MAGDALENA = 9;
+const ZOOM_MUNICIPIO = 11;
 const ZOOM_PUNTO = 13;
 
 /**
@@ -80,6 +81,7 @@ export class SelectorDePunto {
 
   protected readonly configuracion = signal<ConfiguracionMapa | null>(null);
   protected readonly errorMapa = signal('');
+  protected readonly usandoRespaldo = signal(false);
   protected readonly elegida = signal(0);
   protected readonly latitudEscrita = signal('');
   protected readonly longitudEscrita = signal('');
@@ -112,6 +114,7 @@ export class SelectorDePunto {
 
   protected async cargarConfiguracion(): Promise<void> {
     this.errorMapa.set('');
+    this.usandoRespaldo.set(false);
     try {
       this.configuracion.set(await firstValueFrom(this.mapaService.configuracion()));
     } catch (error) {
@@ -193,18 +196,27 @@ export class SelectorDePunto {
     this.irA(this.puntoElegido(), this.centroideDe(this.lugarElegido()));
   }
 
+  protected alErrorMapa(evento: { target?: unknown }): void {
+    const mapa = (evento.target as MapLibreMap | undefined) ?? this.mapa;
+    if (!mapa || this.usandoRespaldo()) {
+      return;
+    }
+    this.usandoRespaldo.set(true);
+    this.mapa = mapa;
+    mapa.setStyle(estiloCartograficoRespaldo());
+    this.irA(this.puntoElegido(), this.centroideDe(this.lugarElegido()));
+  }
+
   /**
-   * Lleva la vista al punto si lo hay; si no, al municipio; y si tampoco, al
-   * país. El acercamiento va con lo que se sabe: sobre un punto exacto se puede
-   * acercar de verdad, sobre una cabecera no —el sitio real puede estar a
-   * kilómetros y encuadrarlo apretado escondería justo lo que hay que buscar—.
+   * Lleva la vista al punto si lo hay; si no, al municipio; y si tampoco, a
+   * Santa Marta / Magdalena (sede de la Universidad del Magdalena).
    */
   private irA(punto: Punto | null, centroide: Punto | null): void {
     if (!this.mapa) {
       return;
     }
-    const destino = punto ?? centroide ?? CENTRO_DEL_PAIS;
-    const zoom = punto ? ZOOM_PUNTO : centroide ? ZOOM_MUNICIPIO : ZOOM_PAIS;
+    const destino = punto ?? centroide ?? CENTRO_MAGDALENA;
+    const zoom = punto ? ZOOM_PUNTO : centroide ? ZOOM_MUNICIPIO : ZOOM_MAGDALENA;
     this.mapa.easeTo({ center: [destino.longitud, destino.latitud], zoom, duration: 600 });
   }
 

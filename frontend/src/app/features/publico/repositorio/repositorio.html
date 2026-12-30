@@ -14,16 +14,26 @@
       <div>
         <h1>Proyectos publicados</h1>
         <p>
-          Trabajos académicos del Caribe colombiano cuyos autores autorizaron su publicación. Se
-          pueden consultar y descargar sin crear una cuenta.
+          Proyectos de intervención de la Universidad del Magdalena en las comunidades del Caribe
+          colombiano cuyos autores autorizaron su publicación. Consulta abierta y sin cuenta.
         </p>
       </div>
-      @if (estado() === 'datos') {
-        <p class="total-intro">
-          <strong>{{ total() }}</strong>
-          {{ total() === 1 ? 'proyecto visible' : 'proyectos visibles' }}
-        </p>
-      }
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+        @if (estado() === 'datos') {
+          <p class="total-intro" style="margin: 0;">
+            <strong>{{ total() }}</strong>
+            {{ total() === 1 ? 'proyecto visible' : 'proyectos visibles' }}
+          </p>
+        }
+        <a
+          class="btn btn-secondary btn-sm"
+          [routerLink]="rutaMapa"
+          [queryParams]="parametrosMapa"
+        >
+          <app-icono nombre="mapa" [tamano]="14" />
+          Explorar en el mapa
+        </a>
+      </div>
     </div>
   </section>
 
@@ -155,7 +165,7 @@
           </label>
         }
 
-        @if (universidades().length) {
+        @if (universidades().length > 1) {
           <label class="campo-filtro">
             <span>Universidad</span>
             <select [(ngModel)]="universidadId" (change)="cargar()">

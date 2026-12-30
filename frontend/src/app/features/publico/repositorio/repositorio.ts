@@ -38,6 +38,7 @@ const POR_PAGINA = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    RouterLink,
     CabeceraPublica,
     FilaProyecto,
     Icono,
@@ -76,6 +77,10 @@ export class RepositorioPublico {
    */
   private readonly baseDeLaFicha = this.ruta.snapshot.data?.['baseFicha'] as string | undefined;
 
+  protected readonly rutaMapa =
+    (this.ruta.snapshot.data?.['rutaMapa'] as string | undefined) ??
+    (this.incrustadoPorRuta ? '/autor/mapa' : '/mapa');
+
   protected readonly sinCabecera = computed(() => this.incrustado() || this.incrustadoPorRuta);
 
   protected readonly estado = signal<EstadoPantalla>('cargando');
@@ -105,8 +110,22 @@ export class RepositorioPublico {
 
   protected readonly hayMas = computed(() => this.proyectos().length < this.total());
 
+  protected get parametrosMapa(): Record<string, string> {
+    const params: Record<string, string> = {};
+    if (this.departamentoId) params['departamentoId'] = this.departamentoId;
+    if (this.municipioId) params['municipioId'] = this.municipioId;
+    if (this.categoriaId) params['categoriaId'] = this.categoriaId;
+    if (this.ano) params['ano'] = this.ano;
+    return params;
+  }
+
   constructor() {
-    this.texto = this.ruta.snapshot.queryParamMap.get('texto') ?? '';
+    const qp = this.ruta.snapshot.queryParamMap;
+    this.texto = qp?.get('texto') ?? '';
+    this.departamentoId = qp?.get('departamentoId') ?? '';
+    this.municipioId = qp?.get('municipioId') ?? '';
+    this.categoriaId = qp?.get('categoriaId') ?? '';
+    this.ano = qp?.get('ano') ?? '';
     this.ruta.queryParamMap
       .pipe(
         map((parametros) => parametros.get('texto')?.trim() ?? ''),

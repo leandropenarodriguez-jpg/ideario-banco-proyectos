@@ -232,6 +232,7 @@ export class FormularioProyecto {
         await this.cargarProyecto(id);
       } else {
         this.reponerBorradorLocal('nuevo');
+        this.aplicarTutorPorDefectoDeSesion();
       }
       this.estado.set('ok');
     } catch (error) {
@@ -279,6 +280,23 @@ export class FormularioProyecto {
     } catch {
       this.tutores.set([]);
     }
+  }
+
+  private aplicarTutorPorDefectoDeSesion(): void {
+    const usuario = this.sesion.usuario();
+    if (!usuario || usuario.rol !== 'estudiante' || this.ficha().tutorId) {
+      return;
+    }
+    const tutorSesion = texto(usuario.tutorId);
+    if (!tutorSesion) {
+      return;
+    }
+    const encontrado = this.tutoresDisponibles().find((tutor) => tutor.id === tutorSesion);
+    if (!encontrado) {
+      return;
+    }
+    this.ficha.update((actual) => ({ ...actual, tutorId: encontrado.id }));
+    this.tutorNombre.set(encontrado.nombre);
   }
 
   protected async cargarMunicipios(): Promise<void> {

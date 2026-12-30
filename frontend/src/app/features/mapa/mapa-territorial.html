@@ -19,8 +19,18 @@
         <h1 id="titulo-mapa">Proyectos en el Caribe colombiano</h1>
       }
       <p>
-        Explora cuántos proyectos visibles se ubican en cada municipio y qué contribuciones ODS
-        fueron validadas. Los conteos respetan los permisos de esta sesión.
+        Explora cuántos proyectos de la Universidad del Magdalena se ubican en cada comunidad y qué
+        contribuciones ODS fueron validadas. Los conteos respetan los permisos de esta sesión.
+      </p>
+      <p style="margin-top: 8px;">
+        <a
+          class="btn btn-secondary btn-sm"
+          [routerLink]="rutaRepositorio"
+          [queryParams]="parametrosRepositorio()"
+        >
+          <app-icono nombre="repositorio" [tamano]="14" />
+          Ver resultados en el repositorio
+        </a>
       </p>
     </div>
     @if (respuesta(); as datosMapa) {
@@ -484,6 +494,25 @@
               }
 
               <div class="avisos-mapa" aria-label="Estado operativo del mapa">
+                @if (usandoCartografiaRespaldo()) {
+                  <p
+                    class="aviso-sistema aviso-sistema--informacion aviso-sistema--compacto"
+                    role="status"
+                  >
+                    <app-icono nombre="mapa" [tamano]="13" />
+                    <span class="aviso-sistema__contenido">
+                      Cartografía simplificada activa (capas DANE y proyectos operando sin teselas
+                      externas).
+                    </span>
+                    <button
+                      type="button"
+                      class="aviso-sistema__accion"
+                      (click)="reintentarMapaBase()"
+                    >
+                      Reintentar mapa base
+                    </button>
+                  </p>
+                }
                 @if (!datosMapa.content.length) {
                   @if (hayFiltros()) {
                     <p
@@ -1029,29 +1058,14 @@
                         hay que buscar es un botón que no está.
                       -->
                       <div class="detalle-acciones">
-                        @if (proyecto.estado === 'publicado') {
+                        @if (rutaDeFicha(proyecto); as destinoFicha) {
                           <a
-                            class="btn btn-primary btn-dialogo"
-                            [routerLink]="['/repositorio', proyecto.codigo]"
+                            class="btn btn-dialogo"
+                            [class.btn-primary]="proyecto.estado === 'publicado'"
+                            [class.btn-secondary]="proyecto.estado !== 'publicado'"
+                            [routerLink]="destinoFicha"
                           >
-                            Abrir ficha pública
-                          </a>
-                        } @else if (fichaPrivada === 'admin') {
-                          <a
-                            class="btn btn-secondary btn-dialogo"
-                            [routerLink]="['/admin/proyectos', proyecto.id]"
-                          >
-                            Abrir ficha administrativa
-                          </a>
-                        } @else if (fichaPrivada === 'autor') {
-                          <!-- Es suyo: la frontera del servidor solo le enseña
-                               sin publicar lo propio. Va a su formulario, no a
-                               la ficha administrativa, que tiene vetada. -->
-                          <a
-                            class="btn btn-secondary btn-dialogo"
-                            [routerLink]="['/autor/proyectos', proyecto.id, 'editar']"
-                          >
-                            Abrir mi proyecto
+                            {{ etiquetaDeFicha(proyecto) }}
                           </a>
                         }
                       </div>

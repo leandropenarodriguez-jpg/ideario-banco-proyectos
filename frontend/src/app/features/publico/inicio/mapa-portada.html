@@ -35,6 +35,7 @@
           [cooperativeGestures]="false"
           [attributionControl]="false"
           (mapLoad)="alCargarMapa($event)"
+          (mapError)="alErrorMapa($event)"
         >
           <!--
             A la izquierda porque la hoja del departamento se abre por la
@@ -122,12 +123,21 @@
                         se listan ni se enlazan: la ficha pública del repositorio
                         es la que sabe qué se puede descargar y bajo qué permiso.
                       -->
-                      <a
-                        class="btn btn-primary btn-sm"
-                        [routerLink]="['/repositorio', proyecto.codigo]"
-                      >
-                        Ver ficha completa
-                      </a>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+                        <a
+                          class="btn btn-primary btn-sm"
+                          [routerLink]="['/repositorio', proyecto.codigo]"
+                        >
+                          Ver ficha completa
+                        </a>
+                        <a
+                          class="btn btn-secondary btn-sm"
+                          routerLink="/mapa"
+                          [queryParams]="{ codigo: proyecto.codigo }"
+                        >
+                          Ver en el mapa
+                        </a>
+                      </div>
                     }
                   </div>
                 }
@@ -192,6 +202,14 @@
                     @if (proyectosOmitidos()) {
                       <p class="hoja-nota">Faltan {{ proyectosOmitidos() }} en el mapa completo.</p>
                     }
+                    <a
+                      class="btn btn-secondary btn-sm"
+                      style="margin-top: 8px;"
+                      routerLink="/mapa"
+                      [queryParams]="{ departamentoId: departamento.id }"
+                    >
+                      Explorar {{ departamento.nombre }} en el mapa
+                    </a>
                   } @else {
                     <p class="hoja-nota">
                       Todavía no hay proyectos publicados en {{ departamento.nombre }}.

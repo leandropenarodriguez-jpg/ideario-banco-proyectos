@@ -84,6 +84,9 @@ export class Revision {
   protected readonly rutaBandeja = computed(() =>
     this.esProfesor() ? '/autor/validacion' : '/admin/validacion',
   );
+  protected readonly rutaMapa = computed(() =>
+    this.esProfesor() ? '/autor/mapa' : '/admin/mapa',
+  );
 
   protected readonly estado = signal<EstadoPantalla>('cargando');
   protected readonly mensajeError = signal('');

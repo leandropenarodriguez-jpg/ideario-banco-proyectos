@@ -1,8 +1,10 @@
 package com.ideario.banco.user.service;
 
+import com.ideario.banco.user.domain.ProfileEntity;
 import com.ideario.banco.user.domain.RoleName;
 import com.ideario.banco.user.domain.UserEntity;
 import com.ideario.banco.user.repository.DirectorioDeCuentasRepository;
+import com.ideario.banco.user.repository.ProfileRepository;
 import com.ideario.banco.user.repository.UserRepository;
 import com.ideario.banco.user.repository.UserRoleRepository;
 import java.util.List;
@@ -17,14 +19,17 @@ public class CuentaService {
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
     private final DirectorioDeCuentasRepository directorioRepository;
+    private final ProfileRepository profileRepository;
 
     public CuentaService(
             UserRepository userRepository,
             UserRoleRepository userRoleRepository,
-            DirectorioDeCuentasRepository directorioRepository) {
+            DirectorioDeCuentasRepository directorioRepository,
+            ProfileRepository profileRepository) {
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
         this.directorioRepository = directorioRepository;
+        this.profileRepository = profileRepository;
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +111,13 @@ public class CuentaService {
         return directorioRepository.listarProfesoresVigentes();
     }
 
+    /** Docente a cargo elegido por el estudiante en su perfil al registrarse. */
+    @Transactional(readOnly = true)
+    public Optional<Long> tutorDelPerfil(Long usuarioId) {
+        return profileRepository.findByUserId(usuarioId)
+                .map(ProfileEntity::getTutorId);
+    }
+
     /**
      * Revalida y estabiliza la cuenta antes de corregir una propuesta. Una
      * suspensión de envío conserva esta facultad; la total no. {@code false}
@@ -139,7 +151,10 @@ public class CuentaService {
                 usuario.getPasswordHash(),
                 rolDe(usuario.getId()),
                 usuario.puedeAutenticarse(),
-                usuario.esNivelSuperior());
+                usuario.esNivelSuperior(),
+                profileRepository.findByUserId(usuario.getId())
+                        .map(ProfileEntity::getTutorId)
+                        .orElse(null));
     }
 
     /**

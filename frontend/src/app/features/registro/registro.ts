@@ -7,11 +7,14 @@ import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/data/api';
 import { RegistroService } from '../../core/data/registro.service';
 import { TaxonomiaService } from '../../core/data/taxonomia.service';
-import { MunicipioCatalogo, TipoAutor } from '../../core/models/modelos';
+import { TutoresService } from '../../core/data/tutores.service';
+import { MunicipioCatalogo, TipoAutor, TutorDisponible } from '../../core/models/modelos';
 import { Icono } from '../../shared/ui/icono/icono';
 import { Marca } from '../../shared/ui/marca/marca';
 import { buscarMunicipios } from './busqueda-municipios';
 import { evaluarContrasena } from './fuerza-contrasena';
+
+const INSTITUCION_UNIMAGDALENA = 'Universidad del Magdalena';
 
 /**
  * Alta pública de autores (UC-01).
@@ -30,14 +33,16 @@ import { evaluarContrasena } from './fuerza-contrasena';
 export class Registro {
   private readonly registroService = inject(RegistroService);
   private readonly taxonomia = inject(TaxonomiaService);
+  private readonly tutoresService = inject(TutoresService, { optional: true });
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
 
   protected nombre = '';
   protected correo = '';
-  protected institucion = '';
+  protected institucion = INSTITUCION_UNIMAGDALENA;
   protected programa = '';
   protected municipioId = '';
+  protected readonly tutorId = signal('');
 
   protected readonly rol = signal<TipoAutor>('estudiante');
   protected readonly contrasena = signal('');
@@ -55,6 +60,9 @@ export class Registro {
   protected readonly autorizaTratamiento = signal(false);
 
   protected readonly municipios = signal<MunicipioCatalogo[]>([]);
+  protected readonly tutores = signal<TutorDisponible[]>([]);
+  protected readonly cargandoTutores = signal(true);
+  protected readonly errorTutores = signal(false);
   protected readonly consultaMunicipio = signal('');
   protected readonly listaMunicipiosAbierta = signal(false);
   protected readonly indiceMunicipioActivo = signal(-1);
@@ -76,17 +84,53 @@ export class Registro {
     buscarMunicipios(this.municipios(), this.consultaMunicipio()),
   );
 
+  protected readonly requiereDocente = computed(
+    () => this.rol() === 'estudiante' && this.tutores().length > 0,
+  );
+
   protected readonly puedeEnviar = computed(
     () =>
       this.fuerza().nivel === 'fuerte' &&
       this.contrasena() === this.confirmacion() &&
       this.aceptaTerminos() &&
       this.autorizaTratamiento() &&
+      (!this.requiereDocente() || this.tutorId().trim().length > 0) &&
       !this.enviando(),
   );
 
   constructor() {
     void this.cargarMunicipios();
+    void this.cargarTutores();
+  }
+
+  protected elegirRol(nuevo: TipoAutor): void {
+    this.rol.set(nuevo);
+    if (nuevo !== 'estudiante') {
+      this.tutorId.set('');
+    }
+  }
+
+  private async cargarTutores(): Promise<void> {
+    if (!this.tutoresService) {
+      this.tutores.set([]);
+      this.cargandoTutores.set(false);
+      return;
+    }
+    try {
+      const lista = await this.tutoresService.listar();
+      this.tutores.set(
+        lista.map((tutor) => ({
+          ...tutor,
+          id: String(tutor.id),
+        })),
+      );
+      this.errorTutores.set(false);
+    } catch {
+      this.tutores.set([]);
+      this.errorTutores.set(true);
+    } finally {
+      this.cargandoTutores.set(false);
+    }
   }
 
   private async cargarMunicipios(): Promise<void> {
@@ -189,16 +233,20 @@ export class Registro {
     this.error.set('');
     this.correoDuplicado.set(false);
     try {
+      const tutorElegido = this.rol() === 'estudiante' && this.tutorId().trim()
+        ? this.tutorId().trim()
+        : undefined;
       await this.registroService.registrar({
         nombre: this.nombre,
         correo: this.correo,
         contrasena: this.contrasena(),
         rol: this.rol(),
-        institucion: this.institucion,
+        institucion: this.institucion || INSTITUCION_UNIMAGDALENA,
         programa: this.programa,
         municipioId: this.municipioId,
         aceptaTerminos: this.aceptaTerminos(),
         autorizaTratamiento: this.autorizaTratamiento(),
+        ...(tutorElegido ? { tutorId: tutorElegido } : {}),
       });
       this.registrado.set(true);
     } catch (error) {

@@ -56,6 +56,22 @@ final class ConsultaTerritorialSql {
             return "(" + PUBLICABLE + " OR " + propio + ")";
         }
 
+        if (alcance.tipo() == AlcanceTerritorial.Tipo.PROFESOR) {
+            argumentos.add(alcance.actorId());
+            argumentos.add(alcance.actorId());
+            String tutorado = """
+                    (proyecto.tutor_id = ?
+                     AND EXISTS (
+                         SELECT 1
+                         FROM territorial_account_read cuenta_prof
+                         WHERE cuenta_prof.user_id = ?
+                           AND cuenta_prof.can_authenticate
+                           AND cuenta_prof.professor
+                     ))
+                    """;
+            return "(" + PUBLICABLE + " OR " + propio + " OR " + tutorado + ")";
+        }
+
         argumentos.add(alcance.actorId());
         String administradorVigente = """
                 EXISTS (

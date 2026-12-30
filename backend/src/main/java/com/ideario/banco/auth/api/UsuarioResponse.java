@@ -8,7 +8,7 @@ import java.util.Locale;
  * ni ningún dato de terceros (RN-010).
  */
 public record UsuarioResponse(
-        Long id, String nombre, String correo, String rol, boolean nivelSuperior) {
+        Long id, String nombre, String correo, String rol, boolean nivelSuperior, Long tutorId) {
 
     public static UsuarioResponse de(CuentaAutenticable cuenta) {
         return new UsuarioResponse(
@@ -20,6 +20,7 @@ public record UsuarioResponse(
                 // aquí solo permite al frontend decidir QUÉ DIBUJA; no permite
                 // nada. Cada operación reservada al nivel superior se vuelve a
                 // comprobar en el servidor, por identidad.
-                cuenta.nivelSuperior());
+                cuenta.nivelSuperior(),
+                cuenta.tutorId());
     }
 }

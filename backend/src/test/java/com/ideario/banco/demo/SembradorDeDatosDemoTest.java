@@ -320,22 +320,35 @@ class SembradorDeDatosDemoTest {
 
     @Test
     void siembraLaTaxonomiaYAnclaTodosLosProyectosAUnGrupo() {
-        assertThat(contar("SELECT COUNT(*) FROM universities"))
-                .isEqualTo(DatosDeTaxonomiaDemo.UNIVERSIDADES.size());
-        assertThat(contar("SELECT COUNT(*) FROM faculties")).isGreaterThanOrEqualTo(8);
+        assertThat(contar("SELECT COUNT(*) FROM universities")).isEqualTo(1);
+        assertThat(contar("SELECT COUNT(*) FROM universities WHERE acronym = 'UNIMAGDALENA'"))
+                .isEqualTo(1);
+        assertThat(contar("SELECT COUNT(*) FROM faculties")).isGreaterThanOrEqualTo(6);
         assertThat(contar("SELECT COUNT(*) FROM academic_groups")).isGreaterThanOrEqualTo(8);
 
         assertThat(contar("SELECT COUNT(*) FROM projects WHERE group_id IS NULL")).isZero();
 
-        // Coherencia territorial: el grupo pertenece a la universidad del
-        // municipio del proyecto.
+        // Todos los proyectos pertenecen a grupos académicos de la Universidad del Magdalena.
         assertThat(contar("""
                 SELECT COUNT(*) FROM projects proyecto
                 JOIN academic_groups grupo ON grupo.id = proyecto.group_id
                 JOIN subjects asignatura ON asignatura.id = grupo.subject_id
                 JOIN faculties facultad ON facultad.id = asignatura.faculty_id
                 JOIN universities universidad ON universidad.id = facultad.university_id
-                WHERE universidad.municipality_id <> proyecto.municipality_id
+                WHERE universidad.acronym <> 'UNIMAGDALENA'
+                """)).isZero();
+
+        assertThat(contar("""
+                SELECT COUNT(*) FROM profiles
+                WHERE institution IS NOT NULL AND institution <> 'Universidad del Magdalena'
+                """)).isZero();
+
+        // Todos los estudiantes demo quedan vinculados a su docente a cargo en el perfil.
+        assertThat(contar("""
+                SELECT COUNT(*) FROM profiles perfil
+                JOIN user_roles asignacion ON asignacion.user_id = perfil.user_id
+                JOIN roles rol ON rol.id = asignacion.role_id
+                WHERE rol.name = 'ESTUDIANTE' AND perfil.tutor_id IS NULL
                 """)).isZero();
     }
 

@@ -5,11 +5,11 @@
         <app-icono class="flecha-izquierda" nombre="flecha" [tamano]="15" />
         Volver a la portada pública
       </a>
-      <p class="eyebrow"><span aria-hidden="true"></span> Ideario · Comunidad académica</p>
+      <p class="eyebrow"><span aria-hidden="true"></span> Ideario · Universidad del Magdalena</p>
       <h1 id="titulo-contexto-registro">Haz que tu proyecto encuentre su lugar.</h1>
       <p>
-        Crea tu cuenta para registrar ideas, seguir su recorrido y compartir conocimiento con el
-        Caribe colombiano.
+        Crea tu cuenta institucional de la Universidad del Magdalena para registrar proyectos de
+        intervención en las comunidades y seguir su proceso de validación.
       </p>
       <!-- Los tres pasos son una secuencia real, así que marcar el cumplido
            dice algo cierto: tras registrarse, el rail dejaba de describir dónde
@@ -47,8 +47,8 @@
           @if (rol() === 'profesor') {
             <p>
               Tu cuenta de profesor queda <b>pendiente de aprobación</b>. Un administrador la revisa
-              y te avisamos por correo cuando esté lista. Hasta entonces no podrás iniciar sesión:
-              no es un error.
+              y, al aprobarse, aparecerás automáticamente en el listado de docentes a cargo para tus
+              estudiantes. Hasta entonces no podrás iniciar sesión: no es un error.
             </p>
           } @else {
             <p>Ya puedes iniciar sesión y registrar tu primer proyecto.</p>
@@ -60,7 +60,7 @@
       } @else {
         <div class="encabezado">
           <h1>Crear cuenta</h1>
-          <p>Registra tus proyectos en el banco de proyectos del Caribe colombiano.</p>
+          <p>Ecosistema de proyectos de la Universidad del Magdalena en el territorio Caribe.</p>
         </div>
 
         @if (correoDuplicado()) {
@@ -103,6 +103,7 @@
                 name="correo"
                 autocomplete="username"
                 inputmode="email"
+                placeholder="nombre@unimagdalena.edu.co"
                 required
                 [(ngModel)]="correo"
                 [disabled]="enviando()"
@@ -118,7 +119,7 @@
                   [class.elegida]="rol() === 'estudiante'"
                   role="radio"
                   [attr.aria-checked]="rol() === 'estudiante'"
-                  (click)="rol.set('estudiante')"
+                  (click)="elegirRol('estudiante')"
                 >
                   <span class="opcion-nombre">Estudiante</span>
                   <span class="opcion-nota">Tu cuenta queda activa al instante</span>
@@ -129,7 +130,7 @@
                   [class.elegida]="rol() === 'profesor'"
                   role="radio"
                   [attr.aria-checked]="rol() === 'profesor'"
-                  (click)="rol.set('profesor')"
+                  (click)="elegirRol('profesor')"
                 >
                   <span class="opcion-nombre">Profesor</span>
                   <span class="opcion-nota">Requiere aprobación de un administrador</span>
@@ -248,17 +249,21 @@
 
           <!-- ----- Contexto académico ----- -->
           <fieldset class="grupo-campos">
-            <legend>Dónde estudias o enseñas</legend>
+            <legend>Universidad del Magdalena</legend>
 
             <label class="campo">
               <span class="campo-etiqueta">Institución</span>
               <input
                 type="text"
                 name="institucion"
+                readonly
                 required
                 [(ngModel)]="institucion"
                 [disabled]="enviando()"
               />
+              <span class="campo-ayuda">
+                Este ecosistema reúne únicamente los proyectos de la Universidad del Magdalena.
+              </span>
             </label>
 
             <label class="campo">
@@ -266,11 +271,47 @@
               <input
                 type="text"
                 name="programa"
+                placeholder="Ej. Ingeniería Ambiental, Enfermería, Antropología…"
                 required
                 [(ngModel)]="programa"
                 [disabled]="enviando()"
               />
             </label>
+
+            @if (rol() === 'estudiante') {
+              <label class="campo">
+                <span class="campo-etiqueta">Docente a cargo</span>
+                <select
+                  name="tutorId"
+                  [ngModel]="tutorId()"
+                  (ngModelChange)="tutorId.set($event)"
+                  [required]="requiereDocente()"
+                  [disabled]="enviando() || cargandoTutores() || !tutores().length"
+                >
+                  @if (cargandoTutores()) {
+                    <option value="">Cargando docentes disponibles…</option>
+                  } @else if (!tutores().length) {
+                    <option value="">Aún no hay docentes aprobados registrados</option>
+                  } @else {
+                    <option value="">Selecciona el docente que acompaña tus proyectos…</option>
+                    @for (tutor of tutores(); track tutor.id) {
+                      <option [value]="tutor.id">
+                        {{ tutor.nombre }}{{ tutor.programa ? ' · ' + tutor.programa : '' }}
+                      </option>
+                    }
+                  }
+                </select>
+                <span class="campo-ayuda">
+                  @if (errorTutores()) {
+                    No fue posible consultar el listado de docentes ahora; podrás elegirlo al crear
+                    tu proyecto.
+                  } @else {
+                    Los docentes registrados y aprobados aparecen aquí automáticamente. Tus
+                    proyectos quedarán vinculados a este docente para su revisión.
+                  }
+                </span>
+              </label>
+            }
 
             <div class="campo">
               <label class="campo-etiqueta" for="busqueda-municipio">Municipio</label>

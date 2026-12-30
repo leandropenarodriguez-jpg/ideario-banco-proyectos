@@ -126,9 +126,10 @@
     box-shadow: 0 0 0 3px var(--azul-100);
   }
 
-  &:disabled {
+  &:disabled,
+  &:read-only {
     background: var(--ink-50);
-    color: var(--ink-400);
+    color: var(--ink-600);
   }
 
   &[aria-invalid='true'] {

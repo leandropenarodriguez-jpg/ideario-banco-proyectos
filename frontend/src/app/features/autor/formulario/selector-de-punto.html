@@ -107,7 +107,8 @@
       <div class="punto-visor-lienzo">
         <mgl-map
           [mapStyle]="config.styleUrl"
-          [zoom]="[6]"
+          [center]="[-74.199, 11.2408]"
+          [zoom]="[9]"
           [bearing]="[0]"
           [pitch]="[0]"
           [minZoom]="4"
@@ -122,6 +123,7 @@
           [keyboard]="true"
           [attributionControl]="false"
           (mapLoad)="alCargarMapa($event)"
+          (mapError)="alErrorMapa($event)"
           (mapClick)="alPulsarMapa($event)"
         >
           <mgl-control mglAttribution position="bottom-left" [compact]="true" />

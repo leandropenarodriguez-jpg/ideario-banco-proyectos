@@ -31,10 +31,20 @@
 
     @default {
       @if (ficha(); as f) {
-        <a class="volver" [routerLink]="rutaVolver">
-          <app-icono nombre="flecha" [tamano]="14" />
-          {{ etiquetaVolver }}
-        </a>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+          <a class="volver" style="margin-bottom: 0;" [routerLink]="rutaVolver">
+            <app-icono nombre="flecha" [tamano]="14" />
+            {{ etiquetaVolver }}
+          </a>
+          <a
+            class="btn btn-secondary btn-sm"
+            [routerLink]="rutaMapa"
+            [queryParams]="{ codigo: f.codigo }"
+          >
+            <app-icono nombre="mapa" [tamano]="14" />
+            Ver en el mapa
+          </a>
+        </div>
 
         <article class="card ficha">
           <header class="ficha-cabecera">

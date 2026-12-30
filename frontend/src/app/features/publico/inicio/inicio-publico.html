@@ -3,11 +3,11 @@
 <main class="inicio-publico">
   <section class="hero" aria-labelledby="titulo-inicio">
     <div class="hero-copy">
-      <p class="eyebrow"><span aria-hidden="true"></span> Banco de proyectos · Caribe colombiano</p>
+      <p class="eyebrow"><span aria-hidden="true"></span> Universidad del Magdalena · Banco de proyectos</p>
       <h1 id="titulo-inicio">Las ideas del territorio, <em>en movimiento.</em></h1>
       <p class="hero-lead">
-        Ideario reúne, valida y pone en consulta abierta los proyectos académicos de los ocho
-        departamentos del Caribe para convertir la investigación en decisiones de territorio.
+        Ideario reúne, valida y pone en consulta abierta los proyectos de intervención de la
+        Universidad del Magdalena construidos junto a las comunidades del Caribe colombiano.
       </p>
 
       <form class="busqueda-hero" (ngSubmit)="buscar()">
@@ -18,7 +18,7 @@
             name="texto"
             type="search"
             [(ngModel)]="texto"
-            placeholder="Busca por tema, municipio, universidad o palabra clave"
+            placeholder="Busca por tema, comunidad, municipio o palabra clave"
             autocomplete="off"
           />
         </label>
@@ -40,8 +40,8 @@
 
     <div class="hero-mapa-marco">
       <div class="mapa-rotulo">
-        <span>Cartografía viva del Caribe</span>
-        <span class="mapa-rotulo-sub">8 departamentos · DANE</span>
+        <span>Cartografía viva de comunidades</span>
+        <span class="mapa-rotulo-sub">Universidad del Magdalena · DANE</span>
       </div>
       <app-mapa-portada class="hero-visual" />
     </div>
@@ -61,8 +61,8 @@
         <div class="ruta-contenido">
           <strong>Explorar proyectos</strong>
           <span>
-            Filtra trabajos de grado, investigaciones e iniciativas publicadas por territorio,
-            categoría, año y universidad.
+            Filtra proyectos de intervención, trabajos de grado e iniciativas publicadas por
+            territorio, categoría, año y facultad de la Universidad del Magdalena.
           </span>
         </div>
       </a>

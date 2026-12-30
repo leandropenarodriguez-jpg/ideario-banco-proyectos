@@ -23,9 +23,11 @@ public class AlcanceTerritorialService {
         }
         return cuentaService.buscarPorId(actorId)
                 .filter(cuenta -> cuenta.puedeAutenticarse())
-                .map(cuenta -> cuenta.rol() == RoleName.ADMINISTRADOR
-                        ? AlcanceTerritorial.administrador(actorId)
-                        : AlcanceTerritorial.autor(actorId))
+                .map(cuenta -> switch (cuenta.rol()) {
+                    case ADMINISTRADOR -> AlcanceTerritorial.administrador(actorId);
+                    case PROFESOR -> AlcanceTerritorial.profesor(actorId);
+                    case ESTUDIANTE -> AlcanceTerritorial.autor(actorId);
+                })
                 .orElseGet(AlcanceTerritorial::publico);
     }
 }

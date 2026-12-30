@@ -82,6 +82,10 @@
           {{ cupo()!.borradores }} de {{ cupo()!.maximo }} borradores
         </span>
       }
+      <button type="button" class="btn btn-secondary btn-sm" (click)="verEnElMapa()">
+        <app-icono nombre="mapa" [tamano]="15" />
+        Ver en el mapa
+      </button>
       <button
         type="button"
         class="btn btn-primary btn-sm"
