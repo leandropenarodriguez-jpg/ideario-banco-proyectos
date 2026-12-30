@@ -16,21 +16,22 @@ rem El proyecto exige Java 21; se busca primero en rutas habituales de JDK 21
 rem y, si no, se deduce desde `where java` en PATH.
 if not defined JAVA_HOME (
     for /d %%D in ("C:\Program Files\Java\jdk-21*" "C:\Program Files\Eclipse Adoptium\jdk-21*" "C:\Program Files\Microsoft\jdk-21*" "C:\Program Files\Amazon Corretto\jdk21*" "C:\Program Files\Zulu\zulu-21*") do (
-        if exist "%%~fD\bin\java.exe" set "JAVA_HOME=%%~fD"
+        if exist "%%~fD\bin\javac.exe" set "JAVA_HOME=%%~fD"
     )
 )
 if not defined JAVA_HOME (
-    for /f "delims=" %%J in ('where java 2^>nul') do (
+    for /f "delims=" %%J in ('where javac 2^>nul') do (
         if not defined JAVA_HOME (
-            for %%P in ("%%~dpJ..") do set "JAVA_HOME=%%~fP"
+            for %%P in ("%%~dpJ..") do if exist "%%~fP\bin\javac.exe" set "JAVA_HOME=%%~fP"
         )
     )
 )
-if not defined JAVA_HOME (
+if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
+where java >nul 2>&1
+if errorlevel 1 (
     echo [dev-server] No se encontro un JDK. Instala Java 21 o define JAVA_HOME.
     exit /b 1
 )
-set "PATH=%JAVA_HOME%\bin;%PATH%"
 
 if not exist ".env" (
     echo [dev-server] Falta backend\.env. Copialo de .env.example antes de arrancar.
