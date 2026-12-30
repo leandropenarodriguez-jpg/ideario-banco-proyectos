@@ -153,27 +153,14 @@ describe('GuiaDeOds', () => {
     });
   });
 
-  describe('orientación sobre el análisis de proyectos', () => {
-    it('no promete que la IA decida por el autor', async () => {
+  describe('orientación para declarar ODS en el proyecto', () => {
+    it('explica la declaración manual y la revisión docente sin referencias a IA', async () => {
       const fixture = await montar();
       const contenido = texto(fixture);
 
-      expect(contenido).toContain('propone');
-      expect(contenido).toContain('señalando el párrafo');
-      expect(contenido).toContain('cuándo no está seguro');
-      expect(contenido).toContain('No decide por ti');
-    });
-
-    it('avisa en los objetivos donde la clasificación automática acierta menos', async () => {
-      const fixture = await montar();
-
-      await interno(fixture).elegir(1);
-      fixture.detectChanges();
-      expect(texto(fixture)).toContain('aciertan menos');
-
-      await interno(fixture).elegir(3);
-      fixture.detectChanges();
-      expect(texto(fixture)).not.toContain('aciertan menos');
+      expect(contenido).toContain('Tu docente a cargo revisará y validará');
+      expect(contenido).not.toContain('inteligencia artificial');
+      expect(contenido).not.toContain('clasificación automática');
     });
 
     it('sin sesión ofrece entrar y crear cuenta sin enlaces de tarifas', async () => {

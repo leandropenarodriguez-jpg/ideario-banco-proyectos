@@ -110,8 +110,8 @@ export const CATALOGO_EDITORIAL: readonly FichaEditorialOds[] = [
       'Que ser mujer o niña no reste oportunidades: ni en la casa, ni en el ' +
       'trabajo, ni en las decisiones que las afectan.',
     enUnProyecto:
-      'Aporta aquí lo que cierra una brecha concreta —acceso a un recurso, a un ' +
-      'cargo, a un ingreso— o lo que responde ante las violencias.',
+      'Aporta aquí lo que cierra una brecha concreta (acceso a un recurso, a un ' +
+      'cargo o a un ingreso) o lo que responde ante las violencias.',
     ejemplo: 'Una escuela de liderazgo para mujeres de juntas de acción comunal.',
     senales: [
       'La brecha entre hombres y mujeres está medida, no supuesta.',
@@ -227,7 +227,7 @@ export const CATALOGO_EDITORIAL: readonly FichaEditorialOds[] = [
       'inundaciones, sequías o calor extremo.',
     ejemplo: 'Un sistema de alerta temprana por inundación en la ribera del río.',
     senales: [
-      'Hay mitigación —menos emisiones— o adaptación —menos daño—.',
+      'Hay mitigación (menos emisiones) o adaptación (menos daño).',
       'El riesgo climático está caracterizado, no mencionado de paso.',
     ],
     precisionAutomatica: 'sin_medir',

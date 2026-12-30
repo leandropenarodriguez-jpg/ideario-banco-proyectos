@@ -12,7 +12,7 @@ describe('ProyectoAutoria', () => {
     const elementos = fixture.nativeElement.querySelectorAll('span') as NodeListOf<HTMLElement>;
     const partes = Array.from(elementos).map((elemento) => elemento.textContent?.trim());
 
-    expect(partes).toEqual(['Camilo Barros', '—', '2025']);
+    expect(partes).toEqual(['Camilo Barros', '·', '2025']);
   });
 
   it('no deja un separador huérfano cuando no hay año', () => {

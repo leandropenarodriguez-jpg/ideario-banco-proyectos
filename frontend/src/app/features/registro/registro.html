@@ -6,10 +6,10 @@
         Volver a la portada pública
       </a>
       <p class="eyebrow"><span aria-hidden="true"></span> Ideario · Universidad del Magdalena</p>
-      <h1 id="titulo-contexto-registro">Haz que tu proyecto encuentre su lugar.</h1>
+      <h1 id="titulo-contexto-registro">Registro institucional.</h1>
       <p>
-        Crea tu cuenta institucional de la Universidad del Magdalena para registrar proyectos de
-        intervención en las comunidades y seguir su proceso de validación.
+        Crea tu cuenta de la Universidad del Magdalena para registrar proyectos de intervención en
+        las comunidades y realizar seguimiento a la revisión docente.
       </p>
       <!-- Los tres pasos son una secuencia real, así que marcar el cumplido
            dice algo cierto: tras registrarse, el rail dejaba de describir dónde
@@ -23,10 +23,10 @@
               01
             }
           </strong>
-          <span>Cuéntanos quién eres</span>
+          <span>Registra tus datos</span>
         </div>
-        <div><strong>02</strong><span>Ubica tu trabajo</span></div>
-        <div><strong>03</strong><span>Empieza a participar</span></div>
+        <div><strong>02</strong><span>Elige tu rol y docente</span></div>
+        <div><strong>03</strong><span>Gestiona tus proyectos</span></div>
       </div>
       <p class="ya-cuenta">¿Ya tienes cuenta? <a routerLink="/acceso">Inicia sesión</a></p>
     </aside>
@@ -46,9 +46,9 @@
           <p class="confirmacion-correo">{{ correo }}</p>
           @if (rol() === 'profesor') {
             <p>
-              Tu cuenta de profesor queda <b>pendiente de aprobación</b>. Un administrador la revisa
-              y, al aprobarse, aparecerás automáticamente en el listado de docentes a cargo para tus
-              estudiantes. Hasta entonces no podrás iniciar sesión: no es un error.
+              Tu cuenta de profesor queda <b>pendiente de aprobación</b>. Un administrador revisará
+              tu solicitud y, al aprobarla, podrás iniciar sesión y aparecerás en el listado de
+              docentes a cargo para tus estudiantes.
             </p>
           } @else {
             <p>Ya puedes iniciar sesión y registrar tu primer proyecto.</p>
@@ -60,7 +60,7 @@
       } @else {
         <div class="encabezado">
           <h1>Crear cuenta</h1>
-          <p>Ecosistema de proyectos de la Universidad del Magdalena en el territorio Caribe.</p>
+          <p>Banco de proyectos de la Universidad del Magdalena.</p>
         </div>
 
         @if (correoDuplicado()) {

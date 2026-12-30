@@ -4,10 +4,10 @@
   <section class="hero" aria-labelledby="titulo-inicio">
     <div class="hero-copy">
       <p class="eyebrow"><span aria-hidden="true"></span> Universidad del Magdalena · Banco de proyectos</p>
-      <h1 id="titulo-inicio">Las ideas del territorio, <em>en movimiento.</em></h1>
+      <h1 id="titulo-inicio">Proyectos de intervención en el <em>territorio.</em></h1>
       <p class="hero-lead">
-        Ideario reúne, valida y pone en consulta abierta los proyectos de intervención de la
-        Universidad del Magdalena construidos junto a las comunidades del Caribe colombiano.
+        Ideario reúne, valida y publica los proyectos de intervención de la Universidad del
+        Magdalena desarrollados junto a las comunidades del Caribe colombiano.
       </p>
 
       <form class="busqueda-hero" (ngSubmit)="buscar()">
@@ -40,7 +40,7 @@
 
     <div class="hero-mapa-marco">
       <div class="mapa-rotulo">
-        <span>Cartografía viva de comunidades</span>
+        <span>Mapa de proyectos en comunidades</span>
         <span class="mapa-rotulo-sub">Universidad del Magdalena · DANE</span>
       </div>
       <app-mapa-portada class="hero-visual" />
@@ -49,8 +49,8 @@
 
   <section id="como-funciona" class="rutas" aria-labelledby="rutas-titulo">
     <div class="seccion-intro">
-      <p class="eyebrow"><span aria-hidden="true"></span> Una puerta, tres recorridos</p>
-      <h2 id="rutas-titulo">Empieza por donde está tu pregunta.</h2>
+      <p class="eyebrow"><span aria-hidden="true"></span> Accesos principales</p>
+      <h2 id="rutas-titulo">Explora, consulta y registra proyectos.</h2>
     </div>
     <div class="rutas-grid">
       <a class="ruta-card" routerLink="/repositorio">
@@ -72,9 +72,9 @@
           <span class="ruta-indice tnum">02</span>
         </div>
         <div class="ruta-contenido">
-          <strong>Mirar el territorio</strong>
+          <strong>Explorar el mapa</strong>
           <span>
-            Recorre los municipios del Caribe, observa la distribución real y consulta las
+            Ubica los municipios y comunidades del Caribe con proyectos activos y consulta las
             contribuciones ODS validadas.
           </span>
         </div>
@@ -85,10 +85,10 @@
           <span class="ruta-indice tnum">03</span>
         </div>
         <div class="ruta-contenido">
-          <strong>Sumar una propuesta</strong>
+          <strong>Registrar una propuesta</strong>
           <span>
-            Registra tu ficha estructurada con soporte documental y haz visible tu trabajo para la
-            comunidad académica.
+            Diligencia la ficha del proyecto con su soporte documental, selecciona tu docente a
+            cargo y realiza seguimiento al proceso de revisión.
           </span>
         </div>
       </a>
@@ -97,37 +97,37 @@
 
   <section class="ciclo" aria-labelledby="ciclo-titulo">
     <div class="seccion-intro">
-      <p class="eyebrow"><span aria-hidden="true"></span> Rigor editorial y trazabilidad</p>
-      <h2 id="ciclo-titulo">Cómo circula una propuesta en Ideario.</h2>
+      <p class="eyebrow"><span aria-hidden="true"></span> Flujo de validación</p>
+      <h2 id="ciclo-titulo">Cómo funciona el banco de proyectos.</h2>
     </div>
     <ol class="ciclo-pasos">
       <li>
         <span class="ciclo-numero tnum">01</span>
         <div>
-          <h3>Ficha estructurada</h3>
+          <h3>Registro estructurado</h3>
           <p>
-            Cada proyecto se captura campo por campo —problema, objetivos, cadena de valor,
-            ubicación exacta y soportes—, no como un archivo suelto.
+            Cada estudiante registra problema, objetivos, ubicación comunitaria y soportes
+            documentales en una ficha unificada.
           </p>
         </div>
       </li>
       <li>
         <span class="ciclo-numero tnum">02</span>
         <div>
-          <h3>Validación académica y ODS</h3>
+          <h3>Revisión docente</h3>
           <p>
-            Un equipo revisor evalúa la consistencia de la ficha, documenta observaciones y valida
-            su contribución a los Objetivos de Desarrollo Sostenible.
+            El docente a cargo revisa la ficha, registra observaciones de mejora y avala el proyecto
+            cuando cumple con los criterios académicos.
           </p>
         </div>
       </li>
       <li>
         <span class="ciclo-numero tnum">03</span>
         <div>
-          <h3>Consulta pública territorial</h3>
+          <h3>Publicación en el repositorio</h3>
           <p>
-            Solo los proyectos aprobados con consentimiento expreso pasan al repositorio abierto y
-            al mapa vivo del Caribe colombiano.
+            Con aprobación vigente y autorización del autor, el administrador publica el proyecto en
+            el repositorio abierto y en el mapa territorial.
           </p>
         </div>
       </li>
@@ -137,8 +137,8 @@
   <section class="destacados" aria-labelledby="destacados-titulo">
     <div class="seccion-intro seccion-intro-linea">
       <div>
-        <p class="eyebrow"><span aria-hidden="true"></span> Lo último que se publica</p>
-        <h2 id="destacados-titulo">Proyectos que ya están circulando.</h2>
+        <p class="eyebrow"><span aria-hidden="true"></span> Publicaciones recientes</p>
+        <h2 id="destacados-titulo">Últimos proyectos publicados.</h2>
       </div>
       <a class="enlace-texto" routerLink="/repositorio">
         Ver todo el repositorio
@@ -198,10 +198,10 @@
   <section id="contacto" class="cierre" aria-label="Contacto y participación">
     <div>
       <p class="eyebrow"><span aria-hidden="true"></span> Participación académica</p>
-      <h2>Tu próxima idea también puede encontrar su lugar en el territorio.</h2>
+      <h2>Registra tu proyecto de intervención comunitaria.</h2>
       <p class="cierre-texto">
-        Estudiantes y docentes de las universidades del Caribe pueden registrar borradores, recibir
-        observaciones y publicar sus proyectos en consulta abierta.
+        Estudiantes y docentes de la Universidad del Magdalena pueden registrar propuestas, recibir
+        observaciones de revisión y publicar sus resultados en consulta abierta.
       </p>
     </div>
     <div class="cierre-acciones">
@@ -216,8 +216,8 @@
     <div class="pie-marca">
       <app-marca destino="/" />
       <p>
-        Banco y repositorio abierto de proyectos académicos para el seguimiento territorial y la
-        alineación con los Objetivos de Desarrollo Sostenible.
+        Banco y repositorio abierto de proyectos de intervención de la Universidad del Magdalena en
+        las comunidades del Caribe colombiano.
       </p>
     </div>
 
@@ -233,7 +233,7 @@
     <div class="pie-columna">
       <h3>Participar</h3>
       <ul>
-        <li><a routerLink="/registro">Registrar cuenta de autor</a></li>
+        <li><a routerLink="/registro">Crear cuenta institucional</a></li>
         <li><a routerLink="/acceso">Iniciar sesión</a></li>
       </ul>
     </div>
@@ -245,7 +245,7 @@
   </div>
 
   <div class="pie-base">
-    <span>Ideario — Banco de proyectos académicos del Caribe colombiano</span>
+    <span>Ideario · Banco de proyectos · Universidad del Magdalena</span>
     <span>Consulta abierta · Tratamiento responsable de datos</span>
   </div>
 </footer>

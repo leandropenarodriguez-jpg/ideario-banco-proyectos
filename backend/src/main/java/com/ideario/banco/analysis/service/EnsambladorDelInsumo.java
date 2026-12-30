@@ -36,7 +36,7 @@ public class EnsambladorDelInsumo {
 
         for (DocumentoAnalizable documento : documentos) {
             if (!documento.texto().analizable()) {
-                noAnalizables.add(documento.nombre() + " — " + documento.texto().motivoDeDescarte());
+                noAnalizables.add(documento.nombre() + ": " + documento.texto().motivoDeDescarte());
                 continue;
             }
             // Los índices siguen corriendo entre documentos: dos bloques nunca

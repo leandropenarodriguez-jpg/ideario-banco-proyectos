@@ -1360,7 +1360,7 @@ export class MapaTerritorial {
   protected fechaCorta(valor: string): string {
     const fecha = new Date(valor);
     if (Number.isNaN(fecha.getTime())) {
-      return '—';
+      return 'Sin fecha';
     }
     // Se compone por piezas en vez de pedir la cadena entera: el español de
     // Colombia devuelve «15 de sept de 2025», y esos dos «de» se llevan una

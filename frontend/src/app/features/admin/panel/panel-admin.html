@@ -165,9 +165,9 @@
                     >{{ totalProyectos() }} {{ totalProyectos() === 1 ? 'proyecto' : 'proyectos' }}
                   </span>
                   @if (estadosElegidos().length) {
-                    <span class="card-meta-hint">· el recorrido completo, con lo elegido en vivo</span>
+                    <span class="card-meta-hint">· distribución según los filtros activos</span>
                   } @else if (hayRecorte()) {
-                    <span class="card-meta-hint">· con el recorte puesto</span>
+                    <span class="card-meta-hint">· filtrado por categoría</span>
                   }
                 </p>
               </div>

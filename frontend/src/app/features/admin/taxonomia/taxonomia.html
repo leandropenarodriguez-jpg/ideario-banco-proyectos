@@ -516,7 +516,7 @@
             <ul>
               @for (e of erroresCarga(); track e.field + e.message) {
                 <li>
-                  <span class="mono">{{ e.field }}</span> — {{ e.message }}
+                  <span class="mono">{{ e.field }}</span>: {{ e.message }}
                 </li>
               }
             </ul>

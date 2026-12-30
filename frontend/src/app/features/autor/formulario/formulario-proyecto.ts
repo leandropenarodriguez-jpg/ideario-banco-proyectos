@@ -914,15 +914,15 @@ export class FormularioProyecto {
   }
 
   protected nombreCategoria(): string {
-    return this.categorias().find((c) => c.id === this.ficha().categoriaId)?.nombre ?? '—';
+    return this.categorias().find((c) => c.id === this.ficha().categoriaId)?.nombre ?? 'Sin definir';
   }
 
   protected nombreTipo(): string {
-    return this.tipos().find((t) => t.id === this.ficha().tipoId)?.nombre ?? '—';
+    return this.tipos().find((t) => t.id === this.ficha().tipoId)?.nombre ?? 'Sin definir';
   }
 
   protected nombreMunicipio(): string {
-    return this.municipios().find((m) => m.id === this.ficha().municipioId)?.nombre ?? '—';
+    return this.municipios().find((m) => m.id === this.ficha().municipioId)?.nombre ?? 'Sin definir';
   }
 
   protected nombreTutor(): string {

@@ -172,8 +172,8 @@
 
     <div class="punto-coordenada">
       <p class="campo-ayuda">
-        ¿Ya tienes la coordenada? Pégala aquí tal como la copiaste —también
-        <span class="tnum">11.5448, -72.9072</span> de una sola vez— y el mapa irá a ese punto.
+        ¿Ya tienes la coordenada? Pégala aquí tal como la copiaste (por ejemplo,
+        <span class="tnum">11.2408, -74.1990</span> de una sola vez) y el mapa irá a ese punto.
       </p>
       <div class="punto-campos">
         <label class="campo">
@@ -187,7 +187,7 @@
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder="11,5448"
+            placeholder="11,2408"
             [disabled]="bloqueado()"
             [value]="latitudEscrita()"
             (input)="escribirLatitud($any($event.target).value)"
@@ -199,7 +199,7 @@
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder="-72,9072"
+            placeholder="-74,1990"
             [disabled]="bloqueado()"
             [value]="longitudEscrita()"
             (input)="escribirLongitud($any($event.target).value)"
@@ -222,15 +222,13 @@
         <p class="campo-error" role="alert">{{ error }}</p>
       } @else if (avisoDeDistancia(); as kilometros) {
         <!--
-          `role="status"` y no `alert`: es un aviso, no un fallo —el punto se
-          guardó—. Sin región viva, quien escribe la coordenada a ciegas nunca
-          se entera de que cayó a 80 km de donde dijo que trabaja.
+          `role="status"` y no `alert`: es un aviso, no un fallo.
         -->
         <p class="aviso-sistema aviso-sistema--atencion" role="status">
           <app-icono nombre="alerta" [tamano]="16" />
           El punto está a <b class="tnum">{{ kilometros }} km</b> de la cabecera de
-          {{ nombreDe(lugarElegido()!) }}. Puede ser correcto —una vereda o un resguardo quedan
-          lejos—, pero comprueba que no te hayas equivocado de municipio.
+          {{ nombreDe(lugarElegido()!) }}. Puede ser correcto si corresponde a una vereda o
+          resguardo lejano, pero verifica que el municipio seleccionado sea el adecuado.
         </p>
       }
 

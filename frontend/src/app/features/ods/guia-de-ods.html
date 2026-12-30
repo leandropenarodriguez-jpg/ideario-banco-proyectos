@@ -5,14 +5,8 @@
     <p class="kicker">Referencia abierta</p>
     <h1>Los 17 Objetivos de Desarrollo Sostenible</h1>
     <p class="entrada">
-      Son el marco con el que el mundo mide si un proyecto deja algo mejor de lo que encontró. Aquí
-      está cada uno explicado desde lo que tendría que tener tu proyecto para aportarle: qué busca,
-      cómo se traduce en una intervención y en qué se nota que la contribución es real y no de
-      oídas.
-    </p>
-    <p class="entrada-fina">
-      Esta guía es de consulta abierta y no la escribe una inteligencia artificial. La elección de
-      tus ODS la haces tú.
+      Guía práctica para identificar a qué objetivos aporta cada proyecto de intervención de la
+      Universidad del Magdalena, qué resultados concretos se esperan y cómo evidenciarlos.
     </p>
   </header>
 
@@ -35,12 +29,8 @@
     }
 
     @default {
-      <!--
-        Los diecisiete, enteros y a la vista. Es la parte que arregla el problema
-        del carrusel: nada queda a trece pulsaciones de distancia.
-      -->
       <section class="bloque" aria-labelledby="titulo-rejilla">
-        <h2 id="titulo-rejilla">Los diecisiete, de un vistazo</h2>
+        <h2 id="titulo-rejilla">Los 17 objetivos</h2>
         <ul class="rejilla">
           @for (objetivo of catalogo(); track objetivo.numero) {
             <li>
@@ -77,10 +67,6 @@
           <div class="detalle-barra">
             <h2 id="titulo-detalle">En detalle</h2>
             <div class="recorrido">
-              <!--
-                Posición escrita, no puntitos: «4 de 17» se lee de una vez, y
-                diecisiete puntos no los cuenta nadie.
-              -->
               <p class="posicion tnum">{{ posicion() }} de {{ total() }}</p>
               <button
                 type="button"
@@ -107,7 +93,6 @@
             #panelDetalle
             [attr.aria-label]="'Objetivo ' + objetivo.numero + ': ' + objetivo.nombre"
           >
-            <!-- El cambio de panel se anuncia; el foco ya está aquí dentro. -->
             <p class="visually-hidden" aria-live="polite">
               Objetivo {{ objetivo.numero }} de {{ total() }}: {{ objetivo.nombre }}.
             </p>
@@ -142,7 +127,7 @@
                 </div>
 
                 <div class="apartado">
-                  <h4>Se nota en que…</h4>
+                  <h4>Indicadores de aporte real</h4>
                   <ul class="senales">
                     @for (senal of ficha.senales; track senal) {
                       <li>
@@ -152,12 +137,6 @@
                     }
                   </ul>
                 </div>
-
-                @if (avisoDePrecision(); as aviso) {
-                  <p class="aviso-sistema aviso-sistema--atencion aviso-sistema--bloque">
-                    {{ aviso }}
-                  </p>
-                }
               </div>
             } @else {
               <p class="panel-cuerpo">
@@ -167,11 +146,11 @@
             }
 
             <footer class="venta">
-              <h4>¿Cómo aplicaría a mi proyecto?</h4>
+              <h4>¿Cómo declarar este objetivo en tu proyecto?</h4>
               <p>
-                El análisis lee tu ficha y tus documentos y <b>propone</b> qué objetivos podrían
-                aplicar, <b>señalando el párrafo</b> en el que se apoya cada uno y diciéndote
-                <b>cuándo no está seguro</b>. No decide por ti: la declaración sigue siendo tuya.
+                Al formular tu ficha selecciona los ODS relacionados con el problema comunitario y
+                describe brevemente la contribución concreta. Tu docente a cargo revisará y validará
+                esa declaración durante la evaluación.
               </p>
 
               @if (!autenticado()) {

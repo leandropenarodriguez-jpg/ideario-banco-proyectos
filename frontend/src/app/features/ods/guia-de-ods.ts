@@ -18,7 +18,7 @@ import { EstadoError } from '../../shared/ui/estado-error/estado-error';
 import { Icono, NombreIcono } from '../../shared/ui/icono/icono';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { CabeceraPublica } from '../publico/cabecera/cabecera-publica';
-import { FichaEditorialOds, avisoDePrecision, fichaEditorialDe } from './catalogo-editorial-ods';
+import { FichaEditorialOds, fichaEditorialDe } from './catalogo-editorial-ods';
 
 type EstadoDeLaPagina = 'cargando' | 'datos' | 'error';
 
@@ -87,11 +87,6 @@ export class GuiaDeOds {
   );
 
   protected readonly total = computed(() => this.catalogo().length);
-
-  protected readonly avisoDePrecision = computed(() => {
-    const ficha = this.elegido()?.ficha;
-    return ficha ? avisoDePrecision(ficha.precisionAutomatica) : null;
-  });
 
   constructor() {
     void this.cargar();

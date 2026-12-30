@@ -129,7 +129,7 @@ class AnalizadorDeProyectoTest {
                 new MotorDeAnalisisDeterminista().devolviendo(rubricaCompleta());
         InsumoDelAnalisis sinTexto = new InsumoDelAnalisis(
                 Map.of("metodologia", "Muestreo por conglomerados"), List.of(),
-                List.of("escaneo.pdf — sin texto seleccionable"));
+                List.of("escaneo.pdf: sin texto seleccionable"));
 
         ResultadoDelAnalisis resultado = analizadorCon(motor).analizar(sinTexto).resultado();
 
