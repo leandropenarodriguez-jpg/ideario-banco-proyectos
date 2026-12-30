@@ -173,4 +173,75 @@ describe('Revision', () => {
 
     expect(componente.puedeConfirmar()).toBe(true);
   });
+
+  it('en modo profesor deshabilita la publicación y regresa a la cola docente al decidir', async () => {
+    const observar = vi.fn().mockResolvedValue({
+      id: 'obs-9',
+      autor: 'Marta Villalba',
+      contenido: 'Ajusta el cronograma de campo.',
+      fecha: '2026-08-20T12:00:00Z',
+    });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '42' } } } },
+        { provide: Router, useValue: { navigate: volverALaBandeja } },
+        { provide: ProyectosService, useValue: { detalle: vi.fn().mockResolvedValue(null) } },
+        { provide: AdjuntosService, useValue: { listar: vi.fn().mockResolvedValue([]) } },
+        { provide: OdsService, useValue: { declaracion: vi.fn().mockResolvedValue(null) } },
+        {
+          provide: ValidacionService,
+          useValue: {
+            decidir,
+            observar,
+            historial: vi.fn().mockResolvedValue([]),
+            observaciones: vi.fn().mockResolvedValue([]),
+          },
+        },
+        {
+          provide: SesionService,
+          useValue: {
+            usuario: signal({
+              id: '9',
+              nombre: 'Marta Villalba',
+              correo: 'marta.villalba@unimagdalena.edu.co',
+              rol: 'profesor',
+              nivelSuperior: false,
+            }),
+            esNivelSuperior: signal(false),
+          },
+        },
+      ],
+    });
+
+    const componente = TestBed.createComponent(Revision).componentInstance as unknown as {
+      estado(): string;
+      esAdministrador(): boolean;
+      puedePublicar(): boolean;
+      ficha: WritableSignal<{ estado: string; autorizaPublicacion: boolean } | null>;
+      declaracionOds: WritableSignal<DeclaracionOdsProyecto | null>;
+      notaDocente: WritableSignal<string>;
+      observaciones: WritableSignal<unknown[]>;
+      decision: WritableSignal<DecisionProyecto | null>;
+      observacion: string;
+      agregarObservacion(): Promise<void>;
+      ejecutarDecision(): Promise<void>;
+    };
+    await vi.waitFor(() => expect(componente.estado()).toBe('datos'));
+
+    componente.ficha.set({ estado: 'aprobado', autorizaPublicacion: true });
+    componente.declaracionOds.set(declaracionLegada());
+
+    expect(componente.esAdministrador()).toBe(false);
+    expect(componente.puedePublicar()).toBe(false);
+
+    componente.notaDocente.set('Ajusta el cronograma de campo.');
+    await componente.agregarObservacion();
+    expect(observar).toHaveBeenCalledWith('42', 'Ajusta el cronograma de campo.');
+    expect(componente.observaciones()).toHaveLength(1);
+
+    componente.decision.set('aprobado');
+    await componente.ejecutarDecision();
+    expect(volverALaBandeja).toHaveBeenCalledWith(['/autor/validacion']);
+  });
 });

@@ -14,6 +14,7 @@ import { BorradorGuardado, BorradorLocal } from '../../../core/data/borrador-loc
 import { CatalogosService, OpcionCatalogo } from '../../../core/data/catalogos.service';
 import { FichaIncompleta, ProyectosService } from '../../../core/data/proyectos.service';
 import { TaxonomiaService } from '../../../core/data/taxonomia.service';
+import { TutoresService } from '../../../core/data/tutores.service';
 import {
   AdjuntoProyecto,
   ArbolTaxonomia,
@@ -23,6 +24,7 @@ import {
   GrupoTaxonomia,
   MunicipioCatalogo,
   ProyectoDetalle,
+  TutorDisponible,
 } from '../../../core/models/modelos';
 import { EstadoBadge } from '../../../shared/ui/estado-badge/estado-badge';
 import { EstadoError } from '../../../shared/ui/estado-error/estado-error';
@@ -106,6 +108,7 @@ export class FormularioProyecto {
   private readonly adjuntos = inject(AdjuntosService);
   private readonly catalogos = inject(CatalogosService);
   private readonly taxonomiaService = inject(TaxonomiaService);
+  private readonly tutoresService = inject(TutoresService, { optional: true });
   private readonly borradorLocal = inject(BorradorLocal);
   private readonly sesion = inject(SesionService);
   private readonly ruta = inject(ActivatedRoute);
@@ -123,6 +126,7 @@ export class FormularioProyecto {
   protected readonly estadoProyecto = signal<EstadoProyecto>('borrador');
   protected readonly grupoId = signal<string | null>(null);
   protected readonly rutaGrupo = signal('');
+  protected readonly tutorNombre = signal<string | null>(null);
   protected readonly creandoProyecto = signal(false);
   protected readonly errorGrupo = signal('');
 
@@ -132,6 +136,7 @@ export class FormularioProyecto {
   protected readonly categorias = signal<OpcionCatalogo[]>([]);
   protected readonly tipos = signal<OpcionCatalogo[]>([]);
   protected readonly municipios = signal<MunicipioCatalogo[]>([]);
+  protected readonly tutores = signal<TutorDisponible[]>([]);
   protected readonly catalogosCaidos = signal(false);
   protected readonly municipiosCaidos = signal(false);
   /**
@@ -179,6 +184,11 @@ export class FormularioProyecto {
   protected readonly edicionBloqueada = computed(
     () => this.soloLectura() || this.enviando() || this.archivando(),
   );
+  protected readonly esProfesor = computed(() => this.sesion.usuario()?.rol === 'profesor');
+  protected readonly tutoresDisponibles = computed(() => {
+    const propioId = texto(this.sesion.usuario()?.id);
+    return this.tutores().filter((tutor) => texto(tutor.id) !== propioId);
+  });
   protected readonly etiquetaEstado = computed(
     () => ETIQUETA_ESTADO[this.estadoProyecto()] ?? this.estadoProyecto(),
   );
@@ -212,7 +222,12 @@ export class FormularioProyecto {
     this.estado.set('cargando');
     const id = this.ruta.snapshot.paramMap.get('id');
     try {
-      await Promise.all([this.cargarCatalogos(), this.cargarMunicipios(), this.cargarArbolGrupos()]);
+      await Promise.all([
+        this.cargarCatalogos(),
+        this.cargarMunicipios(),
+        this.cargarArbolGrupos(),
+        this.cargarTutores(),
+      ]);
       if (id) {
         await this.cargarProyecto(id);
       } else {
@@ -249,6 +264,23 @@ export class FormularioProyecto {
     }
   }
 
+  private async cargarTutores(): Promise<void> {
+    if (!this.tutoresService) {
+      return;
+    }
+    try {
+      const lista = await this.tutoresService.listar();
+      this.tutores.set(
+        lista.map((tutor) => ({
+          ...tutor,
+          id: texto(tutor.id) ?? '',
+        })),
+      );
+    } catch {
+      this.tutores.set([]);
+    }
+  }
+
   protected async cargarMunicipios(): Promise<void> {
     try {
       this.municipios.set(await this.taxonomiaService.obtenerMunicipios());
@@ -275,8 +307,9 @@ export class FormularioProyecto {
     this.pasoActual.set(detalle.pasoGuardado ?? 'identificacion');
     this.grupoId.set(detalle.grupoId);
     this.grupoConfirmadoId = detalle.grupoId;
+    this.tutorNombre.set(detalle.tutorNombre ?? null);
     this.servidorActualizadoEl = detalle.actualizadoEl ?? detalle.creadoEl;
-    this.ficha.set({
+    const fichaBase: FichaEnviada = {
       titulo: detalle.titulo,
       categoriaId: detalle.categoriaId,
       tipoId: detalle.tipoId,
@@ -295,7 +328,9 @@ export class FormularioProyecto {
         ...ubicacion,
         municipioId: texto(ubicacion.municipioId) ?? '',
       })),
-    });
+    };
+    const tutorId = texto(detalle.tutorId);
+    this.ficha.set(tutorId ? { ...fichaBase, tutorId } : fichaBase);
   }
 
   private reponerBorradorLocal(clave: string): void {
@@ -370,6 +405,17 @@ export class FormularioProyecto {
     this.programarGuardado();
   }
 
+  protected actualizarTutor(valor: string | null): void {
+    if (this.edicionBloqueada()) {
+      return;
+    }
+    const normalizado = texto(valor);
+    this.ficha.update((actual) => ({ ...actual, tutorId: normalizado }));
+    const elegido = this.tutores().find((tutor) => tutor.id === normalizado);
+    this.tutorNombre.set(elegido?.nombre ?? null);
+    this.programarGuardado();
+  }
+
   protected agregarObjetivo(): void {
     this.actualizar('objetivosEspecificos', [...this.objetivos(), '']);
   }
@@ -416,12 +462,16 @@ export class FormularioProyecto {
     if (!this.proyectoId()) {
       this.creandoProyecto.set(true);
       try {
-        const creado = await this.proyectos.crear(grupo.id);
+        const tutorElegido = this.ficha().tutorId;
+        const creado = tutorElegido
+          ? await this.proyectos.crear(grupo.id, tutorElegido)
+          : await this.proyectos.crear(grupo.id);
         // El alta devuelve un cascarón vacío. La ficha que el autor escribió
         // sigue siendo la autoridad hasta que el PUT la confirme.
         this.proyectoId.set(creado.id);
         this.estadoProyecto.set(creado.estado);
         this.grupoId.set(grupo.id);
+        this.tutorNombre.set(creado.tutorNombre ?? this.tutorNombre());
         this.servidorActualizadoEl = creado.actualizadoEl ?? creado.creadoEl;
         this.programarGuardado();
         const fichaGuardada = await this.guardarAhora();
@@ -855,6 +905,17 @@ export class FormularioProyecto {
 
   protected nombreMunicipio(): string {
     return this.municipios().find((m) => m.id === this.ficha().municipioId)?.nombre ?? '—';
+  }
+
+  protected nombreTutor(): string {
+    const id = this.ficha().tutorId;
+    if (id) {
+      const encontrado = this.tutores().find((t) => t.id === id);
+      if (encontrado) {
+        return encontrado.nombre;
+      }
+    }
+    return this.tutorNombre() ?? 'Sin tutor asignado';
   }
 
   /**

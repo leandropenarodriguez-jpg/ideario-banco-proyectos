@@ -73,6 +73,18 @@ export class Revision {
   protected readonly proyectoId = signal(this.ruta.snapshot.paramMap.get('id') ?? '');
 
   protected readonly esNivelSuperior = this.sesion.esNivelSuperior;
+  protected readonly esProfesor = computed(() => this.sesion.usuario()?.rol === 'profesor');
+  protected readonly esAdministrador = computed(() => !this.esProfesor());
+  protected readonly rutaVolver = computed(() =>
+    this.esProfesor() ? '/autor/estudiantes' : '/admin/validacion',
+  );
+  protected readonly etiquetaVolver = computed(() =>
+    this.esProfesor() ? 'Volver a estudiantes' : 'Volver a la bandeja',
+  );
+  protected readonly rutaBandeja = computed(() =>
+    this.esProfesor() ? '/autor/validacion' : '/admin/validacion',
+  );
+
   protected readonly estado = signal<EstadoPantalla>('cargando');
   protected readonly mensajeError = signal('');
   protected readonly ficha = signal<ProyectoDetalle | null>(null);
@@ -91,6 +103,11 @@ export class Revision {
   protected readonly confirmandoAutorrevision = signal(false);
   protected readonly reversionMotivo = signal('');
   protected readonly revirtiendo = signal(false);
+
+  protected readonly notaDocente = signal('');
+  protected readonly enviandoNota = signal(false);
+  protected readonly errorNota = signal('');
+  protected readonly exitoNota = signal('');
 
   protected readonly paso = signal<1 | 2>(1);
 
@@ -137,6 +154,9 @@ export class Revision {
     );
   });
   protected readonly puedePublicar = computed(() => {
+    if (!this.esAdministrador()) {
+      return false;
+    }
     const ficha = this.ficha();
     const declaracion = this.declaracionOds();
     if (
@@ -251,7 +271,7 @@ export class Revision {
   }
 
   protected async retirarPublicacion(): Promise<void> {
-    if (this.ficha()?.estado !== 'publicado' || this.publicando()) {
+    if (!this.esAdministrador() || this.ficha()?.estado !== 'publicado' || this.publicando()) {
       return;
     }
     this.publicando.set(true);
@@ -265,6 +285,26 @@ export class Revision {
       this.errorEnvio.set(mensajeDeError(error));
     } finally {
       this.publicando.set(false);
+    }
+  }
+
+  protected async agregarObservacion(): Promise<void> {
+    const contenido = this.notaDocente().trim();
+    if (!contenido || this.enviandoNota()) {
+      return;
+    }
+    this.enviandoNota.set(true);
+    this.errorNota.set('');
+    this.exitoNota.set('');
+    try {
+      const creada = await this.validacion.observar(this.proyectoId(), contenido);
+      this.observaciones.update((actuales) => [...actuales, creada]);
+      this.notaDocente.set('');
+      this.exitoNota.set('Observación registrada y notificada al estudiante.');
+    } catch (error) {
+      this.errorNota.set(mensajeDeError(error));
+    } finally {
+      this.enviandoNota.set(false);
     }
   }
 
@@ -340,6 +380,6 @@ export class Revision {
   }
 
   private volverALaBandeja(): Promise<boolean> {
-    return this.enrutador.navigate(['/admin/validacion']);
+    return this.enrutador.navigate([this.rutaBandeja()]);
   }
 }

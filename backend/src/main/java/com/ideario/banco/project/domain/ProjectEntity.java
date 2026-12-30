@@ -48,6 +48,13 @@ public class ProjectEntity extends AuditableEntity {
     @Column(name = "group_id")
     private Long groupId;
 
+    /**
+     * Profesor tutor/revisor asignado por el estudiante. Nulo para borradores
+     * sin tutor elegido o proyectos creados directamente por un profesor/admin.
+     */
+    @Column(name = "tutor_id")
+    private Long tutorId;
+
     @Convert(converter = ProjectStatusConverter.class)
     @Column(nullable = false, length = 20)
     private ProjectStatus status = ProjectStatus.BORRADOR;
@@ -368,6 +375,41 @@ public class ProjectEntity extends AuditableEntity {
         this.groupId = groupId;
     }
 
+    /**
+     * Fija el profesor tutor al nacer el borrador. Un autor nunca puede ser su
+     * propio tutor: proponer y revisar son funciones distintas.
+     */
+    public void anclarTutorInicial(Long tutorId) {
+        if (tutorId == null) {
+            return;
+        }
+        if (status != ProjectStatus.BORRADOR) {
+            throw new IllegalStateException("Solo un borrador puede fijar tutor inicial");
+        }
+        if (Objects.equals(ownerId, tutorId)) {
+            throw new IllegalArgumentException("El autor del proyecto no puede ser su propio tutor");
+        }
+        this.tutorId = tutorId;
+    }
+
+    /** Actualiza el profesor tutor mientras la ficha sigue editable por su autor. */
+    public void asignarTutor(Long tutorId, Long usuarioId) {
+        Objects.requireNonNull(tutorId, "tutorId");
+        if (!esEditablePor(usuarioId)) {
+            throw new IllegalStateException(
+                    "RN-003/RN-004: el tutor no es editable por este usuario en estado " + status);
+        }
+        if (Objects.equals(ownerId, tutorId)) {
+            throw new IllegalArgumentException("El autor del proyecto no puede ser su propio tutor");
+        }
+        this.tutorId = tutorId;
+    }
+
+    /** Si el usuario indicado es el profesor tutor asignado a este proyecto. */
+    public boolean esTutorAsignado(Long usuarioId) {
+        return tutorId != null && Objects.equals(tutorId, usuarioId);
+    }
+
     /** RN-003 + RN-004: quién es dueño y si el estado admite edición. */
     public boolean esEditablePor(Long usuarioId) {
         return Objects.equals(ownerId, usuarioId) && status.admiteEdicionDelAutor();
@@ -403,6 +445,10 @@ public class ProjectEntity extends AuditableEntity {
 
     public Long getGroupId() {
         return groupId;
+    }
+
+    public Long getTutorId() {
+        return tutorId;
     }
 
     public ProjectStatus getStatus() {

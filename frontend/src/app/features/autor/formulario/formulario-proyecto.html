@@ -90,7 +90,7 @@
             historial intacto.
           } @else {
             Este proyecto está en estado <b>{{ etiquetaEstado() }}</b> y ya no se puede editar. Solo
-            podrás modificarlo si el administrador lo devuelve para ajustes.
+            podrás modificarlo si tu profesor tutor o el administrador lo devuelve para ajustes.
           }
         </p>
       }
@@ -219,6 +219,29 @@
                 (ngModelChange)="actualizar('ano', $event)"
               />
             </label>
+
+            @if (!esProfesor()) {
+              <label class="campo">
+                <span class="campo-etiqueta">Profesor tutor (revisor asignado)</span>
+                <p class="campo-ayuda">
+                  El docente elegido podrá seguir tu avance, dejar observaciones y revisar tu
+                  proyecto cuando lo envíes. Otros estudiantes nunca podrán verlo.
+                </p>
+                <select
+                  [disabled]="edicionBloqueada() || !tutoresDisponibles().length"
+                  name="tutor"
+                  [ngModel]="ficha().tutorId ?? null"
+                  (ngModelChange)="actualizarTutor($event)"
+                >
+                  <option [ngValue]="null">Sin tutor asignado todavía…</option>
+                  @for (tutor of tutoresDisponibles(); track tutor.id) {
+                    <option [ngValue]="tutor.id">
+                      {{ tutor.nombre }}@if (tutor.institucion) { · {{ tutor.institucion }}}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
 
             <div class="campo">
               <span class="campo-etiqueta">Grupo académico</span>
@@ -588,6 +611,12 @@
                 <dt>Grupo</dt>
                 <dd class="mono">{{ rutaGrupo() || rutaGrupoDesdeArbol() || '—' }}</dd>
               </div>
+              @if (!esProfesor()) {
+                <div>
+                  <dt>Profesor tutor</dt>
+                  <dd>{{ nombreTutor() }}</dd>
+                </div>
+              }
               <div>
                 <dt>Municipio</dt>
                 <dd>{{ nombreMunicipio() }}</dd>
@@ -699,9 +728,9 @@
           </header>
           <div class="modal-cuerpo">
             <p>
-              Al enviarlo, <b>dejarás de poder editarlo</b>. Pasa a manos del administrador, que
-              puede aprobarlo, rechazarlo o devolvértelo con observaciones. Solo si te lo devuelve
-              volverás a poder corregirlo.
+              Al enviarlo, <b>dejarás de poder editarlo</b>. Pasa a revisión de tu profesor tutor y
+              del administrador, quienes pueden aprobarlo, rechazarlo o devolvértelo con
+              observaciones. Solo si te lo devuelven volverás a poder corregirlo.
             </p>
             <p class="modal-nota">Nada se borra: el proyecto y sus documentos se conservan.</p>
           </div>

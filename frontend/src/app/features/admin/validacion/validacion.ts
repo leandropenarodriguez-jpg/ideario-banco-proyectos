@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { SesionService } from '../../../core/auth/sesion.service';
 import { mensajeDeError } from '../../../core/data/api';
 import { CatalogosService, OpcionCatalogo } from '../../../core/data/catalogos.service';
 import { TaxonomiaService } from '../../../core/data/taxonomia.service';
@@ -39,6 +40,12 @@ export class Validacion {
   private readonly servicio = inject(ValidacionService);
   private readonly catalogos = inject(CatalogosService);
   private readonly taxonomia = inject(TaxonomiaService);
+  private readonly sesion = inject(SesionService, { optional: true });
+
+  protected readonly esProfesor = computed(() => this.sesion?.usuario()?.rol === 'profesor');
+  protected readonly rutaBase = computed(() =>
+    this.esProfesor() ? '/autor/validacion' : '/admin/validacion',
+  );
 
   protected readonly estado = signal<EstadoPantalla>('cargando');
   protected readonly mensajeError = signal('');

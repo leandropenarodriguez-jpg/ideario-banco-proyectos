@@ -9,9 +9,18 @@ import com.ideario.banco.project.domain.ProjectStatus;
  * muestra otros estados aunque se pidan.
  */
 public record FiltroDeBandeja(
-        ProjectStatus estado, Long categoriaId, Long facultadId, Long grupoId) {
+        ProjectStatus estado, Long categoriaId, Long facultadId, Long grupoId, Long tutorId) {
+
+    public FiltroDeBandeja(
+            ProjectStatus estado, Long categoriaId, Long facultadId, Long grupoId) {
+        this(estado, categoriaId, facultadId, grupoId, null);
+    }
 
     public static FiltroDeBandeja sinFiltro() {
-        return new FiltroDeBandeja(null, null, null, null);
+        return new FiltroDeBandeja(null, null, null, null, null);
+    }
+
+    public FiltroDeBandeja conTutor(Long tutorId) {
+        return new FiltroDeBandeja(estado, categoriaId, facultadId, grupoId, tutorId);
     }
 }

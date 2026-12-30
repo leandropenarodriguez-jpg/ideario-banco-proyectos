@@ -50,6 +50,8 @@ export class SesionService {
    * backend, que lo comprueba contra la fila del usuario en cada petición.
    */
   readonly esAdministrador = computed(() => this.usuarioActual()?.rol === 'administrador');
+  readonly esProfesor = computed(() => this.usuarioActual()?.rol === 'profesor');
+  readonly esEstudiante = computed(() => this.usuarioActual()?.rol === 'estudiante');
 
   token(): string | null {
     return this.tokenActual();

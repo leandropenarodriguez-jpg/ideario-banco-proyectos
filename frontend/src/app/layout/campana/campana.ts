@@ -186,6 +186,9 @@ export class Campana {
       return ['/admin/cuentas'];
     }
     if (aviso.tipo === 'proyecto_en_bandeja') {
+      if (this.sesion.esProfesor()) {
+        return aviso.proyectoId ? ['/autor/validacion', aviso.proyectoId] : ['/autor/validacion'];
+      }
       return ['/admin/validacion'];
     }
     // La espera se resuelve decidiendo, y decidir se hace en la bandeja: la

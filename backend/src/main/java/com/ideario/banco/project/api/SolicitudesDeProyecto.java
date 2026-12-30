@@ -27,9 +27,14 @@ public final class SolicitudesDeProyecto {
     private SolicitudesDeProyecto() {
     }
 
-    /** Alta del borrador: solo el grupo académico del que cuelga. */
+    /** Alta del borrador: grupo académico obligatorio y profesor tutor opcional. */
     public record NuevoProyecto(
-            @NotNull(message = "El grupo académico es obligatorio") Long grupoId) {
+            @NotNull(message = "El grupo académico es obligatorio") Long grupoId,
+            Long tutorId) {
+
+        public NuevoProyecto(Long grupoId) {
+            this(grupoId, null);
+        }
     }
 
     /** Caja que envuelve Colombia continental y el archipiélago de San Andrés. */
@@ -143,7 +148,12 @@ public final class SolicitudesDeProyecto {
              * Así un cliente que no conozca el campo no borra la cobertura
              * territorial de nadie al guardar cualquier otra cosa.
              */
-            List<@Valid UbicacionEnviada> ubicaciones) {
+            List<@Valid UbicacionEnviada> ubicaciones,
+            /**
+             * Profesor tutor elegido por el estudiante para revisión. Nulo
+             * conserva el tutor actual sin borrarlo.
+             */
+            Long tutorId) {
 
         public List<UbicacionDeProyecto> comoUbicaciones() {
             return ubicaciones == null

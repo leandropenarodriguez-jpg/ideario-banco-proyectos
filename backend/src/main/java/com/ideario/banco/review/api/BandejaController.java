@@ -29,8 +29,8 @@ public class BandejaController {
     }
 
     @Operation(summary = "Cola de proyectos pendientes de decisión, lo más antiguo primero. "
-            + "Solo administrador.")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+            + "Administrador (todos) o profesor tutor (solo sus estudiantes asignados).")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PROFESOR')")
     @GetMapping("/bandeja")
     public PagedModel<BandejaItemResponse> bandeja(
             @RequestParam(required = false) String estado,

@@ -36,10 +36,21 @@ public record EdicionDeFicha(
         Instant actualizadoEl,
         boolean autorizaPublicacion,
         PasoDeBorrador paso,
-        List<UbicacionDeProyecto> ubicaciones) {
+        List<UbicacionDeProyecto> ubicaciones,
+        Long tutorId) {
 
     public EdicionDeFicha {
         Objects.requireNonNull(ficha, "ficha");
         ubicaciones = ubicaciones == null ? null : List.copyOf(ubicaciones);
+    }
+
+    public EdicionDeFicha(
+            FichaProyecto ficha,
+            Long grupoId,
+            Instant actualizadoEl,
+            boolean autorizaPublicacion,
+            PasoDeBorrador paso,
+            List<UbicacionDeProyecto> ubicaciones) {
+        this(ficha, grupoId, actualizadoEl, autorizaPublicacion, paso, ubicaciones, null);
     }
 }

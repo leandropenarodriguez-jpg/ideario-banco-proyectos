@@ -1,0 +1,146 @@
+<section class="estudiantes" [attr.aria-busy]="estado() === 'cargando'">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="visually-hidden" role="status">Cargando los proyectos de tus estudiantes…</p>
+      <div class="card" aria-hidden="true">
+        <div class="skel-cabecera">
+          <app-skeleton ancho="240px" alto="18px" />
+          <app-skeleton ancho="220px" alto="32px" />
+        </div>
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <app-skeleton alto="50px" />
+        }
+      </div>
+    }
+
+    @case ('error') {
+      <div class="card">
+        <app-estado-error
+          titulo="No se pudieron cargar los proyectos de tus estudiantes"
+          [detalle]="mensajeError()"
+          (reintentar)="cargar()"
+        />
+      </div>
+    }
+
+    @default {
+      <div class="card estudiantes-card">
+        <header class="cabecera">
+          <div class="cabecera-texto">
+            <h2>Proyectos de mis estudiantes</h2>
+            <p class="cabecera-meta">
+              <span class="tnum">{{
+                plural(total(), 'proyecto asignado', 'proyectos asignados')
+              }}</span>
+              @if (pendientesDeRevision()) {
+                <span class="cabecera-nota">
+                  · {{ plural(pendientesDeRevision(), 'espera tu revisión', 'esperan tu revisión') }}
+                </span>
+              }
+            </p>
+          </div>
+
+          <div class="cabecera-acciones">
+            <a class="btn btn-secondary btn-sm" routerLink="/autor/validacion">
+              <app-icono nombre="validacion" [tamano]="14" />
+              Cola de revisión
+            </a>
+          </div>
+        </header>
+
+        <div class="barra-filtros">
+          <form class="buscador" (ngSubmit)="buscar()">
+            <label class="visually-hidden" for="buscar-estudiantes">
+              Buscar por título, estudiante o código
+            </label>
+            <input
+              id="buscar-estudiantes"
+              type="search"
+              class="input"
+              placeholder="Buscar por título, estudiante o código…"
+              [ngModel]="texto()"
+              (ngModelChange)="texto.set($event)"
+              name="texto"
+            />
+            <button type="submit" class="btn btn-secondary btn-sm">
+              <app-icono nombre="buscar" [tamano]="14" />
+              Buscar
+            </button>
+          </form>
+
+          <div class="chips" role="group" aria-label="Filtrar por estado">
+            @for (chip of chips; track chip.etiqueta) {
+              <button
+                type="button"
+                class="chip"
+                [class.activo]="estadoFiltro() === chip.valor"
+                [attr.aria-pressed]="estadoFiltro() === chip.valor"
+                (click)="elegirEstado(chip.valor)"
+              >
+                {{ chip.etiqueta }}
+              </button>
+            }
+            @if (hayFiltros()) {
+              <button type="button" class="chip-limpiar" (click)="limpiarFiltros()">
+                <app-icono nombre="cerrar" [tamano]="13" />
+                Limpiar
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (!filas().length) {
+          @if (hayFiltros()) {
+            <app-estado-vacio
+              titulo="Sin coincidencias"
+              detalle="Ningún proyecto de tus estudiantes coincide con los filtros activos."
+              accion="Quitar filtros"
+              icono="filtro"
+              (accionar)="limpiarFiltros()"
+            />
+          } @else {
+            <app-estado-vacio
+              titulo="Aún no tienes estudiantes asignados"
+              detalle="Cuando un estudiante te elija como profesor tutor al registrar su proyecto, podrás seguir aquí su avance y revisarlo."
+              icono="usuarios"
+            />
+          }
+        } @else {
+          <div class="lista-cabecera" aria-hidden="true">
+            <span>Proyecto y estudiante</span>
+            <span>Categoría</span>
+            <span>Territorio</span>
+            <span>Estado</span>
+          </div>
+
+          <ul class="lista">
+            @for (fila of filas(); track fila.id) {
+              <li>
+                <a
+                  class="fila"
+                  [routerLink]="['/autor/validacion', fila.id]"
+                  [attr.aria-label]="'Abrir proyecto ' + (fila.titulo || fila.codigo)"
+                >
+                  <span class="fila-principal">
+                    <span class="fila-titulo">{{ fila.titulo || 'Proyecto sin título' }}</span>
+                    <span class="fila-sub">
+                      <app-proyecto-autoria
+                        [autor]="fila.autor?.nombre ?? null"
+                        [ano]="fila.codigo"
+                        autorAlternativo="Estudiante sin nombre"
+                      />
+                    </span>
+                  </span>
+
+                  <span class="fila-categoria">{{ fila.categoria ?? 'Sin categoría' }}</span>
+                  <span class="fila-ubicacion">{{ ubicacionDe(fila) }}</span>
+                  <app-estado-badge [estado]="fila.estado" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  }
+</section>

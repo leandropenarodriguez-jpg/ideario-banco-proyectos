@@ -109,7 +109,7 @@ export class Shell {
     icono: 'usuarios',
   };
 
-  private static readonly NAV_AUTOR: GrupoNav[] = [
+  private static readonly NAV_ESTUDIANTE: GrupoNav[] = [
     {
       titulo: 'Mi trabajo',
       items: [
@@ -129,24 +129,51 @@ export class Shell {
     },
   ];
 
+  private static readonly NAV_PROFESOR: GrupoNav[] = [
+    {
+      titulo: 'Revisión docente',
+      items: [
+        { etiqueta: 'Proyectos de estudiantes', ruta: '/autor/estudiantes', icono: 'usuarios' },
+        { etiqueta: 'Cola de revisión', ruta: '/autor/validacion', icono: 'validacion' },
+      ],
+    },
+    {
+      titulo: 'Mi trabajo',
+      items: [
+        { etiqueta: 'Mis proyectos', ruta: '/autor/panel', icono: 'proyectos' },
+        { etiqueta: 'Nuevo proyecto', ruta: '/autor/proyectos/nuevo', icono: 'mas' },
+      ],
+    },
+    {
+      titulo: 'Difusión',
+      items: [
+        { etiqueta: 'Repositorio público', ruta: '/autor/repositorio', icono: 'repositorio' },
+        { etiqueta: 'Mapa territorial', ruta: '/autor/mapa', icono: 'mapa' },
+      ],
+    },
+  ];
+
   /**
    * La navegación se elige por rol. Esto decide qué se <em>dibuja</em>, nunca
    * qué se permite: quien autoriza cada petición es el backend.
    */
   protected readonly grupos = computed<GrupoNav[]>(() => {
-    if (!this.esAdministrador()) {
-      return Shell.NAV_AUTOR;
+    if (this.esAdministrador()) {
+      if (!this.sesion.esNivelSuperior()) {
+        return Shell.NAV_ADMINISTRADOR;
+      }
+      // El nivel superior suma «Cuentas» y nada más: no crea proyectos, así que
+      // no se le dibuja esa opción (el backend se lo impide a propósito).
+      return Shell.NAV_ADMINISTRADOR.map((grupo) =>
+        grupo.titulo === 'Administración'
+          ? { ...grupo, items: [Shell.ITEM_CUENTAS, ...grupo.items] }
+          : grupo,
+      );
     }
-    if (!this.sesion.esNivelSuperior()) {
-      return Shell.NAV_ADMINISTRADOR;
+    if (this.esProfesor()) {
+      return Shell.NAV_PROFESOR;
     }
-    // El nivel superior suma «Cuentas» y nada más: no crea proyectos, así que
-    // no se le dibuja esa opción (el backend se lo impide a propósito).
-    return Shell.NAV_ADMINISTRADOR.map((grupo) =>
-      grupo.titulo === 'Administración'
-        ? { ...grupo, items: [Shell.ITEM_CUENTAS, ...grupo.items] }
-        : grupo,
-    );
+    return Shell.NAV_ESTUDIANTE;
   });
 
   protected readonly esNivelSuperior = this.sesion.esNivelSuperior;
@@ -161,6 +188,7 @@ export class Shell {
   );
 
   private readonly esAdministrador = computed(() => this.usuario()?.rol === 'administrador');
+  private readonly esProfesor = computed(() => this.usuario()?.rol === 'profesor');
 
   /** Kicker y título de la cabecera, declarados en el `data` de cada ruta. */
   protected readonly datosRuta = toSignal(

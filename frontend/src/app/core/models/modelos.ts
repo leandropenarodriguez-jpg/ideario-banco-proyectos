@@ -438,6 +438,14 @@ export interface UbicacionDeFicha {
   longitud: number | null;
 }
 
+/** Profesor vigente disponible como tutor/revisor (sin correo, RN-010). */
+export interface TutorDisponible {
+  readonly id: string;
+  readonly nombre: string;
+  readonly institucion: string | null;
+  readonly programa: string | null;
+}
+
 /** Ficha tal como viaja al backend. Sin estado, código ni dueño: no son del autor. */
 export interface FichaEnviada {
   titulo: string | null;
@@ -460,6 +468,8 @@ export interface FichaEnviada {
    * la ficha y no responde a «dónde está esto» en un mapa.
    */
   ubicaciones: UbicacionDeFicha[];
+  /** Profesor tutor elegido por el estudiante para revisión docente. */
+  tutorId?: string | null;
 }
 
 /** Detalle que devuelve el backend para un proyecto. */
@@ -468,6 +478,8 @@ export interface ProyectoDetalle extends FichaEnviada {
   codigo: string;
   estado: EstadoProyecto;
   grupoId: string | null;
+  tutorId?: string | null;
+  tutorNombre?: string | null;
   /**
    * Quién es el autor. Es lo único con lo que se puede comparar: `autorPrincipal`
    * es para leer, y dos personas pueden llamarse igual o cambiarse el nombre en

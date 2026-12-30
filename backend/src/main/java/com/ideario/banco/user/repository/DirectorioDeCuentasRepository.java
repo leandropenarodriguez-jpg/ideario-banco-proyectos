@@ -67,6 +67,33 @@ public class DirectorioDeCuentasRepository {
                 patron(texto), patron(texto), patron(texto), limite, desplazamiento);
     }
 
+    /**
+     * Profesores activos, aprobados y sin suspensión, disponibles para recibir
+     * proyectos de estudiantes como tutores. Acotado a 200 filas (RNF §6.3) y
+     * sin proyectar el correo (RN-010).
+     */
+    public List<com.ideario.banco.user.service.TutorDisponible> listarProfesoresVigentes() {
+        String consulta = """
+                SELECT usuario.id, usuario.full_name, perfil.institution, perfil.academic_program
+                FROM users usuario
+                JOIN user_roles asignacion ON asignacion.user_id = usuario.id
+                JOIN roles rol ON rol.id = asignacion.role_id
+                LEFT JOIN profiles perfil ON perfil.user_id = usuario.id
+                WHERE rol.name = 'PROFESOR'
+                  AND usuario.active
+                  AND usuario.account_status = 'aprobada'
+                  AND usuario.suspension = 'ninguna'
+                ORDER BY lower(usuario.full_name) ASC, usuario.id ASC
+                LIMIT 200
+                """;
+        return jdbcTemplate.query(consulta, (fila, numero) ->
+                new com.ideario.banco.user.service.TutorDisponible(
+                        fila.getLong("id"),
+                        fila.getString("full_name"),
+                        fila.getString("institution"),
+                        fila.getString("academic_program")));
+    }
+
     public long contar(String rol, String estadoCuenta, String suspension, String texto) {
         Long total = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM users usuario "

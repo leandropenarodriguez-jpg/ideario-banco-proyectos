@@ -154,9 +154,10 @@ export class ProyectosService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/proyectos`;
 
-  /** Todo proyecto nace anclado a su grupo académico. */
-  crear(grupoId: string): Promise<ProyectoDetalle> {
-    return firstValueFrom(this.http.post<ProyectoDetalle>(this.base, { grupoId }));
+  /** Todo proyecto nace anclado a su grupo académico y, opcionalmente, a un profesor tutor. */
+  crear(grupoId: string, tutorId?: string | null): Promise<ProyectoDetalle> {
+    const cuerpo = tutorId ? { grupoId, tutorId } : { grupoId };
+    return firstValueFrom(this.http.post<ProyectoDetalle>(this.base, cuerpo));
   }
 
   detalle(id: string): Promise<ProyectoDetalle> {
@@ -182,6 +183,18 @@ export class ProyectosService {
   async catalogo(filtro: FiltroDeCatalogo, page = 0, size = 24): Promise<PaginaDeCatalogo> {
     return firstValueFrom(
       this.http.get<PaginaDeCatalogo>(this.base, { params: parametrosDe(filtro, page, size) }),
+    );
+  }
+
+  /**
+   * Proyectos de estudiantes asignados al profesor tutor autenticado.
+   * El backend acota la consulta por identidad (`tutor_id = actorId`).
+   */
+  async tutorados(filtro: FiltroDeCatalogo, page = 0, size = 24): Promise<PaginaDeCatalogo> {
+    return firstValueFrom(
+      this.http.get<PaginaDeCatalogo>(`${this.base}/tutorados`, {
+        params: parametrosDe(filtro, page, size),
+      }),
     );
   }
 
@@ -232,15 +245,14 @@ export class ProyectosService {
     grupoId: string | null,
     actualizadoEl: string | null,
     pasoGuardado: PasoDeBorrador,
+    tutorId?: string | null,
   ): Promise<ProyectoDetalle> {
-    return firstValueFrom(
-      this.http.put<ProyectoDetalle>(`${this.base}/${id}`, {
-        ...ficha,
-        grupoId,
-        actualizadoEl,
-        pasoGuardado,
-      }),
-    );
+    const tutor = tutorId !== undefined ? tutorId : ficha.tutorId;
+    const cuerpo =
+      tutor !== undefined
+        ? { ...ficha, grupoId, tutorId: tutor, actualizadoEl, pasoGuardado }
+        : { ...ficha, grupoId, actualizadoEl, pasoGuardado };
+    return firstValueFrom(this.http.put<ProyectoDetalle>(`${this.base}/${id}`, cuerpo));
   }
 
   /**

@@ -31,10 +31,12 @@ Abre luego en tu navegador:
 
 ### Credenciales de demostración (perfil `demo`)
 
-| Perfil | Correo | Contraseña |
-|---|---|---|
-| Autora (estudiante) | `laura.meza@unimagdalena.edu.co` | `Demo.Ideario2026` |
-| Administradora (nivel superior) | `adriana.castro@unimagdalena.edu.co` | `Adm1n.Ideario2026` |
+| Perfil | Correo | Contraseña | Alcance |
+|---|---|---|---|
+| Estudiante | `laura.meza@unimagdalena.edu.co` | `Demo.Ideario2026` | Crea y gestiona solo sus proyectos, asigna profesor tutor y consulta el repositorio público |
+| Profesor tutor | `marta.villalba@unimagdalena.edu.co` | `Demo.Ideario2026` | Crea proyectos propios, ve todos los proyectos de sus estudiantes asignados y revisa/aprueba/devuelve/observa sus entregas |
+| Profesor tutor (alterno) | `rafael.zuleta@uniatlantico.edu.co` | `Demo.Ideario2026` | Igual que profesor tutor, asignado a otro grupo de estudiantes (aislado de los de Marta) |
+| Administradora (nivel superior) | `adriana.castro@unimagdalena.edu.co` | `Adm1n.Ideario2026` | Control total del repositorio público (publicación/retiro), cuentas, taxonomía, categorías, auditoría y supervisión global |
 
 ## Pruebas y verificación
 
@@ -56,4 +58,4 @@ Abre luego en tu navegador:
 - [AGENTS.md](AGENTS.md) — Reglas de ingeniería y arquitectura.
 - [DISENO.md](DISENO.md) — Guía visual e identidad Editorial Caribe.
 - [ESTADO_DEL_PROYECTO.md](ESTADO_DEL_PROYECTO.md) — Bitácora técnica verificada y estado actual.
-- [backend/README.md](backend/README.md) — Detalle de infraestructura, migraciones Flyway (`V1`–`V33`) y perfil `demo`.
+- [backend/README.md](backend/README.md) — Detalle de infraestructura, migraciones Flyway (`V1`–`V34`) y perfil `demo`.

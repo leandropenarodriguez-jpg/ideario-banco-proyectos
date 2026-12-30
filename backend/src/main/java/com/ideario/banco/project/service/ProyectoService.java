@@ -132,6 +132,11 @@ public class ProyectoService {
      */
     @Transactional
     public ProjectEntity crearBorrador(Long autorId, Long grupoId) {
+        return crearBorrador(autorId, grupoId, null);
+    }
+
+    @Transactional
+    public ProjectEntity crearBorrador(Long autorId, Long grupoId, Long tutorId) {
         boolean puedeActuarComoAutor = bloquearCuentaParaEnvioDeAutor(autorId);
         exigirQuePuedeActuarComoAutor(puedeActuarComoAutor);
         exigirCupoDeBorradores(autorId);
@@ -146,9 +151,13 @@ public class ProyectoService {
         CuentaAutenticable autor = cuentaService.buscarPorId(autorId).orElseThrow(
                 () -> new ResourceNotFoundException("El autor no existe"));
         exigirQuePuedeSerAutor(autor);
+        if (tutorId != null) {
+            exigirTutorValido(tutorId, autorId);
+        }
 
         ProjectEntity proyecto = ProjectEntity.crearBorrador(generarCodigo(), autorId);
         proyecto.anclarEnGrupo(grupoId);
+        proyecto.anclarTutorInicial(tutorId);
         ProjectEntity guardado = projectRepository.save(proyecto);
 
         projectAuthorRepository.save(
@@ -232,6 +241,10 @@ public class ProyectoService {
                         "El grupo académico está desactivado y no admite proyectos");
             }
             proyecto.cambiarGrupo(grupoId, autorId);
+        }
+        if (edicion.tutorId() != null && !edicion.tutorId().equals(proyecto.getTutorId())) {
+            exigirTutorValido(edicion.tutorId(), autorId);
+            proyecto.asignarTutor(edicion.tutorId(), autorId);
         }
         proyecto.actualizarFicha(edicion.ficha(), autorId);
         exigirMunicipiosDelCatalogo(edicion.ubicaciones());
@@ -317,38 +330,42 @@ public class ProyectoService {
 
         proyecto.cambiarEstado(ProjectStatus.ENVIADO, ProjectStatus.Actor.AUTOR);
 
-        // El proyecto acaba de entrar a la bandeja: es trabajo del administrador
-        // y va en esta misma transacción, así que un envío que falle no deja el
-        // aviso suelto.
+        // El proyecto acaba de entrar a la bandeja: se avisa al administrador y,
+        // si el estudiante asignó un profesor tutor vigente, también a ese docente
+        // en la misma transacción.
         notificacionesDelUsuario.avisarSobreProyecto(
                 cuentaService.idsConRol(RoleName.ADMINISTRADOR),
                 TipoNotificacion.PROYECTO_EN_BANDEJA, proyectoId);
+        if (proyecto.getTutorId() != null && cuentaService.esProfesorVigente(proyecto.getTutorId())) {
+            notificacionesDelUsuario.avisarSobreProyecto(
+                    List.of(proyecto.getTutorId()),
+                    TipoNotificacion.PROYECTO_EN_BANDEJA, proyectoId);
+        }
         historialRepository.save(ProjectStatusHistoryEntity.registrar(
                 proyectoId, autorId, anterior, ProjectStatus.ENVIADO));
         return conUbicacionesCargadas(proyecto);
     }
 
     /**
-     * UC-03: el administrador toma el proyecto para revisarlo. Es opcional en el
-     * ciclo —se puede decidir directamente desde `enviado`— y solo señala que
-     * alguien ya lo está mirando.
+     * UC-03: el revisor (administrador o profesor tutor asignado) toma el
+     * proyecto para revisarlo. Es opcional en el ciclo —se puede decidir
+     * directamente desde `enviado`— y solo señala que alguien ya lo está mirando.
      */
     @Transactional
-    public ProjectStatus tomarParaRevision(Long proyectoId, Long administradorId) {
-        return transicionAdministrativa(
-                proyectoId, administradorId, ProjectStatus.EN_REVISION, false).estado();
+    public ProjectStatus tomarParaRevision(Long proyectoId, Long revisorId) {
+        return transicionDeRevision(
+                proyectoId, revisorId, ProjectStatus.EN_REVISION, false).estado();
     }
 
     /**
-     * Aplica el cambio de estado de una decisión administrativa y deja la fila
-     * del historial. No registra la revisión ni la observación: eso lo compone
-     * el módulo `review`, que es el dueño de esas tablas. Ambas escrituras
-     * comparten transacción, así que una decisión a medias no existe.
+     * Aplica el cambio de estado de una decisión de revisión (administrador o
+     * profesor tutor asignado) y deja la fila del historial. No registra la
+     * revisión ni la observación: eso lo compone el módulo `review`.
      */
     @Transactional
     public ProjectStatus aplicarDecision(
-            Long proyectoId, Long administradorId, ProjectStatus destino) {
-        return transicionAdministrativa(proyectoId, administradorId, destino, false).estado();
+            Long proyectoId, Long revisorId, ProjectStatus destino) {
+        return transicionDeRevision(proyectoId, revisorId, destino, false).estado();
     }
 
     /**
@@ -442,8 +459,9 @@ public class ProyectoService {
 
     /**
      * Puerta de lectura para otros módulos: lanza 404 si quien pregunta no es el
-     * dueño ni administrador. No devuelve la entidad a propósito —{@code
-     * ProjectEntity} no sale de este módulo (AGENTS.md §3)—, solo autoriza.
+     * dueño, el profesor tutor asignado ni administrador. No devuelve la entidad
+     * a propósito —{@code ProjectEntity} no sale de este módulo (AGENTS.md §3)—,
+     * solo autoriza.
      */
     @Transactional(readOnly = true)
     public void exigirAcceso(Long proyectoId, Long usuarioId) {
@@ -495,6 +513,47 @@ public class ProyectoService {
         exigirAdministradorVigente(administradorId);
         projectRepository.bloquearPorId(proyectoId)
                 .orElseThrow(ProyectoService::noEncontrado);
+    }
+
+    /**
+     * Segunda barrera de revisión (administrador o profesor tutor asignado).
+     * Revalida el permiso en la base y toma el cerrojo sobre el proyecto sin
+     * sacar {@link ProjectEntity} del módulo.
+     */
+    @Transactional
+    public void bloquearParaRevision(Long proyectoId, Long actorId) {
+        bloquearEntidadParaRevision(proyectoId, actorId);
+    }
+
+    private ProjectEntity bloquearEntidadParaRevision(Long proyectoId, Long actorId) {
+        CuentaAutenticable cuenta = cuentaService.buscarPorId(actorId)
+                .filter(CuentaAutenticable::puedeAutenticarse)
+                .orElseThrow(() -> new DomainAccessDeniedException(
+                        "La cuenta no tiene acceso vigente"));
+
+        if (cuenta.rol() == RoleName.ADMINISTRADOR) {
+            exigirAdministradorVigente(actorId);
+            return projectRepository.bloquearPorId(proyectoId)
+                    .orElseThrow(ProyectoService::noEncontrado);
+        }
+        if (cuenta.rol() == RoleName.PROFESOR) {
+            exigirProfesorVigente(actorId);
+            ProjectEntity proyecto = projectRepository.bloquearPorId(proyectoId)
+                    .orElseThrow(ProyectoService::noEncontrado);
+            if (actorId.equals(proyecto.getOwnerId())) {
+                LOGGER.warn("Rechazada revisión docente sobre proyecto propio. actor={} proyecto={}",
+                        actorId, proyectoId);
+                throw new DomainAccessDeniedException(
+                        "No puedes revisar ni observar como tutor un proyecto del que eres autor.");
+            }
+            if (!proyecto.esTutorAsignado(actorId)) {
+                // RN-003: un proyecto ajeno de un estudiante no asignado no existe para este profesor.
+                throw noEncontrado();
+            }
+            return proyecto;
+        }
+        throw new DomainAccessDeniedException(
+                "Tu cuenta no tiene permiso para revisar proyectos");
     }
 
     /**
@@ -655,7 +714,49 @@ public class ProyectoService {
         return new TransicionRegistrada(destino, historial.getId());
     }
 
-    /** El dueño ve el suyo; el administrador vigente, cualquiera. Un tercero, 404. */
+    private TransicionRegistrada transicionDeRevision(
+            Long proyectoId, Long revisorId, ProjectStatus destino, boolean automatica) {
+
+        CuentaAutenticable cuenta = cuentaService.buscarPorId(revisorId)
+                .filter(CuentaAutenticable::puedeAutenticarse)
+                .orElseThrow(() -> new DomainAccessDeniedException(
+                        "La cuenta no tiene acceso vigente"));
+
+        if (cuenta.rol() == RoleName.ADMINISTRADOR) {
+            return transicionAdministrativa(proyectoId, revisorId, destino, automatica);
+        }
+        if (cuenta.rol() != RoleName.PROFESOR) {
+            throw new DomainAccessDeniedException(
+                    "Tu cuenta no tiene permiso para revisar proyectos");
+        }
+        if (destino != ProjectStatus.EN_REVISION
+                && destino != ProjectStatus.DEVUELTO
+                && destino != ProjectStatus.APROBADO
+                && destino != ProjectStatus.RECHAZADO) {
+            throw new DomainAccessDeniedException(
+                    "Solo un administrador puede ejecutar la transición a "
+                            + destino.valorPersistido());
+        }
+
+        ProjectEntity proyecto = bloquearEntidadParaRevision(proyectoId, revisorId);
+        ProjectStatus anterior = proyecto.getStatus();
+        if (!anterior.permiteTransicionA(destino)) {
+            throw new StateConflictException(
+                    "Un proyecto en estado " + anterior.valorPersistido()
+                            + " no admite pasar a " + destino.valorPersistido());
+        }
+
+        proyecto.cambiarEstado(destino, ProjectStatus.Actor.ADMINISTRADOR);
+        ProjectStatusHistoryEntity fila = ProjectStatusHistoryEntity.registrar(
+                proyectoId, revisorId, anterior, destino);
+        ProjectStatusHistoryEntity historial = historialRepository.save(fila);
+        return new TransicionRegistrada(destino, historial.getId());
+    }
+
+    /**
+     * El dueño ve el suyo; el administrador vigente, cualquiera; un profesor
+     * vigente ve los suyos y los de sus estudiantes asignados. Un tercero, 404.
+     */
     @Transactional(readOnly = true)
     public ProjectEntity detalle(Long proyectoId, Long usuarioId) {
         CuentaAutenticable cuenta = cuentaService.buscarPorId(usuarioId)
@@ -667,6 +768,18 @@ public class ProyectoService {
             exigirAdministradorVigenteSoloLectura(usuarioId);
             return conUbicacionesCargadas(projectRepository.findById(proyectoId)
                     .orElseThrow(ProyectoService::noEncontrado));
+        }
+        if (cuenta.rol() == RoleName.PROFESOR) {
+            ProjectEntity proyecto = projectRepository.findById(proyectoId)
+                    .orElseThrow(ProyectoService::noEncontrado);
+            if (usuarioId.equals(proyecto.getOwnerId())) {
+                return conUbicacionesCargadas(proyecto);
+            }
+            if (proyecto.esTutorAsignado(usuarioId)
+                    && cuentaService.esProfesorVigente(usuarioId)) {
+                return conUbicacionesCargadas(proyecto);
+            }
+            throw noEncontrado();
         }
         return conUbicacionesCargadas(propioONoEncontrado(proyectoId, usuarioId));
     }
@@ -708,6 +821,25 @@ public class ProyectoService {
         List<FilaDeCatalogo> filas = catalogoRepository.pagina(
                 recorte, paginacion.getPageSize(), paginacion.getOffset());
         return new PageImpl<>(filas, paginacion, catalogoRepository.total(recorte));
+    }
+
+    /** Proyectos de los estudiantes asignados a este profesor tutor. */
+    @Transactional
+    public Page<FilaDeCatalogo> tutorados(
+            Long profesorId, FiltroDeCatalogo recorte, Pageable paginacion) {
+        exigirProfesorVigente(profesorId);
+        List<FilaDeCatalogo> filas = catalogoRepository.paginaDeTutorados(
+                profesorId, recorte, paginacion.getPageSize(), paginacion.getOffset());
+        return new PageImpl<>(
+                filas, paginacion, catalogoRepository.totalDeTutorados(profesorId, recorte));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> nombreDelTutor(Long tutorId) {
+        if (tutorId == null) {
+            return Optional.empty();
+        }
+        return cuentaService.buscarPorId(tutorId).map(CuentaAutenticable::nombre);
     }
 
     @Transactional(readOnly = true)
@@ -892,6 +1024,24 @@ public class ProyectoService {
         if (!cuentaService.esAdministradorVigente(administradorId)) {
             throw new DomainAccessDeniedException(
                     "La cuenta no tiene permiso administrativo vigente");
+        }
+    }
+
+    private void exigirProfesorVigente(Long profesorId) {
+        if (!cuentaService.bloquearProfesorVigente(profesorId)) {
+            throw new DomainAccessDeniedException(
+                    "La cuenta no tiene permiso docente vigente");
+        }
+    }
+
+    private void exigirTutorValido(Long tutorId, Long autorId) {
+        if (tutorId.equals(autorId)) {
+            throw new BusinessRuleViolationException(
+                    "No puedes asignarte a ti mismo como profesor tutor del proyecto");
+        }
+        if (!cuentaService.esProfesorVigente(tutorId)) {
+            throw new BusinessRuleViolationException(
+                    "El profesor tutor seleccionado no existe o no tiene cuenta docente vigente");
         }
     }
 

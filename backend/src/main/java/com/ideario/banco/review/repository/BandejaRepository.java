@@ -110,6 +110,11 @@ public class BandejaRepository {
             sql.append(" AND proyecto.group_id = ?");
             argumentos.add(filtro.grupoId());
         }
+        if (filtro.tutorId() != null) {
+            sql.append(" AND proyecto.tutor_id = ? AND proyecto.owner_id <> ?");
+            argumentos.add(filtro.tutorId());
+            argumentos.add(filtro.tutorId());
+        }
         return sql.toString();
     }
 

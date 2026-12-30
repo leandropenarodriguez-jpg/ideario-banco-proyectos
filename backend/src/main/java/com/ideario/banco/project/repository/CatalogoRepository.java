@@ -257,6 +257,67 @@ public class CatalogoRepository {
         return total == null ? 0L : total;
     }
 
+    /**
+     * Proyectos de estudiantes asignados a un profesor tutor.
+     *
+     * <p>La restricción {@code proyecto.tutor_id = ? AND proyecto.owner_id <> ?}
+     * es incondicional en el SQL: un profesor nunca puede consultar proyectos de
+     * estudiantes ajenos ni colar los suyos propios en esta lista.
+     */
+    public List<FilaDeCatalogo> paginaDeTutorados(
+            Long tutorId, FiltroDeCatalogo filtro, int limite, long desplazamiento) {
+        List<Object> argumentos = new ArrayList<>();
+        RelevanciaDeBusqueda relevancia = relevanciaDe(filtro);
+        String recorte = condicionesDeTutorados(tutorId, filtro, relevancia, argumentos);
+        String ordenacion = orden(relevancia, argumentos);
+
+        String consulta = """
+                SELECT proyecto.id,
+                       proyecto.code,
+                       proyecto.title,
+                       proyecto.status,
+                       proyecto.year,
+                       proyecto.created_at,
+                       categoria.name AS categoria,
+                       proyecto.project_type_id AS tipo_id,
+                       tipo.name AS tipo,
+                       departamento.name AS departamento,
+                       municipio.name AS municipio,
+                       principal.user_id AS autor_id,
+                       principal.author_name AS autor_nombre,
+                       rol_autor.name AS autor_rol,
+                       COALESCE(envio.primer_envio, proyecto.created_at) AS recibido_el
+                """ + ORIGEN + recorte + ordenacion + " LIMIT ? OFFSET ?";
+        argumentos.add(limite);
+        argumentos.add(desplazamiento);
+
+        return jdbcTemplate.query(consulta, (fila, numero) -> new FilaDeCatalogo(
+                fila.getLong("id"),
+                fila.getString("code"),
+                fila.getString("title"),
+                fila.getString("status"),
+                fila.getObject("year", Short.class),
+                fila.getString("categoria"),
+                (Long) fila.getObject("tipo_id"),
+                fila.getString("tipo"),
+                fila.getString("departamento"),
+                fila.getString("municipio"),
+                (Long) fila.getObject("autor_id"),
+                fila.getString("autor_nombre"),
+                fila.getString("autor_rol"),
+                instante(fila.getTimestamp("created_at")),
+                instante(fila.getTimestamp("recibido_el"))), argumentos.toArray());
+    }
+
+    /** Total de proyectos de estudiantes asignados a un profesor tutor. */
+    public long totalDeTutorados(Long tutorId, FiltroDeCatalogo filtro) {
+        List<Object> argumentos = new ArrayList<>();
+        String consulta = "SELECT COUNT(*) " + ORIGEN
+                + condicionesDeTutorados(tutorId, filtro, relevanciaDe(filtro), argumentos);
+        Long total = jdbcTemplate.queryForObject(consulta, Long.class, argumentos.toArray());
+        return total == null ? 0L : total;
+    }
+
     private static RelevanciaDeBusqueda relevanciaDe(FiltroDeCatalogo filtro) {
         return RelevanciaDeBusqueda.de(filtro.texto(), ESCALERA_DEL_CATALOGO);
     }
@@ -269,6 +330,18 @@ public class CatalogoRepository {
     private static String condiciones(
             FiltroDeCatalogo filtro, RelevanciaDeBusqueda relevancia, List<Object> argumentos) {
         StringBuilder donde = new StringBuilder(" WHERE 1 = 1");
+        anadirEstados(filtro.estados(), donde, argumentos);
+        anadirCondicionesComunes(filtro, relevancia, donde, argumentos);
+        return donde.toString();
+    }
+
+    private static String condicionesDeTutorados(
+            Long tutorId, FiltroDeCatalogo filtro,
+            RelevanciaDeBusqueda relevancia, List<Object> argumentos) {
+        StringBuilder donde = new StringBuilder(
+                " WHERE proyecto.tutor_id = ? AND proyecto.owner_id <> ?");
+        argumentos.add(tutorId);
+        argumentos.add(tutorId);
         anadirEstados(filtro.estados(), donde, argumentos);
         anadirCondicionesComunes(filtro, relevancia, donde, argumentos);
         return donde.toString();

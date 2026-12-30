@@ -10,6 +10,7 @@ import { CatalogosService } from '../../../core/data/catalogos.service';
 import { OdsService } from '../../../core/data/ods.service';
 import { ProyectosService } from '../../../core/data/proyectos.service';
 import { TaxonomiaService } from '../../../core/data/taxonomia.service';
+import { TutoresService } from '../../../core/data/tutores.service';
 import { ValidacionService } from '../../../core/data/validacion.service';
 import {
   DeclaracionOdsProyecto,
@@ -189,6 +190,20 @@ function configurarFormulario(configuracion: ConfiguracionFormulario = {}): Dobl
         useValue: {
           obtenerMunicipios: () => Promise.resolve([]),
           obtenerArbol: () => Promise.resolve({ universidades: [] }),
+        },
+      },
+      {
+        provide: TutoresService,
+        useValue: {
+          listar: () =>
+            Promise.resolve([
+              {
+                id: '9',
+                nombre: 'Marta Villalba',
+                institucion: 'Universidad del Magdalena',
+                programa: 'Biología Marina',
+              },
+            ]),
         },
       },
       { provide: OdsService, useValue: ods },
@@ -557,5 +572,41 @@ describe('FormularioProyecto', () => {
         queryParams: { bandeja: 'proyectos' },
       }),
     );
+  });
+
+  it('envía el profesor tutor elegido al crear el borrador', async () => {
+    const { proyectos } = configurarFormulario();
+    proyectos.crear.mockResolvedValue({
+      ...detalleVacio('70'),
+      tutorId: '9',
+      tutorNombre: 'Marta Villalba',
+    });
+    proyectos.guardarFicha.mockResolvedValue({
+      ...detalleVacio('70'),
+      tutorId: '9',
+      tutorNombre: 'Marta Villalba',
+    });
+
+    const fixture = TestBed.createComponent(FormularioProyecto);
+    const componente = fixture.componentInstance as unknown as FormularioProbable & {
+      actualizarTutor(id: string | null): void;
+      nombreTutor(): string;
+    };
+    await vi.waitFor(() => expect(componente.estado()).toBe('ok'));
+
+    componente.actualizarTutor('9');
+    expect(componente.nombreTutor()).toBe('Marta Villalba');
+
+    await componente.elegirGrupo({
+      id: '91',
+      nombre: 'Grupo 1',
+      codigo: 'G1',
+      periodo: '2026-1',
+      activa: true,
+      proyectos: 0,
+      ruta: 'UNIMAGDALENA › ING › PGI-401 › G1 · 2026-1',
+    });
+
+    expect(proyectos.crear).toHaveBeenCalledWith('91', '9');
   });
 });

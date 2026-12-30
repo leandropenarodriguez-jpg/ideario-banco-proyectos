@@ -76,7 +76,7 @@ public class ProyectoController {
     @PostMapping
     public ResponseEntity<ProyectoResponse> crear(@Valid @RequestBody NuevoProyecto solicitud) {
         ProjectEntity proyecto = proyectoService.crearBorrador(
-                UsuarioAutenticado.idActual(), solicitud.grupoId());
+                UsuarioAutenticado.idActual(), solicitud.grupoId(), solicitud.tutorId());
         return ResponseEntity
                 .created(URI.create("/api/v1/proyectos/" + proyecto.getId()))
                 .body(detalleDe(proyecto));
@@ -124,6 +124,38 @@ public class ProyectoController {
     public CupoDeBorradoresResponse cupoDeBorradores() {
         return CupoDeBorradoresResponse.de(
                 proyectoService.cupoDeBorradores(UsuarioAutenticado.idActual()));
+    }
+
+    @Operation(summary = "Proyectos de estudiantes asignados al profesor tutor autenticado.")
+    @PreAuthorize("hasRole('PROFESOR')")
+    @GetMapping("/tutorados")
+    public PagedModel<ProyectoDeCatalogoResponse> tutorados(
+            @RequestParam(required = false) List<String> estado,
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) Long entidadId,
+            @RequestParam(required = false) Long facultadId,
+            @RequestParam(required = false) Long asignaturaId,
+            @RequestParam(required = false) Long grupoId,
+            @RequestParam(required = false) String texto,
+            @RequestParam(required = false) Short ano,
+            @RequestParam(required = false) Instant cargadoDesde,
+            @RequestParam(required = false) Long regionId,
+            @RequestParam(required = false) Long departamentoId,
+            @RequestParam(required = false) Long municipioId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        FiltroDeCatalogo recorte = new FiltroDeCatalogo(
+                estadosDeFiltro(estado),
+                categoriaId,
+                new OrigenAcademico(entidadId, facultadId, asignaturaId, grupoId),
+                texto,
+                ano,
+                cargadoDesde,
+                territorioService.municipiosDelRecorte(regionId, departamentoId, municipioId));
+        return new PagedModel<>(proyectoService
+                .tutorados(UsuarioAutenticado.idActual(), recorte, paginacion(page, size))
+                .map(ProyectoDeCatalogoResponse::de));
     }
 
     /**
@@ -202,7 +234,7 @@ public class ProyectoController {
         return ods.stream().distinct().toList();
     }
 
-    @Operation(summary = "Detalle del proyecto. Dueño o administrador; ajeno responde 404.")
+    @Operation(summary = "Detalle del proyecto. Dueño, profesor tutor asignado o administrador; ajeno responde 404.")
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ProyectoResponse detalle(@PathVariable Long id) {
@@ -222,7 +254,8 @@ public class ProyectoController {
                         solicitud.actualizadoEl(),
                         solicitud.autorizaPublicacion(),
                         pasoDeFiltro(solicitud.pasoGuardado()),
-                        solicitud.comoUbicaciones())));
+                        solicitud.comoUbicaciones(),
+                        solicitud.tutorId())));
     }
 
     @Operation(summary = "Envía el proyecto a revisión. Exige la ficha mínima completa.")
@@ -246,6 +279,7 @@ public class ProyectoController {
         return ProyectoResponse.de(
                 proyecto,
                 proyectoService.autorPrincipal(proyecto.getId()).orElse(null),
+                proyectoService.nombreDelTutor(proyecto.getTutorId()).orElse(null),
                 autoriza,
                 proyectoService.recibidoEl(proyecto.getId()).orElse(null));
     }

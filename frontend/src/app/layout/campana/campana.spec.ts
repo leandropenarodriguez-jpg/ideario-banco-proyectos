@@ -27,15 +27,17 @@ const aviso = (parcial: Partial<Notificacion>): Notificacion => ({
 
 describe('Campana · navegación por rol', () => {
   let esAdministrador: ReturnType<typeof signal<boolean>>;
+  let esProfesor: ReturnType<typeof signal<boolean>>;
   let navegar: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     esAdministrador = signal(false);
+    esProfesor = signal(false);
     navegar = vi.fn().mockResolvedValue(true);
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: SesionService, useValue: { esAdministrador } },
+        { provide: SesionService, useValue: { esAdministrador, esProfesor } },
         {
           provide: NotificacionesService,
           useValue: {
@@ -58,6 +60,7 @@ describe('Campana · navegación por rol', () => {
 
   it('lleva a un autor a la pantalla de edición de su proyecto, no al área admin', async () => {
     esAdministrador.set(false);
+    esProfesor.set(false);
     const campana = crear();
 
     await campana.abrir(aviso({ tipo: 'proyecto_devuelto', proyectoId: '42' }));
@@ -65,8 +68,21 @@ describe('Campana · navegación por rol', () => {
     expect(navegar).toHaveBeenCalledWith(['/autor/proyectos', '42', 'editar']);
   });
 
+  it('lleva a un profesor a su revisión docente cuando entra un proyecto de estudiante a bandeja', async () => {
+    esAdministrador.set(false);
+    esProfesor.set(true);
+    const campana = crear();
+
+    await campana.abrir(aviso({ tipo: 'proyecto_en_bandeja', proyectoId: '77' }));
+    await campana.abrir(aviso({ tipo: 'proyecto_en_bandeja', proyectoId: null }));
+
+    expect(navegar).toHaveBeenNthCalledWith(1, ['/autor/validacion', '77']);
+    expect(navegar).toHaveBeenNthCalledWith(2, ['/autor/validacion']);
+  });
+
   it('lleva a un administrador al detalle administrativo del proyecto', async () => {
     esAdministrador.set(true);
+    esProfesor.set(false);
     const campana = crear();
 
     await campana.abrir(aviso({ tipo: 'decision_reversible', proyectoId: '99' }));
@@ -76,6 +92,7 @@ describe('Campana · navegación por rol', () => {
 
   it('lleva los avisos de bandeja y cuentas a sus pantallas de gestión', async () => {
     esAdministrador.set(true);
+    esProfesor.set(false);
     const campana = crear();
 
     await campana.abrir(aviso({ tipo: 'proyecto_en_bandeja', proyectoId: '10' }));

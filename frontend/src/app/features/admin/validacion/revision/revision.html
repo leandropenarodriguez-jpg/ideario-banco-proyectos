@@ -19,7 +19,7 @@
             [detalle]="mensajeError()"
             (reintentar)="cargar()"
           />
-          <a class="btn btn-secondary" routerLink="/admin/validacion">Volver a la bandeja</a>
+          <a class="btn btn-secondary" [routerLink]="rutaVolver()">{{ etiquetaVolver() }}</a>
         </div>
       }
 
@@ -27,9 +27,9 @@
         @if (ficha(); as f) {
           <header class="revision-cabecera">
             <div class="cabecera-texto">
-              <a class="volver" routerLink="/admin/validacion">
+              <a class="volver" [routerLink]="rutaVolver()">
                 <app-icono nombre="flecha" [tamano]="14" />
-                Volver a la bandeja
+                {{ etiquetaVolver() }}
               </a>
               <span class="cabecera-meta"><app-estado-badge [estado]="f.estado" /></span>
               <h2>{{ f.titulo ?? 'Proyecto sin título' }}</h2>
@@ -80,7 +80,7 @@
                 [documentos]="documentos()"
                 [historial]="historial()"
                 [observaciones]="observaciones()"
-                [conAnalisis]="true"
+                [conAnalisis]="esAdministrador()"
               />
             }
 
@@ -91,71 +91,95 @@
                 (cambio)="actualizarRevisionOds($event)"
               />
 
-              @if (f.estado === 'aprobado') {
-              <section class="publicacion" aria-labelledby="publicacion-titulo">
-                <div>
-                  <p class="publicacion-kicker">Repositorio público</p>
-                  <h3 id="publicacion-titulo">Publicar proyecto</h3>
-                  <p>
-                    La publicación hará visible la ficha y sus documentos públicos. La declaración
-                    ODS debe quedar validada antes de continuar.
-                  </p>
-                </div>
-                @if (!f.autorizaPublicacion) {
-                  <p class="aviso-sistema aviso-sistema--atencion">
-                    <app-icono nombre="alerta" [tamano]="14" />
-                    El autor no otorgó el consentimiento requerido para publicar.
-                  </p>
+              @if (esAdministrador()) {
+                @if (f.estado === 'aprobado') {
+                  <section class="publicacion" aria-labelledby="publicacion-titulo">
+                    <div>
+                      <p class="publicacion-kicker">Repositorio público</p>
+                      <h3 id="publicacion-titulo">Publicar proyecto</h3>
+                      <p>
+                        La publicación hará visible la ficha y sus documentos públicos. La declaración
+                        ODS debe quedar validada antes de continuar.
+                      </p>
+                    </div>
+                    @if (!f.autorizaPublicacion) {
+                      <p class="aviso-sistema aviso-sistema--atencion">
+                        <app-icono nombre="alerta" [tamano]="14" />
+                        El autor no otorgó el consentimiento requerido para publicar.
+                      </p>
+                    }
+                    @if (errorEnvio()) {
+                      <p class="aviso-sistema aviso-sistema--error" role="alert">
+                        <app-icono nombre="alerta" [tamano]="14" />
+                        {{ errorEnvio() }}
+                      </p>
+                    }
+                    @if (mensajeAccion()) {
+                      <p class="aviso-sistema aviso-sistema--exito" role="status">
+                        {{ mensajeAccion() }}
+                      </p>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="!puedePublicar()"
+                      (click)="publicar()"
+                    >
+                      <app-icono nombre="repositorio" [tamano]="15" />
+                      {{ publicando() ? 'Publicando…' : 'Publicar en el repositorio' }}
+                    </button>
+                  </section>
+                } @else if (f.estado === 'publicado') {
+                  <section class="publicacion" aria-labelledby="retirar-publicacion-titulo">
+                    <div>
+                      <p class="publicacion-kicker">Repositorio público</p>
+                      <h3 id="retirar-publicacion-titulo">Proyecto publicado</h3>
+                      <p>Retirarlo deja de mostrarlo al público y conserva su aprobación.</p>
+                    </div>
+                    @if (errorEnvio()) {
+                      <p class="aviso-sistema aviso-sistema--error" role="alert">
+                        <app-icono nombre="alerta" [tamano]="14" />
+                        {{ errorEnvio() }}
+                      </p>
+                    }
+                    @if (mensajeAccion()) {
+                      <p class="aviso-sistema aviso-sistema--exito" role="status">
+                        {{ mensajeAccion() }}
+                      </p>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      [disabled]="publicando()"
+                      (click)="retirarPublicacion()"
+                    >
+                      {{ publicando() ? 'Retirando…' : 'Retirar publicación' }}
+                    </button>
+                  </section>
                 }
-                @if (errorEnvio()) {
-                  <p class="aviso-sistema aviso-sistema--error" role="alert">
-                    <app-icono nombre="alerta" [tamano]="14" />
-                    {{ errorEnvio() }}
-                  </p>
-                }
-                @if (mensajeAccion()) {
-                  <p class="aviso-sistema aviso-sistema--exito" role="status">
-                    {{ mensajeAccion() }}
-                  </p>
-                }
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [disabled]="!puedePublicar()"
-                  (click)="publicar()"
-                >
-                  <app-icono nombre="repositorio" [tamano]="15" />
-                  {{ publicando() ? 'Publicando…' : 'Publicar en el repositorio' }}
-                </button>
-              </section>
-            } @else if (f.estado === 'publicado') {
-              <section class="publicacion" aria-labelledby="retirar-publicacion-titulo">
-                <div>
-                  <p class="publicacion-kicker">Repositorio público</p>
-                  <h3 id="retirar-publicacion-titulo">Proyecto publicado</h3>
-                  <p>Retirarlo deja de mostrarlo al público y conserva su aprobación.</p>
-                </div>
-                @if (errorEnvio()) {
-                  <p class="aviso-sistema aviso-sistema--error" role="alert">
-                    <app-icono nombre="alerta" [tamano]="14" />
-                    {{ errorEnvio() }}
-                  </p>
-                }
-                @if (mensajeAccion()) {
-                  <p class="aviso-sistema aviso-sistema--exito" role="status">
-                    {{ mensajeAccion() }}
-                  </p>
-                }
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  [disabled]="publicando()"
-                  (click)="retirarPublicacion()"
-                >
-                  {{ publicando() ? 'Retirando…' : 'Retirar publicación' }}
-                </button>
-              </section>
-            }
+              } @else if (f.estado === 'aprobado' || f.estado === 'publicado') {
+                <section class="publicacion" aria-labelledby="estado-repositorio-titulo">
+                  <div>
+                    <p class="publicacion-kicker">Repositorio público</p>
+                    <h3 id="estado-repositorio-titulo">
+                      {{
+                        f.estado === 'publicado'
+                          ? 'Publicado en el repositorio'
+                          : 'Aprobado en revisión docente'
+                      }}
+                    </h3>
+                    <p>
+                      @if (f.estado === 'publicado') {
+                        Este proyecto ya es visible en el repositorio público. Solo el administrador
+                        puede gestionar su publicación o retiro.
+                      } @else {
+                        El proyecto ya cuenta con aprobación y queda listo para que el administrador
+                        decida su publicación en el repositorio público.
+                      }
+                    </p>
+                  </div>
+                </section>
+              }
             }
           </div>
 
@@ -164,11 +188,54 @@
             paso() === 1 && (
             (esNivelSuperior() && (f.estado === 'aprobado' || f.estado === 'rechazado')) ||
             f.estado === 'enviado' ||
-            f.estado === 'en_revision'
+            f.estado === 'en_revision' ||
+            f.estado === 'borrador' ||
+            f.estado === 'devuelto'
             )
           ) {
             <footer class="revision-pie">
-              @if (esNivelSuperior() && (f.estado === 'aprobado' || f.estado === 'rechazado')) {
+              @if (f.estado === 'borrador' || f.estado === 'devuelto') {
+                <div class="reversion">
+                  <div>
+                    <h3>Acompañamiento docente</h3>
+                    <p>
+                      Este proyecto aún está en manos del estudiante ({{
+                        f.estado === 'borrador' ? 'borrador' : 'devuelto para ajustes'
+                      }}). Puedes dejarle una observación directa sin cambiar su estado.
+                    </p>
+                  </div>
+                  <label class="campo">
+                    <span class="campo-etiqueta">Observación para el estudiante</span>
+                    <textarea
+                      rows="3"
+                      maxlength="5000"
+                      [ngModel]="notaDocente()"
+                      (ngModelChange)="notaDocente.set($event)"
+                      [disabled]="enviandoNota()"
+                      placeholder="Sugiere mejoras en el planteamiento, objetivos o metodología…"
+                    ></textarea>
+                  </label>
+                  @if (errorNota()) {
+                    <p class="aviso-sistema aviso-sistema--error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="16" />
+                      {{ errorNota() }}
+                    </p>
+                  }
+                  @if (exitoNota()) {
+                    <p class="aviso-sistema aviso-sistema--exito" role="status">
+                      {{ exitoNota() }}
+                    </p>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="enviandoNota() || !notaDocente().trim()"
+                    (click)="agregarObservacion()"
+                  >
+                    {{ enviandoNota() ? 'Enviando…' : 'Registrar observación' }}
+                  </button>
+                </div>
+              } @else if (esNivelSuperior() && (f.estado === 'aprobado' || f.estado === 'rechazado')) {
                 <div class="reversion">
                   <div>
                     <h3>Revertir esta decisión</h3>

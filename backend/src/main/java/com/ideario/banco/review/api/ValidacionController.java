@@ -37,8 +37,8 @@ public class ValidacionController {
         this.validacionService = validacionService;
     }
 
-    @Operation(summary = "Toma el proyecto para revisarlo. Solo administrador.")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Operation(summary = "Toma el proyecto para revisarlo. Administrador o profesor tutor asignado.")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PROFESOR')")
     @PostMapping("/revision")
     public EstadoDelProyectoResponse tomarParaRevision(@PathVariable Long id) {
         return EstadoDelProyectoResponse.de(
@@ -46,8 +46,8 @@ public class ValidacionController {
     }
 
     @Operation(summary = "Aprueba, rechaza o devuelve el proyecto en una sola operación. "
-            + "Devolver y rechazar exigen observación. Solo administrador.")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+            + "Devolver y rechazar exigen observación. Administrador o profesor tutor asignado.")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PROFESOR')")
     @PostMapping("/decision")
     public EstadoDelProyectoResponse decidir(
             @PathVariable Long id, @Valid @RequestBody DecisionRequest solicitud) {
@@ -96,8 +96,8 @@ public class ValidacionController {
                 id, validacionService.retirarPublicacion(id, UsuarioAutenticado.idActual()));
     }
 
-    @Operation(summary = "Registra una observación sin decidir. Solo administrador.")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Operation(summary = "Registra una observación sin decidir. Administrador o profesor tutor asignado.")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','PROFESOR')")
     @PostMapping("/observaciones")
     public ResponseEntity<ObservacionResponse> observar(
             @PathVariable Long id, @Valid @RequestBody ObservacionRequest solicitud) {
@@ -109,7 +109,7 @@ public class ValidacionController {
                 .body(creada);
     }
 
-    @Operation(summary = "Observaciones del proyecto, en orden. Dueño o administrador.")
+    @Operation(summary = "Observaciones del proyecto, en orden. Dueño, profesor tutor o administrador.")
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/observaciones")
     public List<ObservacionResponse> observaciones(@PathVariable Long id) {
@@ -118,7 +118,7 @@ public class ValidacionController {
                 .stream().map(ObservacionResponse::de).toList();
     }
 
-    @Operation(summary = "Historial de estados del proyecto, en orden. Dueño o administrador.")
+    @Operation(summary = "Historial de estados del proyecto, en orden. Dueño, profesor tutor o administrador.")
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/historial")
     public List<HistorialResponse> historial(@PathVariable Long id) {

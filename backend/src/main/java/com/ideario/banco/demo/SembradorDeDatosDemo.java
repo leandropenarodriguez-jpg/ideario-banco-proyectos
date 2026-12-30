@@ -102,6 +102,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
         if (yaSembrado()) {
             asegurarPropietariosDemo();
             asignarGrupoALosProyectosSinGrupo();
+            asignarTutoresALosProyectosDeEstudiantes();
             asegurarCoberturasTerritorialesDemo(municipiosPorCodigo);
             asegurarOdsDeDemostracion();
             reanclarFechasAHoy();
@@ -129,6 +130,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                 municipiosPorCodigo, inicioDeVentana);
         asegurarCoberturasTerritorialesDemo(municipiosPorCodigo);
         asignarGrupoALosProyectosSinGrupo();
+        asignarTutoresALosProyectosDeEstudiantes();
         asegurarOdsDeDemostracion();
         reanclarLaColaPendiente();
         sembrarAnalisisDeDemostracion();
@@ -885,6 +887,51 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
     }
 
     /**
+     * Asigna los profesores tutores de demostración a los proyectos de los
+     * estudiantes que todavía no tienen tutor. Solo toca {@code tutor_id IS NULL}
+     * en proyectos cuyo dueño es {@code ESTUDIANTE}, por lo que es idempotente
+     * y también actualiza bases ya sembradas antes de V34.
+     */
+    private void asignarTutoresALosProyectosDeEstudiantes() {
+        Map<String, List<String>> estudiantesPorTutor = Map.of(
+                "marta.villalba@unimagdalena.edu.co", List.of(
+                        "laura.meza@unimagdalena.edu.co",
+                        "daniela.ospino@unimagdalena.edu.co",
+                        "andres.pumarejo@unicesar.edu.co",
+                        "sebastian.daza@unicesar.edu.co"),
+                "rafael.zuleta@uniatlantico.edu.co", List.of(
+                        "camilo.barros@uniatlantico.edu.co",
+                        "jhon.movilla@uninorte.edu.co",
+                        "yuliana.cantillo@uniguajira.edu.co",
+                        "keila.epiayu@uniguajira.edu.co"));
+
+        int actualizados = 0;
+        for (Map.Entry<String, List<String>> entrada : estudiantesPorTutor.entrySet()) {
+            List<Long> tutores = jdbcTemplate.queryForList(
+                    "SELECT id FROM users WHERE lower(email) = lower(?)",
+                    Long.class, entrada.getKey());
+            if (tutores.isEmpty()) {
+                continue;
+            }
+            long tutorId = tutores.getFirst();
+            for (String correoEstudiante : entrada.getValue()) {
+                actualizados += jdbcTemplate.update("""
+                        UPDATE projects proyecto
+                           SET tutor_id = ?
+                          FROM users autor
+                         WHERE proyecto.owner_id = autor.id
+                           AND lower(autor.email) = lower(?)
+                           AND proyecto.tutor_id IS NULL
+                           AND proyecto.owner_id <> ?
+                        """, tutorId, correoEstudiante, tutorId);
+            }
+        }
+        if (actualizados > 0) {
+            LOGGER.info("Tutores demo asignados a {} proyectos de estudiantes.", actualizados);
+        }
+    }
+
+    /**
      * {@code approved_at} se fija en el propio INSERT: la restricción
      * {@code ck_users_approval_resuelta} exige que toda cuenta ya resuelta lleve
      * su fecha, así que rellenarla después con un UPDATE llega tarde.
@@ -1187,6 +1234,24 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                   AND NOT EXISTS (
                       SELECT 1 FROM user_notifications ya
                       WHERE ya.recipient_id = administrador.user_id
+                        AND ya.project_id = proyecto.id
+                        AND ya.type = 'proyecto_en_bandeja'
+                  )
+                """);
+
+        // Al profesor tutor: proyectos de sus estudiantes pendientes de revisión.
+        jdbcTemplate.update("""
+                INSERT INTO user_notifications (
+                    recipient_id, type, project_id, created_at, updated_at)
+                SELECT proyecto.tutor_id, 'proyecto_en_bandeja', proyecto.id,
+                       proyecto.updated_at, proyecto.updated_at
+                FROM projects proyecto
+                WHERE proyecto.tutor_id IS NOT NULL
+                  AND proyecto.tutor_id <> proyecto.owner_id
+                  AND proyecto.status IN ('enviado', 'en_revision')
+                  AND NOT EXISTS (
+                      SELECT 1 FROM user_notifications ya
+                      WHERE ya.recipient_id = proyecto.tutor_id
                         AND ya.project_id = proyecto.id
                         AND ya.type = 'proyecto_en_bandeja'
                   )

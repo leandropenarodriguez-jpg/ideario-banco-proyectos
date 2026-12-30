@@ -14,6 +14,8 @@ public record ProyectoResponse(
         Long tipoId,
         Long municipioId,
         Long grupoId,
+        Long tutorId,
+        String tutorNombre,
         String resumen,
         String planteamientoProblema,
         String justificacion,
@@ -29,9 +31,9 @@ public record ProyectoResponse(
          * persona puede editarse el nombre en su perfil, así que una interfaz
          * que compare nombres acierta por casualidad.
          *
-         * <p>No filtra nada: este detalle solo lo ven el dueño y un
-         * administrador —a un tercero se le responde 404—, y el repositorio
-         * público usa otra proyección.
+         * <p>No filtra nada: este detalle solo lo ven el dueño, su profesor
+         * tutor asignado y un administrador —a un tercero se le responde 404—, y
+         * el repositorio público usa otra proyección.
          */
         Long autorId,
         String autorPrincipal,
@@ -58,6 +60,12 @@ public record ProyectoResponse(
     public static ProyectoResponse de(
             ProjectEntity proyecto, String autorPrincipal,
             boolean autorizaPublicacion, Instant recibidoEl) {
+        return de(proyecto, autorPrincipal, null, autorizaPublicacion, recibidoEl);
+    }
+
+    public static ProyectoResponse de(
+            ProjectEntity proyecto, String autorPrincipal, String tutorNombre,
+            boolean autorizaPublicacion, Instant recibidoEl) {
 
         return new ProyectoResponse(
                 proyecto.getId(),
@@ -68,6 +76,8 @@ public record ProyectoResponse(
                 proyecto.getProjectTypeId(),
                 proyecto.getMunicipalityId(),
                 proyecto.getGroupId(),
+                proyecto.getTutorId(),
+                tutorNombre,
                 proyecto.getSummary(),
                 proyecto.getProblemStatement(),
                 proyecto.getJustification(),

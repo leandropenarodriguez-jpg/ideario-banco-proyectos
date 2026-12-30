@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { nivelSuperiorGuard } from './core/auth/nivel-superior.guard';
 import { administradorGuard } from './core/auth/administrador.guard';
+import { profesorGuard } from './core/auth/profesor.guard';
 import { sesionGuard } from './core/auth/sesion.guard';
 
 /**
@@ -79,6 +80,32 @@ export const routes: Routes = [
         title: 'Mis proyectos · Ideario',
         data: { kicker: 'Autor', titulo: 'Mis proyectos' },
         loadComponent: () => import('./features/autor/panel/panel-autor').then((m) => m.PanelAutor),
+      },
+      {
+        path: 'estudiantes',
+        canMatch: [profesorGuard],
+        title: 'Proyectos de estudiantes · Ideario',
+        data: { kicker: 'Revisión docente', titulo: 'Proyectos de estudiantes' },
+        loadComponent: () =>
+          import('./features/autor/estudiantes/estudiantes-profesor').then(
+            (m) => m.EstudiantesProfesor,
+          ),
+      },
+      {
+        path: 'validacion',
+        canMatch: [profesorGuard],
+        title: 'Cola de revisión docente · Ideario',
+        data: { kicker: 'Revisión docente', titulo: 'Cola de revisión' },
+        loadComponent: () =>
+          import('./features/admin/validacion/validacion').then((m) => m.Validacion),
+      },
+      {
+        path: 'validacion/:id',
+        canMatch: [profesorGuard],
+        title: 'Revisión docente · Ideario',
+        data: { kicker: 'Revisión docente', titulo: 'Revisión del proyecto' },
+        loadComponent: () =>
+          import('./features/admin/validacion/revision/revision').then((m) => m.Revision),
       },
       {
         path: 'perfil',

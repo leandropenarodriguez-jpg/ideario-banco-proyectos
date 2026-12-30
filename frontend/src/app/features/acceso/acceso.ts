@@ -38,8 +38,14 @@ export class Acceso {
       await this.autenticacion.acceder(this.correo.trim(), this.contrasena);
       // Cada rol aterriza en su lugar de trabajo. Es una comodidad de
       // navegación: quien autoriza cada petición sigue siendo el backend.
-      const esAdministrador = this.sesion.usuario()?.rol === 'administrador';
-      await this.router.navigate([esAdministrador ? '/admin/panel' : '/autor/panel']);
+      const rol = this.sesion.usuario()?.rol;
+      const destino =
+        rol === 'administrador'
+          ? '/admin/panel'
+          : rol === 'profesor'
+            ? '/autor/estudiantes'
+            : '/autor/panel';
+      await this.router.navigate([destino]);
     } catch (error) {
       this.error.set(mensajeDeError(error));
     } finally {

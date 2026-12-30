@@ -23,6 +23,18 @@ public interface UserRoleRepository extends JpaRepository<UserRoleEntity, UserRo
               AND rol.name = 'ADMINISTRADOR'
             """;
 
+    String PROFESOR_VIGENTE = """
+            SELECT cuenta.id
+            FROM users cuenta
+            JOIN user_roles asignacion ON asignacion.user_id = cuenta.id
+            JOIN roles rol ON rol.id = asignacion.role_id
+            WHERE cuenta.id = :userId
+              AND cuenta.active
+              AND cuenta.account_status = 'aprobada'
+              AND cuenta.suspension = 'ninguna'
+              AND rol.name = 'PROFESOR'
+            """;
+
     @Query("""
             SELECT rol.name
             FROM UserRoleEntity asignacion, RoleEntity rol
@@ -47,6 +59,14 @@ public interface UserRoleRepository extends JpaRepository<UserRoleEntity, UserRo
      */
     @Query(value = ADMINISTRADOR_VIGENTE + " FOR SHARE OF cuenta, asignacion", nativeQuery = true)
     Optional<Long> bloquearAdministradorVigente(@Param("userId") Long userId);
+
+    /** Comprobación sin bloqueo de cuenta vigente con rol PROFESOR para lecturas readOnly. */
+    @Query(value = PROFESOR_VIGENTE, nativeQuery = true)
+    Optional<Long> esProfesorVigente(@Param("userId") Long userId);
+
+    /** Revalida y estabiliza la cuenta del profesor antes de revisar proyectos de sus estudiantes. */
+    @Query(value = PROFESOR_VIGENTE + " FOR SHARE OF cuenta, asignacion", nativeQuery = true)
+    Optional<Long> bloquearProfesorVigente(@Param("userId") Long userId);
 
     /**
      * Cuenta que puede actuar como autor contra su rol vigente. El parámetro

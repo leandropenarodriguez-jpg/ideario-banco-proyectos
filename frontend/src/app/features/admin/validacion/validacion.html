@@ -28,7 +28,7 @@
       <div class="card validacion-card">
         <header class="cabecera-bandeja">
           <div class="cabecera-texto">
-            <h2>Cola de validación</h2>
+            <h2>{{ esProfesor() ? 'Cola de revisión docente' : 'Cola de validación' }}</h2>
             <p class="cabecera-meta">
               <span class="tnum">{{
                 plural(total(), 'proyecto espera', 'proyectos esperan')
@@ -119,7 +119,11 @@
           } @else {
             <app-estado-vacio
               titulo="Bandeja al día"
-              detalle="No hay proyectos esperando decisión. Cuando un autor envíe uno, aparecerá aquí."
+              [detalle]="
+                esProfesor()
+                  ? 'No hay proyectos de tus estudiantes esperando decisión. Cuando uno de ellos envíe su proyecto, aparecerá aquí.'
+                  : 'No hay proyectos esperando decisión. Cuando un autor envíe uno, aparecerá aquí.'
+              "
               icono="check"
             />
           }
@@ -147,7 +151,7 @@
               <li>
                 <a
                   class="fila-bandeja"
-                  [routerLink]="['/admin/validacion', fila.id]"
+                  [routerLink]="[rutaBase(), fila.id]"
                   [attr.aria-label]="'Revisar ' + fila.titulo"
                 >
                   <span class="fila-principal">

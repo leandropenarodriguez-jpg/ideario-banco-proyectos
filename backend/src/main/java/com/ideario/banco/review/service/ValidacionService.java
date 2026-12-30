@@ -70,9 +70,8 @@ public class ValidacionService {
     }
 
     @Transactional
-    public ProjectStatus tomarParaRevision(Long proyectoId, Long administradorId) {
-        exigirAdministradorVigente(administradorId);
-        return proyectoService.tomarParaRevision(proyectoId, administradorId);
+    public ProjectStatus tomarParaRevision(Long proyectoId, Long actorId) {
+        return proyectoService.tomarParaRevision(proyectoId, actorId);
     }
 
     /**
@@ -110,11 +109,10 @@ public class ValidacionService {
 
     /** Observar no decide: el proyecto no cambia de estado (RF-015). */
     @Transactional
-    public FilaDeObservacion observar(Long proyectoId, Long administradorId, String contenido) {
-        exigirAdministradorVigente(administradorId);
-        proyectoService.bloquearParaAdministracion(proyectoId, administradorId);
+    public FilaDeObservacion observar(Long proyectoId, Long actorId, String contenido) {
+        proyectoService.bloquearParaRevision(proyectoId, actorId);
         ProjectObservationEntity guardada = observacionRepository.save(
-                ProjectObservationEntity.registrar(proyectoId, administradorId, contenido));
+                ProjectObservationEntity.registrar(proyectoId, actorId, contenido));
 
         notificacionesDelUsuario.avisarAlAutor(
                 proyectoService.duenoDe(proyectoId).orElse(null),
@@ -164,16 +162,16 @@ public class ValidacionService {
     }
 
     /**
-     * Decisión de una persona. Una decisión a medias dejaría el proyecto movido
-     * sin constancia de quién lo movió ni por qué, que es justo lo que RN-008
-     * impide, así que todo lo que la compone comparte transacción.
+     * Decisión de una persona (administrador o profesor tutor asignado). Una
+     * decisión a medias dejaría el proyecto movido sin constancia de quién lo
+     * movió ni por qué, que es justo lo que RN-008 impide, así que todo lo que
+     * la compone comparte transacción.
      */
     @Transactional
     public ProjectStatus decidir(
-            Long proyectoId, Long administradorId, ReviewDecision decision,
+            Long proyectoId, Long actorId, ReviewDecision decision,
             String observacion, RevisionOdsSolicitada revisionOds) {
-        exigirAdministradorVigente(administradorId);
-        return aplicar(proyectoId, administradorId, decision, observacion, null, revisionOds);
+        return aplicar(proyectoId, actorId, decision, observacion, null, revisionOds);
     }
 
     /**
@@ -213,19 +211,23 @@ public class ValidacionService {
      * @param analisisId nulo si decide una persona
      */
     private ProjectStatus aplicar(
-            Long proyectoId, Long administradorId, ReviewDecision decision,
+            Long proyectoId, Long actorId, ReviewDecision decision,
             String observacion, Long analisisId, RevisionOdsSolicitada revisionOds) {
 
-        proyectoService.bloquearParaAdministracion(proyectoId, administradorId);
+        boolean automatica = analisisId != null;
+        if (automatica) {
+            proyectoService.bloquearParaAdministracion(proyectoId, actorId);
+        } else {
+            proyectoService.bloquearParaRevision(proyectoId, actorId);
+        }
         String texto = observacion == null ? "" : observacion.strip();
         exigirObservacionSiLaDecisionLoRequiere(decision, texto);
 
         // Quién decide sobre lo suyo se resuelve antes de mover nada. Si no está
         // autorizado, `project` corta con 403 en la línea siguiente y aquí no se
         // llega a escribir.
-        boolean autorrevision = esProyectoPropio(proyectoId, administradorId);
+        boolean autorrevision = esProyectoPropio(proyectoId, actorId);
 
-        boolean automatica = analisisId != null;
         ValidacionDeOdsService.Alcance alcanceOds = automatica
                 ? ValidacionDeOdsService.Alcance.NINGUNA
                 : switch (decision) {
@@ -239,29 +241,29 @@ public class ValidacionService {
 
         ProjectStatus estado = automatica
                 ? proyectoService.aplicarDecisionAutomatica(
-                        proyectoId, administradorId, decision.estadoResultante())
+                        proyectoId, actorId, decision.estadoResultante())
                 : proyectoService.aplicarDecision(
-                        proyectoId, administradorId, decision.estadoResultante());
+                        proyectoId, actorId, decision.estadoResultante());
 
         ProjectReviewEntity revision = automatica
                 ? ProjectReviewEntity.registrarAutomatica(
-                        proyectoId, administradorId, decision, analisisId)
-                : ProjectReviewEntity.registrar(proyectoId, administradorId, decision);
+                        proyectoId, actorId, decision, analisisId)
+                : ProjectReviewEntity.registrar(proyectoId, actorId, decision);
         ProjectReviewEntity revisionGuardada = revisionRepository.save(
                 autorrevision ? revision.comoAutorrevision() : revision);
         validacionOds.registrarEnRevision(validacion, revisionGuardada.getId());
 
         if (!texto.isEmpty()) {
             observacionRepository.save(
-                    ProjectObservationEntity.registrar(proyectoId, administradorId, texto));
+                    ProjectObservationEntity.registrar(proyectoId, actorId, texto));
             notificacionesDelUsuario.avisarAlAutor(
                     proyectoService.duenoDe(proyectoId).orElse(null),
                     TipoNotificacion.OBSERVACION_NUEVA, proyectoId);
         }
         avisarAlAutor(proyectoId, estado);
-        avisarAlNivelSuperiorSiEsReversible(proyectoId, administradorId, estado);
+        avisarAlNivelSuperiorSiEsReversible(proyectoId, actorId, estado);
         if (autorrevision) {
-            avisarDeLaAutorrevision(proyectoId, administradorId);
+            avisarDeLaAutorrevision(proyectoId, actorId);
         }
         return estado;
     }

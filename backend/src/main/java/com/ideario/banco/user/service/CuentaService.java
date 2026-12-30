@@ -2,6 +2,7 @@ package com.ideario.banco.user.service;
 
 import com.ideario.banco.user.domain.RoleName;
 import com.ideario.banco.user.domain.UserEntity;
+import com.ideario.banco.user.repository.DirectorioDeCuentasRepository;
 import com.ideario.banco.user.repository.UserRepository;
 import com.ideario.banco.user.repository.UserRoleRepository;
 import java.util.List;
@@ -15,10 +16,15 @@ public class CuentaService {
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final DirectorioDeCuentasRepository directorioRepository;
 
-    public CuentaService(UserRepository userRepository, UserRoleRepository userRoleRepository) {
+    public CuentaService(
+            UserRepository userRepository,
+            UserRoleRepository userRoleRepository,
+            DirectorioDeCuentasRepository directorioRepository) {
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
+        this.directorioRepository = directorioRepository;
     }
 
     @Transactional(readOnly = true)
@@ -80,6 +86,24 @@ public class CuentaService {
     @Transactional
     public boolean bloquearAdministradorVigente(Long usuarioId) {
         return userRoleRepository.bloquearAdministradorVigente(usuarioId).isPresent();
+    }
+
+    /** Comprobación sin bloqueo de cuenta vigente con rol PROFESOR para lecturas readOnly. */
+    @Transactional(readOnly = true)
+    public boolean esProfesorVigente(Long usuarioId) {
+        return userRoleRepository.esProfesorVigente(usuarioId).isPresent();
+    }
+
+    /** Revalida y estabiliza la cuenta del profesor antes de revisar proyectos de sus estudiantes. */
+    @Transactional
+    public boolean bloquearProfesorVigente(Long usuarioId) {
+        return userRoleRepository.bloquearProfesorVigente(usuarioId).isPresent();
+    }
+
+    /** Listado seguro de profesores vigentes disponibles como tutores (sin correo). */
+    @Transactional(readOnly = true)
+    public List<TutorDisponible> profesoresVigentes() {
+        return directorioRepository.listarProfesoresVigentes();
     }
 
     /**
