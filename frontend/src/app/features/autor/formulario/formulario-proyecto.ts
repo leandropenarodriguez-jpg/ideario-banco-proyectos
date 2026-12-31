@@ -31,7 +31,7 @@ import { EstadoError } from '../../../shared/ui/estado-error/estado-error';
 import { Icono } from '../../../shared/ui/icono/icono';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ObservacionesDelProyecto } from './observaciones-del-proyecto';
-import { ClavePaso, FaltantesDePaso, PASOS, agruparFaltantes } from './pasos';
+import { ClavePaso, FaltantesDePaso, PASOS, agruparFaltantes, normalizarPaso } from './pasos';
 import { SelectorDePunto } from './selector-de-punto';
 import { SelectorGrupo } from './selector-grupo';
 import { EstadoSelectorOds, SelectorOds } from './selector-ods';
@@ -52,6 +52,12 @@ function texto(valor: string | number | null | undefined): string | null {
   return valor === null || valor === undefined ? null : String(valor);
 }
 
+function periodoActualPorDefecto(): string {
+  const ahora = new Date();
+  const semestre = ahora.getMonth() < 6 ? 'I' : 'II';
+  return `${ahora.getFullYear()}-${semestre}`;
+}
+
 /** Ficha vacía, base tanto para un proyecto nuevo como para reponer un borrador. */
 function fichaVacia(): FichaEnviada {
   return {
@@ -70,6 +76,11 @@ function fichaVacia(): FichaEnviada {
     ano: new Date().getFullYear(),
     autorizaPublicacion: false,
     ubicaciones: [],
+    comunidad: null,
+    aliadoComunitario: null,
+    beneficiarios: null,
+    periodoAcademico: periodoActualPorDefecto(),
+    coautores: null,
   };
 }
 
@@ -319,10 +330,7 @@ export class FormularioProyecto {
   private aplicarDetalle(detalle: ProyectoDetalle): void {
     this.proyectoId.set(detalle.id);
     this.estadoProyecto.set(detalle.estado);
-    // El borrador se abre donde se dejó, y el «donde» lo dice el servidor. No
-    // sale de esta sesión ni de este navegador: es la razón de guardarlo en la
-    // cuenta, y por eso se aplica aquí y no se recalcula desde nada local.
-    this.pasoActual.set(detalle.pasoGuardado ?? 'identificacion');
+    this.pasoActual.set(normalizarPaso(detalle.pasoGuardado));
     this.grupoId.set(detalle.grupoId);
     this.grupoConfirmadoId = detalle.grupoId;
     this.tutorNombre.set(detalle.tutorNombre ?? null);
@@ -346,6 +354,15 @@ export class FormularioProyecto {
         ...ubicacion,
         municipioId: texto(ubicacion.municipioId) ?? '',
       })),
+      ...(detalle.comunidad !== undefined ? { comunidad: detalle.comunidad } : {}),
+      ...(detalle.aliadoComunitario !== undefined
+        ? { aliadoComunitario: detalle.aliadoComunitario }
+        : {}),
+      ...(detalle.beneficiarios !== undefined ? { beneficiarios: detalle.beneficiarios } : {}),
+      ...(detalle.periodoAcademico !== undefined
+        ? { periodoAcademico: detalle.periodoAcademico }
+        : {}),
+      ...(detalle.coautores !== undefined ? { coautores: detalle.coautores } : {}),
     };
     const tutorId = texto(detalle.tutorId);
     this.ficha.set(tutorId ? { ...fichaBase, tutorId } : fichaBase);
@@ -826,8 +843,9 @@ export class FormularioProyecto {
    * que el autor haya hecho nada raro.
    */
   protected irAPaso(paso: ClavePaso): void {
-    const cambia = this.pasoActual() !== paso;
-    this.pasoActual.set(paso);
+    const destino = normalizarPaso(paso);
+    const cambia = this.pasoActual() !== destino;
+    this.pasoActual.set(destino);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (cambia && this.proyectoId() && !this.edicionBloqueada()) {
       this.programarGuardado();

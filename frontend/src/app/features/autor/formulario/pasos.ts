@@ -20,29 +20,49 @@ export const PASOS: DefinicionPaso[] = [
   {
     clave: 'identificacion',
     numero: 1,
-    titulo: 'Identificación',
-    nota: 'De qué proyecto se trata',
+    titulo: 'Proyecto y comunidad',
+    nota: 'Identidad, territorio y docente',
   },
-  { clave: 'formulacion', numero: 2, titulo: 'Formulación', nota: 'El núcleo del proyecto' },
-  { clave: 'ubicacion', numero: 3, titulo: 'Ubicación', nota: 'Dónde ocurre' },
-  { clave: 'punto', numero: 4, titulo: 'Punto en el mapa', nota: 'Dónde exactamente' },
-  { clave: 'documentos', numero: 5, titulo: 'Documentos', nota: 'Lo que respalda la ficha' },
-  { clave: 'envio', numero: 6, titulo: 'Revisión y envío', nota: 'Comprueba y envía' },
+  {
+    clave: 'formulacion',
+    numero: 2,
+    titulo: 'Intervención y equipo',
+    nota: 'Planteamiento, metodología y coautores',
+  },
+  {
+    clave: 'envio',
+    numero: 3,
+    titulo: 'Soportes y envío',
+    nota: 'Documentos, resumen y envío',
+  },
 ];
 
 /**
- * Paso donde vive cada campo que el backend puede señalar como faltante.
- *
- * <p>El nombre del campo lo fija el backend en el 422; este mapa es lo que
- * permite que cada aviso lleve al usuario al paso exacto en vez de dejarlo
- * buscando por un formulario de seis pantallas.
+ * Convierte claves legadas del formulario anterior (`ubicacion`, `punto`,
+ * `documentos`) a su bloque equivalente del formulario actual en tres pasos.
  */
+export function normalizarPaso(paso: PasoDeBorrador | null | undefined): ClavePaso {
+  if (paso === 'formulacion') {
+    return 'formulacion';
+  }
+  if (paso === 'documentos' || paso === 'envio') {
+    return 'envio';
+  }
+  return 'identificacion';
+}
+
 const PASO_POR_CAMPO: Record<string, ClavePaso> = {
   titulo: 'identificacion',
   tipo: 'identificacion',
   categoria: 'identificacion',
   grupo: 'identificacion',
   ano: 'identificacion',
+  comunidad: 'identificacion',
+  aliadoComunitario: 'identificacion',
+  beneficiarios: 'identificacion',
+  periodoAcademico: 'identificacion',
+  municipio: 'identificacion',
+  ubicaciones: 'identificacion',
   resumen: 'formulacion',
   planteamientoProblema: 'formulacion',
   justificacion: 'formulacion',
@@ -50,13 +70,12 @@ const PASO_POR_CAMPO: Record<string, ClavePaso> = {
   objetivosEspecificos: 'formulacion',
   metodologia: 'formulacion',
   impacto: 'formulacion',
+  coautores: 'formulacion',
   ods: 'formulacion',
   odsPrincipal: 'formulacion',
   contribucionesOds: 'formulacion',
   palabrasClave: 'formulacion',
-  municipio: 'ubicacion',
-  ubicaciones: 'punto',
-  documentoPrincipal: 'documentos',
+  documentoPrincipal: 'envio',
   autorPrincipal: 'envio',
   autorizaPublicacion: 'envio',
 };
@@ -69,7 +88,8 @@ export function pasoDelCampo(campo: string): ClavePaso {
 }
 
 export function tituloDelPaso(clave: ClavePaso): string {
-  return PASOS.find((paso) => paso.clave === clave)?.titulo ?? 'Revisión y envío';
+  const normalizado = normalizarPaso(clave);
+  return PASOS.find((paso) => paso.clave === normalizado)?.titulo ?? 'Soportes y envío';
 }
 
 /** Faltantes agrupados por paso, para listarlos como los verá el usuario. */

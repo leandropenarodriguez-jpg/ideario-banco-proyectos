@@ -48,6 +48,13 @@
 
         <article class="card ficha">
           <header class="ficha-cabecera">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span class="mono" style="font-size: 0.78rem; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-subtle, #f8fafc);">{{ f.codigo }}</span>
+              <span style="font-size: 0.76rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--brand, #0f548c); color: #fff;">Verificado · Universidad del Magdalena</span>
+              @if (f.periodoAcademico) {
+                <span class="mono" style="font-size: 0.76rem; color: var(--ink-600, #475569);">Periodo {{ f.periodoAcademico }}</span>
+              }
+            </div>
             <p class="territorio">{{ territorio(f) }}</p>
             <h1>{{ f.titulo }}</h1>
             <p class="autoria">
@@ -70,6 +77,35 @@
                 · Publicado el {{ f.publicadoEl | date: "d 'de' MMMM 'de' y" }}
               }
             </p>
+
+            @if (f.comunidad || f.beneficiarios || f.aliadoComunitario || f.tutorNombre) {
+              <dl class="metadatos-comunidad">
+                @if (f.comunidad) {
+                  <div>
+                    <dt>Comunidad intervenida</dt>
+                    <dd>{{ f.comunidad }}</dd>
+                  </div>
+                }
+                @if (f.beneficiarios) {
+                  <div>
+                    <dt>Beneficiarios directos</dt>
+                    <dd class="tnum">{{ f.beneficiarios }} personas</dd>
+                  </div>
+                }
+                @if (f.aliadoComunitario) {
+                  <div>
+                    <dt>Aliado comunitario</dt>
+                    <dd>{{ f.aliadoComunitario }}</dd>
+                  </div>
+                }
+                @if (f.tutorNombre) {
+                  <div>
+                    <dt>Docente a cargo</dt>
+                    <dd>{{ f.tutorNombre }}</dd>
+                  </div>
+                }
+              </dl>
+            }
           </header>
 
           <div class="ficha-cuerpo">
@@ -123,6 +159,19 @@
             </div>
 
             <aside class="columna-lateral">
+              <section class="bloque-lateral">
+                <h2>Equipo y dirección</h2>
+                <div class="equipo-ficha">
+                  <p><strong>Autores:</strong> {{ equipoCompleto(f) }}</p>
+                  @if (f.tutorNombre) {
+                    <p><strong>Docente a cargo:</strong> {{ f.tutorNombre }}</p>
+                  }
+                  @if (f.facultad) {
+                    <p><strong>Facultad:</strong> {{ f.facultad }}</p>
+                  }
+                </div>
+              </section>
+
               <section class="bloque-lateral">
                 <h2>{{ plural(f.adjuntos.length, 'Documento', 'Documentos') }}</h2>
                 @if (!f.adjuntos.length) {
@@ -186,13 +235,48 @@
                 }
               </section>
 
-              <!--
-                Los mismos números de la tarjeta del listado, con su color
-                oficial: al abrir el proyecto no puede desaparecer lo que la
-                tarjeta prometía. Aquí sí se escribe el nombre del objetivo —hay
-                sitio y es la pantalla donde se lee, no donde se ojea— y el
-                número conserva su papel de cifra citable.
-              -->
+              <section class="bloque-lateral bloque-cita">
+                <h2>Cómo citar (APA 7)</h2>
+                <p class="cita-texto mono">{{ citaApa(f) }}</p>
+                <div class="cita-acciones">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    (click)="copiarCita(f)"
+                  >
+                    {{ citaCopiada() ? 'Cita APA copiada' : 'Copiar cita APA' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    [attr.aria-expanded]="mostrarConstancia()"
+                    (click)="alternarConstancia()"
+                  >
+                    {{ mostrarConstancia() ? 'Ocultar constancia' : 'Constancia institucional' }}
+                  </button>
+                </div>
+
+                @if (mostrarConstancia()) {
+                  <div class="constancia-box" role="region" aria-label="Constancia institucional de publicación">
+                    <p class="constancia-titulo">Constancia de publicación verificada</p>
+                    <p class="constancia-entidad">Universidad del Magdalena · Banco de Proyectos Ideario</p>
+                    <p class="constancia-codigo mono">Verificación: UNIMAG-{{ f.codigo }}</p>
+                    <p class="constancia-meta">
+                      Se certifica que el proyecto <strong>{{ f.titulo }}</strong>, presentado por
+                      <strong>{{ equipoCompleto(f) }}</strong>, se encuentra publicado en el
+                      repositorio abierto institucional.
+                    </p>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="imprimirConstancia()"
+                    >
+                      Imprimir o guardar PDF
+                    </button>
+                  </div>
+                }
+              </section>
+
               @if (f.ods?.length) {
                 <section class="bloque-lateral">
                   <h2>Contribución a los ODS</h2>

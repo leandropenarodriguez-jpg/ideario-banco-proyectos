@@ -158,16 +158,17 @@
         </p>
       }
 
-      <!-- ================= PASO 1 · Identificación ================= -->
+      <!-- ================= PASO 1 · Proyecto y comunidad ================= -->
       @if (pasoActual() === 'identificacion') {
         <section class="card paso-cuerpo">
-          <div class="card-head"><h2>Identificación</h2></div>
+          <div class="card-head"><h2>1. Proyecto y comunidad</h2></div>
           <div class="cuerpo-paso">
             <label class="campo">
               <span class="campo-etiqueta">Título del proyecto</span>
               <input
                 type="text"
                 maxlength="255"
+                placeholder="Ej. Acueducto comunitario con bombeo solar en Taganga"
                 [disabled]="edicionBloqueada()"
                 [ngModel]="ficha().titulo"
                 (ngModelChange)="actualizar('titulo', $event)"
@@ -207,25 +208,111 @@
               </label>
             </div>
 
-            <label class="campo campo-corto">
-              <span class="campo-etiqueta">Año</span>
-              <input
-                type="number"
-                min="2000"
-                max="2100"
-                name="ano"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().ano"
-                (ngModelChange)="actualizar('ano', $event)"
-              />
-            </label>
+            <div class="dos-columnas">
+              <label class="campo">
+                <span class="campo-etiqueta">Año</span>
+                <input
+                  type="number"
+                  min="2000"
+                  max="2100"
+                  name="ano"
+                  [disabled]="edicionBloqueada()"
+                  [ngModel]="ficha().ano"
+                  (ngModelChange)="actualizar('ano', $event)"
+                />
+              </label>
+
+              <label class="campo">
+                <span class="campo-etiqueta">Periodo académico</span>
+                <input
+                  type="text"
+                  maxlength="20"
+                  name="periodoAcademico"
+                  placeholder="Ej. 2026-I"
+                  [disabled]="edicionBloqueada()"
+                  [ngModel]="ficha().periodoAcademico ?? ''"
+                  (ngModelChange)="actualizar('periodoAcademico', $event || null)"
+                />
+              </label>
+            </div>
+
+            <div class="dos-columnas">
+              <label class="campo">
+                <span class="campo-etiqueta">Comunidad o territorio intervenido</span>
+                <input
+                  type="text"
+                  maxlength="200"
+                  name="comunidad"
+                  placeholder="Ej. Corregimiento de Taganga, Vereda San Pedro"
+                  [disabled]="edicionBloqueada()"
+                  [ngModel]="ficha().comunidad ?? ''"
+                  (ngModelChange)="actualizar('comunidad', $event || null)"
+                />
+              </label>
+
+              <label class="campo">
+                <span class="campo-etiqueta">Aliado comunitario (opcional)</span>
+                <input
+                  type="text"
+                  maxlength="200"
+                  name="aliadoComunitario"
+                  placeholder="Ej. Junta de Acción Comunal, colegio rural, cooperativa"
+                  [disabled]="edicionBloqueada()"
+                  [ngModel]="ficha().aliadoComunitario ?? ''"
+                  (ngModelChange)="actualizar('aliadoComunitario', $event || null)"
+                />
+              </label>
+            </div>
+
+            <div class="dos-columnas">
+              <label class="campo">
+                <span class="campo-etiqueta">Beneficiarios directos estimados (opcional)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="5000000"
+                  name="beneficiarios"
+                  placeholder="Ej. 180"
+                  [disabled]="edicionBloqueada()"
+                  [ngModel]="ficha().beneficiarios ?? null"
+                  (ngModelChange)="actualizar('beneficiarios', $event === '' || $event === null ? null : +$event)"
+                />
+              </label>
+
+              <label class="campo">
+                <span class="campo-etiqueta">Municipio de impacto</span>
+                <select
+                  name="municipio"
+                  [disabled]="edicionBloqueada() || !municipios().length"
+                  [ngModel]="ficha().municipioId"
+                  (ngModelChange)="actualizar('municipioId', $event)"
+                >
+                  <option [ngValue]="null" disabled>Selecciona un municipio…</option>
+                  @for (municipio of municipios(); track municipio.id) {
+                    <option [ngValue]="municipio.id">{{ municipio.nombre }}</option>
+                  }
+                </select>
+                @if (municipiosCaidos()) {
+                  <span class="campo-error">
+                    No se pudo cargar el catálogo territorial.
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    (click)="cargarMunicipios()"
+                  >
+                    Reintentar
+                  </button>
+                }
+              </label>
+            </div>
 
             @if (!esProfesor()) {
               <label class="campo">
-                <span class="campo-etiqueta">Profesor tutor (revisor asignado)</span>
+                <span class="campo-etiqueta">Docente a cargo (revisor asignado)</span>
                 <p class="campo-ayuda">
-                  El docente elegido podrá seguir tu avance, dejar observaciones y revisar tu
-                  proyecto cuando lo envíes. Otros estudiantes nunca podrán verlo.
+                  El docente seleccionado podrá hacer seguimiento, dejar observaciones y evaluar tu
+                  entrega. Otros estudiantes nunca podrán ver tu proyecto.
                 </p>
                 <select
                   [disabled]="edicionBloqueada() || !tutoresDisponibles().length"
@@ -233,10 +320,10 @@
                   [ngModel]="ficha().tutorId ?? null"
                   (ngModelChange)="actualizarTutor($event)"
                 >
-                  <option [ngValue]="null">Sin tutor asignado todavía…</option>
+                  <option [ngValue]="null">Sin docente asignado todavía…</option>
                   @for (tutor of tutoresDisponibles(); track tutor.id) {
                     <option [ngValue]="tutor.id">
-                      {{ tutor.nombre }}@if (tutor.institucion) { · {{ tutor.institucion }}}
+                      {{ tutor.nombre }}@if (tutor.programa) { · {{ tutor.programa }}}
                     </option>
                   }
                 </select>
@@ -244,13 +331,13 @@
             }
 
             <div class="campo">
-              <span class="campo-etiqueta">Grupo académico</span>
+              <span class="campo-etiqueta">Facultad, asignatura y grupo académico</span>
               <p class="campo-ayuda">
-                De aquí salen la asignatura, la facultad y la universidad del proyecto.
+                Selecciona tu grupo de la Universidad del Magdalena.
                 @if (soloLectura()) {
                   La procedencia queda bloqueada mientras el proyecto está en revisión.
                 } @else if (proyectoId()) {
-                  Puedes corregirla mientras el proyecto sea editable.
+                  Puedes ajustarla mientras el proyecto sea editable.
                 }
               </p>
               @if (rutaGrupo()) {
@@ -269,335 +356,318 @@
                 </p>
               }
             </div>
+
+            <div class="campo">
+              <span class="campo-etiqueta">Punto exacto en el mapa (opcional)</span>
+              <p class="campo-ayuda">
+                Ubica la vereda, barrio o comunidad donde ocurre la intervención. Si no marcas punto,
+                el mapa usará la cabecera del municipio.
+              </p>
+              <app-selector-de-punto
+                [ubicaciones]="ficha().ubicaciones"
+                [municipios]="municipios()"
+                [municipioPrincipal]="ficha().municipioId"
+                [bloqueado]="edicionBloqueada()"
+                (cambio)="actualizar('ubicaciones', $event)"
+              />
+            </div>
           </div>
         </section>
       }
 
-      <!-- ================= PASO 2 · Formulación ================= -->
+      <!-- ================= PASO 2 · Intervención y equipo ================= -->
       <section
         class="card paso-cuerpo"
         [class.paso-oculto]="pasoActual() !== 'formulacion'"
       >
-          <div class="card-head"><h2>Formulación</h2></div>
-          <div class="cuerpo-paso">
-            <label class="campo">
-              <span class="campo-etiqueta">Resumen</span>
-              <textarea
-                rows="4"
-                name="resumen"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().resumen"
-                (ngModelChange)="actualizar('resumen', $event)"
-              ></textarea>
-            </label>
+        <div class="card-head"><h2>2. Intervención y equipo</h2></div>
+        <div class="cuerpo-paso">
+          <label class="campo">
+            <span class="campo-etiqueta">Coautores del equipo (opcional)</span>
+            <p class="campo-ayuda">
+              Si trabajas en grupo, escribe los nombres de los demás estudiantes separados por coma.
+            </p>
+            <input
+              type="text"
+              maxlength="2000"
+              name="coautores"
+              placeholder="Ej. Carlos Pineda, Andrea Soto"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().coautores ?? ''"
+              (ngModelChange)="actualizar('coautores', $event || null)"
+            />
+          </label>
 
-            <label class="campo">
-              <span class="campo-etiqueta">Planteamiento del problema</span>
-              <textarea
-                rows="5"
-                name="problema"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().planteamientoProblema"
-                (ngModelChange)="actualizar('planteamientoProblema', $event)"
-              ></textarea>
-            </label>
+          <label class="campo">
+            <span class="campo-etiqueta">Resumen ejecutivo</span>
+            <textarea
+              rows="4"
+              name="resumen"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().resumen"
+              (ngModelChange)="actualizar('resumen', $event)"
+            ></textarea>
+          </label>
 
-            <label class="campo">
-              <span class="campo-etiqueta">Justificación</span>
-              <textarea
-                rows="4"
-                name="justificacion"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().justificacion"
-                (ngModelChange)="actualizar('justificacion', $event)"
-              ></textarea>
-            </label>
+          <label class="campo">
+            <span class="campo-etiqueta">Planteamiento del problema</span>
+            <textarea
+              rows="5"
+              name="problema"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().planteamientoProblema"
+              (ngModelChange)="actualizar('planteamientoProblema', $event)"
+            ></textarea>
+          </label>
 
-            <label class="campo">
-              <span class="campo-etiqueta">Objetivo general</span>
-              <textarea
-                rows="3"
-                name="objetivoGeneral"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().objetivoGeneral"
-                (ngModelChange)="actualizar('objetivoGeneral', $event)"
-              ></textarea>
-            </label>
+          <label class="campo">
+            <span class="campo-etiqueta">Justificación (opcional)</span>
+            <textarea
+              rows="3"
+              name="justificacion"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().justificacion"
+              (ngModelChange)="actualizar('justificacion', $event)"
+            ></textarea>
+          </label>
 
-            <div class="campo">
-              <span class="campo-etiqueta">Objetivos específicos</span>
-              <ul class="lista-dinamica">
-                @for (objetivo of objetivos(); track $index) {
+          <label class="campo">
+            <span class="campo-etiqueta">Objetivo general</span>
+            <textarea
+              rows="3"
+              name="objetivoGeneral"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().objetivoGeneral"
+              (ngModelChange)="actualizar('objetivoGeneral', $event)"
+            ></textarea>
+          </label>
+
+          <div class="campo">
+            <span class="campo-etiqueta">Objetivos específicos</span>
+            <ul class="lista-dinamica">
+              @for (objetivo of objetivos(); track $index) {
+                <li>
+                  <span class="orden tnum" aria-hidden="true">{{ $index + 1 }}</span>
+                  <input
+                    type="text"
+                    [value]="objetivo"
+                    [disabled]="edicionBloqueada()"
+                    [attr.aria-label]="'Objetivo específico ' + ($index + 1)"
+                    (input)="cambiarObjetivo($index, $any($event.target).value)"
+                  />
+                  <button
+                    type="button"
+                    class="quitar"
+                    [disabled]="edicionBloqueada()"
+                    [attr.aria-label]="'Quitar objetivo ' + ($index + 1)"
+                    (click)="quitarObjetivo($index)"
+                  >
+                    <app-icono nombre="cerrar" [tamano]="14" />
+                  </button>
+                </li>
+              }
+            </ul>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              [disabled]="edicionBloqueada()"
+              (click)="agregarObjetivo()"
+            >
+              <app-icono nombre="mas" [tamano]="14" />
+              Añadir objetivo
+            </button>
+          </div>
+
+          <label class="campo">
+            <span class="campo-etiqueta">Metodología de intervención</span>
+            <textarea
+              rows="4"
+              name="metodologia"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().metodologia"
+              (ngModelChange)="actualizar('metodologia', $event)"
+            ></textarea>
+          </label>
+
+          <label class="campo">
+            <span class="campo-etiqueta">Impacto esperado en la comunidad (opcional)</span>
+            <textarea
+              rows="3"
+              name="impacto"
+              [disabled]="edicionBloqueada()"
+              [ngModel]="ficha().impacto"
+              (ngModelChange)="actualizar('impacto', $event)"
+            ></textarea>
+          </label>
+
+          <div class="campo">
+            <span class="campo-etiqueta">Palabras clave</span>
+            @if (palabras().length) {
+              <ul class="etiquetas">
+                @for (palabra of palabras(); track palabra) {
                   <li>
-                    <span class="orden tnum" aria-hidden="true">{{ $index + 1 }}</span>
-                    <input
-                      type="text"
-                      [value]="objetivo"
-                      [disabled]="edicionBloqueada()"
-                      [attr.aria-label]="'Objetivo específico ' + ($index + 1)"
-                      (input)="cambiarObjetivo($index, $any($event.target).value)"
-                    />
+                    {{ palabra }}
                     <button
                       type="button"
-                      class="quitar"
                       [disabled]="edicionBloqueada()"
-                      [attr.aria-label]="'Quitar objetivo ' + ($index + 1)"
-                      (click)="quitarObjetivo($index)"
+                      [attr.aria-label]="'Quitar ' + palabra"
+                      (click)="quitarPalabra(palabra)"
                     >
-                      <app-icono nombre="cerrar" [tamano]="14" />
+                      <app-icono nombre="cerrar" [tamano]="12" />
                     </button>
                   </li>
                 }
               </ul>
+            }
+            <div class="entrada-etiqueta">
+              <input
+                #entradaPalabra
+                type="text"
+                placeholder="Escribe y pulsa Intro"
+                [disabled]="edicionBloqueada()"
+                (keydown.enter)="$event.preventDefault(); agregarPalabra(entradaPalabra)"
+              />
               <button
                 type="button"
-                class="btn btn-ghost btn-sm"
+                class="btn btn-secondary btn-sm"
                 [disabled]="edicionBloqueada()"
-                (click)="agregarObjetivo()"
+                (click)="agregarPalabra(entradaPalabra)"
               >
-                <app-icono nombre="mas" [tamano]="14" />
-                Añadir objetivo
+                Añadir
               </button>
             </div>
-
-            <label class="campo">
-              <span class="campo-etiqueta">Metodología</span>
-              <textarea
-                rows="4"
-                name="metodologia"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().metodologia"
-                (ngModelChange)="actualizar('metodologia', $event)"
-              ></textarea>
-            </label>
-
-            <label class="campo">
-              <span class="campo-etiqueta">Impacto esperado</span>
-              <textarea
-                rows="3"
-                name="impacto"
-                [disabled]="edicionBloqueada()"
-                [ngModel]="ficha().impacto"
-                (ngModelChange)="actualizar('impacto', $event)"
-              ></textarea>
-            </label>
-
-            <app-selector-ods
-              [proyectoId]="proyectoId()"
-              [soloLectura]="edicionBloqueada()"
-              (estadoCambiado)="actualizarEstadoOds($event)"
-            />
-
-            <div class="campo">
-              <span class="campo-etiqueta">Palabras clave</span>
-              @if (palabras().length) {
-                <ul class="etiquetas">
-                  @for (palabra of palabras(); track palabra) {
-                    <li>
-                      {{ palabra }}
-                      <button
-                        type="button"
-                        [disabled]="edicionBloqueada()"
-                        [attr.aria-label]="'Quitar ' + palabra"
-                        (click)="quitarPalabra(palabra)"
-                      >
-                        <app-icono nombre="cerrar" [tamano]="12" />
-                      </button>
-                    </li>
-                  }
-                </ul>
-              }
-              <div class="entrada-etiqueta">
-                <input
-                  #entradaPalabra
-                  type="text"
-                  placeholder="Escribe y pulsa Intro"
-                  [disabled]="edicionBloqueada()"
-                  (keydown.enter)="$event.preventDefault(); agregarPalabra(entradaPalabra)"
-                />
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-sm"
-                  [disabled]="edicionBloqueada()"
-                  (click)="agregarPalabra(entradaPalabra)"
-                >
-                  Añadir
-                </button>
-              </div>
-            </div>
           </div>
+
+          <details class="ods-opcional" style="border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;">
+            <summary style="cursor: pointer; font-weight: 600; font-size: 0.92rem;">
+              Contribución a los ODS (opcional)
+            </summary>
+            <div style="margin-top: 12px;">
+              <app-selector-ods
+                [proyectoId]="proyectoId()"
+                [soloLectura]="edicionBloqueada()"
+                (estadoCambiado)="actualizarEstadoOds($event)"
+              />
+            </div>
+          </details>
+        </div>
       </section>
 
-      <!-- ================= PASO 3 · Ubicación ================= -->
-      @if (pasoActual() === 'ubicacion') {
-        <section class="card paso-cuerpo">
-          <div class="card-head"><h2>Ubicación</h2></div>
-          <div class="cuerpo-paso">
-            <label class="campo">
-              <span class="campo-etiqueta">Municipio de impacto</span>
-              <p class="campo-ayuda">
-                Dónde ocurre el proyecto o a qué territorio atiende. Es lo que lo sitúa en el mapa
-                territorial del repositorio.
-              </p>
-              <select
-                name="municipio"
-                [disabled]="edicionBloqueada() || !municipios().length"
-                [ngModel]="ficha().municipioId"
-                (ngModelChange)="actualizar('municipioId', $event)"
-              >
-                <option [ngValue]="null" disabled>Selecciona un municipio…</option>
-                @for (municipio of municipios(); track municipio.id) {
-                  <option [ngValue]="municipio.id">{{ municipio.nombre }}</option>
-                }
-              </select>
-              @if (municipiosCaidos()) {
-                <span class="campo-error">
-                  No se pudo cargar el catálogo territorial. El proyecto no podrá ubicarse en el
-                  mapa hasta seleccionar un municipio.
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-sm"
-                  (click)="cargarMunicipios()"
-                >
-                  Reintentar
-                </button>
-              }
-            </label>
-          </div>
-        </section>
-      }
-
-      <!-- ================= PASO 4 · Punto en el mapa ================= -->
-      @if (pasoActual() === 'punto') {
-        <section class="card paso-cuerpo">
-          <div class="card-head"><h2>Punto en el mapa</h2></div>
-          <div class="cuerpo-paso">
-            <p class="campo-ayuda">
-              Sitúa el proyecto donde ocurre de verdad. Sin este punto el mapa lo dibuja en la
-              cabecera del municipio, que casi nunca es el sitio: una vereda, un colegio o un
-              resguardo pueden quedar a decenas de kilómetros de allí.
-            </p>
-            <!--
-              Sin `@defer`: probado, y hace asíncronos los metadatos del
-              componente, con lo que las diez pruebas del formulario dejan de
-              poder montarlo. Los 19 kB de MapLibre viajan dentro del trozo del
-              formulario, que ya es perezoso y solo lo descarga un autor que
-              abre su ficha. El público no lo paga.
-            -->
-            <app-selector-de-punto
-              [ubicaciones]="ficha().ubicaciones"
-              [municipios]="municipios()"
-              [municipioPrincipal]="ficha().municipioId"
-              [bloqueado]="edicionBloqueada()"
-              (cambio)="actualizar('ubicaciones', $event)"
-            />
-          </div>
-        </section>
-      }
-
-      <!-- ================= PASO 5 · Documentos ================= -->
-      @if (pasoActual() === 'documentos') {
-        <section class="card paso-cuerpo">
-          <div class="card-head"><h2>Documentos</h2></div>
-          <div class="cuerpo-paso">
-            <!-- Los límites se dicen ANTES de intentar, no como reproche después -->
-            <p class="campo-ayuda">
-              Formatos admitidos: <b>{{ tiposAdmitidos }}</b
-              >. Hasta <b>{{ tamanoMaximoMb }} MB</b> por archivo. El documento principal es
-              obligatorio para poder enviar. Cada archivo nace privado; marca solo los que quieras
-              mostrar cuando el proyecto se publique.
-            </p>
-
-            @if (!proyectoId()) {
-              <p class="aviso-lectura aviso-sistema aviso-sistema--atencion">
-                <app-icono nombre="alerta" [tamano]="16" />
-                Elige primero el grupo académico en el paso 1: el borrador se crea entonces y ya
-                podrás adjuntar documentos.
-              </p>
-            } @else {
-              <label
-                class="btn btn-secondary carga-selector"
-                [class.inerte]="edicionBloqueada() || subiendo()"
-              >
-                <app-icono nombre="subir" [tamano]="16" />
-                {{ subiendo() ? 'Subiendo…' : 'Seleccionar archivo' }}
-                <input
-                  type="file"
-                  class="visually-hidden"
-                  [attr.accept]="tiposAdmitidos"
-                  [disabled]="edicionBloqueada() || subiendo()"
-                  (change)="alElegirArchivo($event)"
-                />
-              </label>
-
-              @if (subiendo()) {
-                <div class="progreso">
-                  <div class="progreso-barra" aria-hidden="true">
-                    <span [style.width.%]="progresoSubida()"></span>
-                  </div>
-                  <span class="tnum">{{ progresoSubida() }} %</span>
-                </div>
-              }
-
-              @if (errorAdjunto()) {
-                <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
-                  <app-icono nombre="alerta" [tamano]="16" />
-                  {{ errorAdjunto() }}
-                </p>
-              }
-
-              @if (listaAdjuntos().length) {
-                <ul class="adjuntos">
-                  @for (adjunto of listaAdjuntos(); track adjunto.id) {
-                    <li>
-                      <app-icono nombre="documento" [tamano]="16" />
-                      <span class="adjunto-cuerpo">
-                        <span class="adjunto-nombre">{{ adjunto.nombre }}</span>
-                        <span class="adjunto-sub tnum">{{ pesoLegible(adjunto.tamano) }}</span>
-                        <label class="adjunto-visibilidad">
-                          <input
-                            type="checkbox"
-                            [checked]="adjunto.publico"
-                            [disabled]="
-                              edicionBloqueada() || ajustandoVisibilidad() === adjunto.id
-                            "
-                            (change)="
-                              cambiarVisibilidadAdjunto(adjunto, $any($event.target).checked)
-                            "
-                          />
-                          <span>Visible en el repositorio público</span>
-                        </label>
-                      </span>
-                      <button
-                        type="button"
-                        class="quitar"
-                        [disabled]="edicionBloqueada() || ajustandoVisibilidad() === adjunto.id"
-                        [attr.aria-label]="'Quitar ' + adjunto.nombre"
-                        (click)="quitarAdjunto(adjunto)"
-                      >
-                        <app-icono nombre="cerrar" [tamano]="14" />
-                      </button>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="campo-ayuda sin-adjuntos">Todavía no has adjuntado ningún documento.</p>
-              }
-            }
-          </div>
-        </section>
-      }
-
-      <!-- ================= PASO 6 · Revisión y envío ================= -->
+      <!-- ================= PASO 3 · Soportes y envío ================= -->
       @if (pasoActual() === 'envio') {
         <section class="card paso-cuerpo">
-          <div class="card-head"><h2>Revisión y envío</h2></div>
+          <div class="card-head"><h2>3. Soportes y envío</h2></div>
           <div class="cuerpo-paso">
+            <div class="campo">
+              <span class="campo-etiqueta">Documentos y evidencias del proyecto</span>
+              <p class="campo-ayuda">
+                Formatos admitidos: <b>{{ tiposAdmitidos }}</b>. Hasta <b>{{ tamanoMaximoMb }} MB</b>
+                por archivo. Adjunta al menos el documento principal (y opcionalmente fotografías o
+                actas comunitarias). Marca solo los archivos que autorizas mostrar al público.
+              </p>
+
+              @if (!proyectoId()) {
+                <p class="aviso-lectura aviso-sistema aviso-sistema--atencion">
+                  <app-icono nombre="alerta" [tamano]="16" />
+                  Elige primero tu grupo académico en el paso 1 para crear el borrador y habilitar la
+                  carga de archivos.
+                </p>
+              } @else {
+                <label
+                  class="btn btn-secondary carga-selector"
+                  [class.inerte]="edicionBloqueada() || subiendo()"
+                >
+                  <app-icono nombre="subir" [tamano]="16" />
+                  {{ subiendo() ? 'Subiendo…' : 'Seleccionar archivo' }}
+                  <input
+                    type="file"
+                    class="visually-hidden"
+                    [attr.accept]="tiposAdmitidos"
+                    [disabled]="edicionBloqueada() || subiendo()"
+                    (change)="alElegirArchivo($event)"
+                  />
+                </label>
+
+                @if (subiendo()) {
+                  <div class="progreso">
+                    <div class="progreso-barra" aria-hidden="true">
+                      <span [style.width.%]="progresoSubida()"></span>
+                    </div>
+                    <span class="tnum">{{ progresoSubida() }} %</span>
+                  </div>
+                }
+
+                @if (errorAdjunto()) {
+                  <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                    <app-icono nombre="alerta" [tamano]="16" />
+                    {{ errorAdjunto() }}
+                  </p>
+                }
+
+                @if (listaAdjuntos().length) {
+                  <ul class="adjuntos">
+                    @for (adjunto of listaAdjuntos(); track adjunto.id) {
+                      <li>
+                        <app-icono nombre="documento" [tamano]="16" />
+                        <span class="adjunto-cuerpo">
+                          <span class="adjunto-nombre">{{ adjunto.nombre }}</span>
+                          <span class="adjunto-sub tnum">{{ pesoLegible(adjunto.tamano) }}</span>
+                          <label class="adjunto-visibilidad">
+                            <input
+                              type="checkbox"
+                              [checked]="adjunto.publico"
+                              [disabled]="
+                                edicionBloqueada() || ajustandoVisibilidad() === adjunto.id
+                              "
+                              (change)="
+                                cambiarVisibilidadAdjunto(adjunto, $any($event.target).checked)
+                              "
+                            />
+                            <span>Visible en el repositorio público</span>
+                          </label>
+                        </span>
+                        <button
+                          type="button"
+                          class="quitar"
+                          [disabled]="edicionBloqueada() || ajustandoVisibilidad() === adjunto.id"
+                          [attr.aria-label]="'Quitar ' + adjunto.nombre"
+                          (click)="quitarAdjunto(adjunto)"
+                        >
+                          <app-icono nombre="cerrar" [tamano]="14" />
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="campo-ayuda sin-adjuntos">Todavía no has adjuntado ningún documento.</p>
+                }
+              }
+            </div>
+
             <dl class="resumen">
               <div>
                 <dt>Título</dt>
                 <dd>{{ ficha().titulo || 'Sin definir' }}</dd>
+              </div>
+              <div>
+                <dt>Comunidad</dt>
+                <dd>{{ ficha().comunidad || 'Sin definir' }}</dd>
+              </div>
+              <div>
+                <dt>Aliado comunitario</dt>
+                <dd>{{ ficha().aliadoComunitario || 'No especificado' }}</dd>
+              </div>
+              <div>
+                <dt>Beneficiarios estimados</dt>
+                <dd>{{ ficha().beneficiarios ?? 'No especificado' }}</dd>
+              </div>
+              <div>
+                <dt>Periodo académico</dt>
+                <dd>{{ ficha().periodoAcademico || 'Sin definir' }}</dd>
+              </div>
+              <div>
+                <dt>Coautores</dt>
+                <dd>{{ ficha().coautores || 'Trabajo individual' }}</dd>
               </div>
               <div>
                 <dt>Tipo</dt>
@@ -613,7 +683,7 @@
               </div>
               @if (!esProfesor()) {
                 <div>
-                  <dt>Profesor tutor</dt>
+                  <dt>Docente a cargo</dt>
                   <dd>{{ nombreTutor() }}</dd>
                 </div>
               }

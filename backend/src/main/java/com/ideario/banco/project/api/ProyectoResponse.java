@@ -53,6 +53,11 @@ public record ProyectoResponse(
          * API no los devuelve».
          */
         List<UbicacionResponse> ubicaciones,
+        String comunidad,
+        String aliadoComunitario,
+        Integer beneficiarios,
+        String periodoAcademico,
+        String coautores,
         Instant recibidoEl,
         Instant creadoEl,
         Instant actualizadoEl) {
@@ -92,6 +97,11 @@ public record ProyectoResponse(
                 autorizaPublicacion,
                 proyecto.getDraftStep().valorPersistido(),
                 proyecto.getLocations().stream().map(UbicacionResponse::de).toList(),
+                proyecto.getCommunityName(),
+                proyecto.getCommunityAlly(),
+                proyecto.getBeneficiariesCount(),
+                proyecto.getAcademicPeriod(),
+                proyecto.getCoauthors(),
                 recibidoEl,
                 proyecto.getCreatedAt(),
                 proyecto.getUpdatedAt());

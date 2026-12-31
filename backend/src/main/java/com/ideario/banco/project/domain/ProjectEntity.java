@@ -100,6 +100,21 @@ public class ProjectEntity extends AuditableEntity {
 
     private Short year;
 
+    @Column(name = "community_name", length = 200)
+    private String communityName;
+
+    @Column(name = "community_ally", length = 200)
+    private String communityAlly;
+
+    @Column(name = "beneficiaries_count")
+    private Integer beneficiariesCount;
+
+    @Column(name = "academic_period", length = 20)
+    private String academicPeriod;
+
+    @Column(columnDefinition = "text")
+    private String coauthors;
+
     /**
      * Nulo solo para el legado que todavía no ha declarado la cadena de valor.
      * La fecha la fija el módulo de cadena al guardar el primer contenido y no
@@ -169,6 +184,11 @@ public class ProjectEntity extends AuditableEntity {
         this.impact = ficha.impact();
         this.keywords = ficha.keywords();
         this.year = ficha.year();
+        this.communityName = ficha.communityName();
+        this.communityAlly = ficha.communityAlly();
+        this.beneficiariesCount = ficha.beneficiariesCount();
+        this.academicPeriod = ficha.academicPeriod();
+        this.coauthors = ficha.coauthors();
     }
 
     public List<ProjectLocationEntity> getLocations() {
@@ -493,6 +513,26 @@ public class ProjectEntity extends AuditableEntity {
 
     public Short getYear() {
         return year;
+    }
+
+    public String getCommunityName() {
+        return communityName;
+    }
+
+    public String getCommunityAlly() {
+        return communityAlly;
+    }
+
+    public Integer getBeneficiariesCount() {
+        return beneficiariesCount;
+    }
+
+    public String getAcademicPeriod() {
+        return academicPeriod;
+    }
+
+    public String getCoauthors() {
+        return coauthors;
     }
 
     public Instant getValueChainDeclaredAt() {

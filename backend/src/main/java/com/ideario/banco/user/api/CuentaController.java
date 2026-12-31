@@ -113,4 +113,16 @@ public class CuentaController {
                 UsuarioAutenticado.idActual(), id,
                 solicitud.grado().comoSuspension(), solicitud.motivo()));
     }
+
+    @Operation(summary = "Registra y aprueba directamente a un docente de la Universidad del Magdalena. Solo administrador de nivel superior.")
+    @PostMapping("/docentes")
+    public CuentaResponse registrarDocente(
+            @Valid @RequestBody SolicitudesDeCuenta.RegistroDeDocente solicitud) {
+        return CuentaResponse.de(gestionDeCuentasService.registrarDocente(
+                UsuarioAutenticado.idActual(),
+                solicitud.nombre(),
+                solicitud.correo(),
+                solicitud.password(),
+                solicitud.programa()));
+    }
 }

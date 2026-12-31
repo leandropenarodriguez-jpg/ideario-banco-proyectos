@@ -56,6 +56,18 @@ public class ProjectReviewEntity extends AuditableEntity {
     @Column(name = "self_reviewed", nullable = false)
     private boolean selfReviewed;
 
+    @Column(name = "rubric_pertinence")
+    private Short rubricPertinence;
+
+    @Column(name = "rubric_methodology")
+    private Short rubricMethodology;
+
+    @Column(name = "rubric_evidence")
+    private Short rubricEvidence;
+
+    @Column(name = "rubric_documentation")
+    private Short rubricDocumentation;
+
     protected ProjectReviewEntity() {
     }
 
@@ -87,19 +99,35 @@ public class ProjectReviewEntity extends AuditableEntity {
         return revision;
     }
 
-    /**
-     * Deja constancia de que quien decide es el autor del proyecto.
-     *
-     * <p>Es un dato de la decisión, no un cambio de estado: se conoce al
-     * componerla y no vuelve a tocarse. Se expresa aparte de las factorías
-     * porque es <em>ortogonal</em> a que la decisión sea automática —un nivel
-     * superior puede lanzar el análisis sobre su propio proyecto—, y una
-     * factoría por combinación multiplicaría cuatro constructores para dos
-     * hechos independientes.
-     */
     public ProjectReviewEntity comoAutorrevision() {
         this.selfReviewed = true;
         return this;
+    }
+
+    /** Asocia la rúbrica docente de cuatro criterios (1 a 5) a la decisión. */
+    public ProjectReviewEntity conRubrica(
+            Short pertinence, Short methodology, Short evidence, Short documentation) {
+        this.rubricPertinence = pertinence;
+        this.rubricMethodology = methodology;
+        this.rubricEvidence = evidence;
+        this.rubricDocumentation = documentation;
+        return this;
+    }
+
+    public Short getRubricPertinence() {
+        return rubricPertinence;
+    }
+
+    public Short getRubricMethodology() {
+        return rubricMethodology;
+    }
+
+    public Short getRubricEvidence() {
+        return rubricEvidence;
+    }
+
+    public Short getRubricDocumentation() {
+        return rubricDocumentation;
     }
 
     public boolean esAutorrevision() {

@@ -253,6 +253,9 @@ export interface ProyectoPublico {
    * ficha, que simplemente no enseña la fila.
    */
   ods?: OdsEnFicha[];
+  comunidad?: string | null;
+  beneficiarios?: number | null;
+  periodoAcademico?: string | null;
 }
 
 export interface AdjuntoPublico {
@@ -272,6 +275,9 @@ export interface FichaPublica extends ProyectoPublico {
   universidad: string | null;
   facultad: string | null;
   adjuntos: AdjuntoPublico[];
+  aliadoComunitario?: string | null;
+  coautores?: string | null;
+  tutorNombre?: string | null;
 }
 
 export interface FiltroPublico {
@@ -471,6 +477,11 @@ export interface FichaEnviada {
   ubicaciones: UbicacionDeFicha[];
   /** Profesor tutor elegido por el estudiante para revisión docente. */
   tutorId?: string | null;
+  comunidad?: string | null;
+  aliadoComunitario?: string | null;
+  beneficiarios?: number | null;
+  periodoAcademico?: string | null;
+  coautores?: string | null;
 }
 
 /** Detalle que devuelve el backend para un proyecto. */

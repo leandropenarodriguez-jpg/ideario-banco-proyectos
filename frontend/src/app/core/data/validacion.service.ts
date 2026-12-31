@@ -62,12 +62,19 @@ export class ValidacionService {
     decision: DecisionProyecto,
     observacion?: string,
     revisionOds?: RevisionOdsEnviada,
+    rubrica?: {
+      pertinencia: number;
+      metodologia: number;
+      evidencia: number;
+      documentacion: number;
+    },
   ): Promise<{ estado: string }> {
     return firstValueFrom(
       this.http.post<{ estado: string }>(`${environment.apiUrl}/proyectos/${proyectoId}/decision`, {
         decision,
         observacion: observacion?.trim() || null,
         revisionOds: revisionOds ?? null,
+        ...(rubrica ? { rubrica } : {}),
       }),
     );
   }

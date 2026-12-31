@@ -261,7 +261,7 @@ describe('FormularioProyecto', () => {
    * La razón de guardar el paso en el servidor: se abre donde se dejó, y el
    * «donde» no sale de esta sesión ni de este navegador.
    */
-  it('abre el borrador en el paso que guardó el servidor', async () => {
+  it('abre el borrador normalizando un paso legado del servidor al bloque equivalente', async () => {
     configurarFormulario({
       proyectoId: '42',
       detalle: { ...detalleVacio('42'), pasoGuardado: 'documentos' },
@@ -269,14 +269,9 @@ describe('FormularioProyecto', () => {
 
     const componente = await formularioListo();
 
-    expect(componente.pasoActual()).toBe('documentos');
+    expect(componente.pasoActual()).toBe('envio');
   });
 
-  /**
-   * Y el otro extremo: navegar también guarda. Sin esto el marcador solo
-   * avanzaría al escribir algo, y quien recorre la ficha sin tocar nada volvería
-   * mañana al primer paso.
-   */
   it('cambiar de paso lo guarda, y por el mismo camino que la ficha', async () => {
     const { proyectos } = configurarFormulario({
       proyectoId: '42',
@@ -285,11 +280,11 @@ describe('FormularioProyecto', () => {
     proyectos.guardarFicha.mockResolvedValue(detalleVacio('42'));
     const componente = await formularioListo();
 
-    componente.irAPaso('ubicacion');
+    componente.irAPaso('formulacion');
     await expect(componente.guardarAhora()).resolves.toBe(true);
 
     expect(proyectos.guardarFicha).toHaveBeenCalledTimes(1);
-    expect(proyectos.guardarFicha.mock.calls[0][4]).toBe('ubicacion');
+    expect(proyectos.guardarFicha.mock.calls[0][4]).toBe('formulacion');
   });
 
   /**

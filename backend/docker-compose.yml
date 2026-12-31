@@ -22,9 +22,9 @@ services:
     restart: unless-stopped
 
   minio:
-    # Fork comunitario mantenido de MinIO (PGSTY Silo): 100 % compatible con S3,
-    # variables MINIO_* y cliente mc. Sustituye a quay.io/minio/*, cerrado al
-    # acceso anónimo (401 Unauthorized) en septiembre de 2026.
+    # Opcional: activa solo con `docker compose --profile s3 up -d` cuando se
+    # configura STORAGE_MODE=s3. En desarrollo local se usa disco local por defecto.
+    profiles: ["s3"]
     image: docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z
     command: server /data --console-address ":9001"
     environment:
@@ -44,6 +44,7 @@ services:
     restart: unless-stopped
 
   minio-init:
+    profiles: ["s3"]
     image: docker.io/pgsty/silo:RELEASE.2026-12-26T00-00-00Z
     depends_on:
       minio:

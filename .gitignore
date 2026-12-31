@@ -14,3 +14,6 @@ frontend/capturas-mapa-ampliado/
 # Memoria de trabajo del asistente: es local de cada máquina y contiene
 # notas de otros proyectos ajenos a este repositorio. No se versiona.
 MEMORIA/
+
+# Almacenamiento local de adjuntos en desarrollo (modo STORAGE_MODE=local)
+backend/uploads/

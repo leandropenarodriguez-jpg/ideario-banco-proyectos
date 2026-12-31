@@ -43,6 +43,7 @@ public class RepositorioPublicoRepository {
             LEFT JOIN universities universidad ON universidad.id = facultad.university_id
             LEFT JOIN project_authors principal
                    ON principal.project_id = proyecto.id AND principal.is_principal
+            LEFT JOIN users tutor ON tutor.id = proyecto.tutor_id
             LEFT JOIN LATERAL (
                 SELECT rol.name
                 FROM user_roles asignacion
@@ -91,7 +92,10 @@ public class RepositorioPublicoRepository {
                        publicacion.publicado_el,
                        documento_principal.id AS documento_id,
                        documento_principal.original_name AS documento_nombre,
-                       documento_principal.size AS documento_tamano
+                       documento_principal.size AS documento_tamano,
+                       proyecto.community_name,
+                       proyecto.beneficiaries_count,
+                       proyecto.academic_period
                 """ + ORIGEN + VISIBLE + condiciones(filtro, argumentos)
                 // La cláusula sale del enum, jamás del cliente.
                 + " ORDER BY " + orden.clausulaSql() + " LIMIT ? OFFSET ?";
@@ -111,7 +115,10 @@ public class RepositorioPublicoRepository {
                 comoCorto(fila.getObject("year")),
                 instante(fila.getTimestamp("publicado_el")),
                 adjuntoPrincipal(fila),
-                java.util.List.of()), argumentos.toArray());
+                java.util.List.of(),
+                fila.getString("community_name"),
+                comoEntero(fila.getObject("beneficiaries_count")),
+                fila.getString("academic_period")), argumentos.toArray());
     }
 
     /**
@@ -186,7 +193,13 @@ public class RepositorioPublicoRepository {
                        principal.author_name AS autor,
                        rol_autor.name AS tipo_autor,
                        proyecto.year,
-                       publicacion.publicado_el
+                       publicacion.publicado_el,
+                       proyecto.community_name,
+                       proyecto.community_ally,
+                       proyecto.beneficiaries_count,
+                       proyecto.academic_period,
+                       proyecto.coauthors,
+                       tutor.name AS tutor_nombre
                 """ + ORIGEN + VISIBLE + " AND proyecto.code = ?";
 
         return jdbcTemplate.query(consulta, (fila, numero) -> new ProyeccionPublica.Ficha(
@@ -211,7 +224,13 @@ public class RepositorioPublicoRepository {
                 comoCorto(fila.getObject("year")),
                 instante(fila.getTimestamp("publicado_el")),
                 adjuntosDe(fila.getLong("id")),
-                List.of()), codigo).stream().findFirst();
+                List.of(),
+                fila.getString("community_name"),
+                fila.getString("community_ally"),
+                comoEntero(fila.getObject("beneficiaries_count")),
+                fila.getString("academic_period"),
+                fila.getString("coauthors"),
+                fila.getString("tutor_nombre")), codigo).stream().findFirst();
     }
 
     /**
@@ -369,6 +388,10 @@ public class RepositorioPublicoRepository {
     /** El controlador de PostgreSQL entrega `smallint` como Integer, no como Short. */
     private static Short comoCorto(Object valor) {
         return valor instanceof Number numero ? numero.shortValue() : null;
+    }
+
+    private static Integer comoEntero(Object valor) {
+        return valor instanceof Number numero ? numero.intValue() : null;
     }
 
     private static ProyeccionPublica.Adjunto adjuntoPrincipal(java.sql.ResultSet fila)

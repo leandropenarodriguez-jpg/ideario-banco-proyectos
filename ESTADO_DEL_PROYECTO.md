@@ -6767,3 +6767,30 @@ contraseñas sembradas y tener la pasarela real de M11 en pie.
   - **Navegador vivo — EN VERDE:** recorrido en `1280×800` sobre `/registro` (Universidad del Magdalena fija y selector «Docente a cargo» dinámico según rol), `/repositorio` ↔ `/repositorio/PRY-2026-0014` ↔ `/mapa?codigo=PRY-2026-0014`, y flujo docente (`marta.villalba@unimagdalena.edu.co`) `/autor/estudiantes` → `/autor/mapa?codigo=PRY-2026-0070` (contornos del Caribe y pines renderizados sin overlay bloqueado, contador `Visibles: 8`, resultados inferiores sincronizados y botón «Revisar proyecto del estudiante») → `/autor/validacion/205` → regreso al mapa, con **0 errores de consola y 0 errores HTTP**.
   - **Backend — PENDIENTE DE `./mvnw verify`:** Maven Central continúa devolviendo `HTTP 429` en este entorno remoto; se verificó con auditoría léxica y estructural sobre los **478 archivos `.java`** (0 errores de paquetes, imports internos ni delimitadores) y comprobación de compatibilidad columna a columna de las vistas de `V35` frente a `V16`. Ejecutar `.\mvnw.cmd clean verify` localmente o en CI.
 
+---
+
+### Evolución integral: almacenamiento local, ficha comunitaria, formulario en 3 pasos, rúbrica docente, alta directa de docentes y rediseño del repositorio (31 de diciembre de 2026)
+
+- **Pilar 1: Almacenamiento ligero en disco local (S3/MinIO opcional):**
+  - Nuevo adaptador `LocalAlmacenamientoObjetos` (`@ConditionalOnProperty(name = "app.storage.mode", havingValue = "local")`) con protección contra path traversal y suite unitaria `LocalAlmacenamientoObjetosTest`.
+  - `S3ClientConfig` y `S3AlmacenamientoObjetos` quedan bajo `app.storage.mode=s3` (`matchIfMissing = true`) para no romper las pruebas de integración existentes, mientras el perfil `local` en `application.yml` selecciona `mode: local` sobre `./uploads` (ignorado en `.gitignore`).
+  - `backend/docker-compose.yml` mueve `minio` y `minio-init` al perfil opcional `s3`, de modo que `docker compose up -d`, `iniciar-local.cmd` e `iniciar-local.sh` levantan únicamente PostgreSQL 16 en local.
+- **Pilar 2: Migración `V36`, metadatos comunitarios, rúbrica docente y registro directo de docentes:**
+  - `V36__evolucion_comunitaria_y_rubrica.sql` añade a `projects` las columnas `community_name`, `community_ally`, `beneficiaries_count` (`CHECK >= 0`), `academic_period` y `coauthors`, y a `project_reviews` los cuatro criterios `rubric_pertinence`, `rubric_methodology`, `rubric_evidence` y `rubric_documentation` (`SMALLINT CHECK BETWEEN 1 AND 5`). Sin nuevas claves foráneas ni cambios en `V1` a `V35`.
+  - Exposición end-to-end en `FichaProyecto`, `ProjectEntity`, `SolicitudesDeProyecto`, `ProyectoResponse`, `ProyeccionPublica`, `RespuestasPublicas` y `RepositorioPublicoRepository` (exponiendo `tutorNombre` sin correo, RN-010) y enriquecimiento idempotente en `SembradorDeDatosDemo.enriquecerProyectosComunitariosDemo()`.
+  - `ProjectReviewEntity`, `SolicitudesDeValidacion`, `ValidacionController` y `ValidacionService` persisten la rúbrica de 4 criterios y anteponen el resumen legible (`Rúbrica docente (promedio X.X/5.0): ...`) en la observación visible para el estudiante.
+  - Nuevo endpoint `POST /api/v1/cuentas/docentes` (`SolicitudesDeCuenta.RegistroDeDocente`, `CuentaController`, `GestionDeCuentasService`) que crea cuentas `PROFESOR` aprobadas al instante para Universidad del Magdalena con registro en bitácora de auditoría, apareciendo de inmediato en `/registro`.
+- **Pilar 3: Flujo simplificado para estudiantes, docentes y administrador:**
+  - Formulario de estudiante consolidado de 6 a **3 pasos** (`1. Proyecto y comunidad`, `2. Intervención y equipo`, `3. Soportes y envío`) en `pasos.ts` y `formulario-proyecto.*`, con `normalizarPaso()` compatible con borradores guardados previamente, campos comunitarios y ODS opcional plegable (`<details>`).
+  - Pantalla de revisión docente (`revision.*`, `proyecto-ficha.html`) con bloque «Contexto comunitario y equipo», rúbrica interactiva de 4 criterios (1 a 5) con promedio y recomendación en vivo, y retiro visual definitivo del panel de análisis por IA.
+  - Pantalla `/admin/cuentas` (`cuentas.*`, `cuentas.service.ts`) con botón «Registrar docente» y formulario en línea para habilitar docentes al instante.
+- **Pilar 4: Evolución visual de portada, repositorio y ficha pública:**
+  - Portada (`inicio-publico.*`) con banda de indicadores reales del ecosistema y tarjetas destacadas con comunidad, periodo y beneficiarios.
+  - Repositorio (`repositorio.*`) con chips de filtrado de un clic por línea temática y nombre de comunidad en la ubicación.
+  - Ficha pública (`proyecto-publico.*`) con distintivo verificado de Universidad del Magdalena, franja de contexto comunitario, módulo lateral «Equipo y dirección» (con deduplicación de autor principal y coautores), cita «Cómo citar (APA 7)» copiable y «Constancia institucional» imprimible (`UNIMAG-<codigo>`).
+- **Verificación real ejecutada:**
+  - **Frontend en verde:** `npx ng test --watch=false` (**68/68 archivos, 446/446 pruebas en verde**) y `npm run build` (**exit 0, 0 errores, 0 advertencias**, paquete inicial `382.31 kB` / `95.52 kB` transferidos).
+  - **Navegador vivo en verde:** recorrido en `1280×800` sobre `/inicio`, `/repositorio`, `/repositorio/PRY-2026-0014`, `/autor/proyectos/nuevo` (estudiante), `/autor/validacion/205` (profesor con rúbrica de 4 criterios) y `/admin/cuentas` (alta directa de docente `Carlos Eduardo Brito`), con **0 errores de consola, 0 errores HTTP y 0 guiones largos (`—`) en vistas nuevas**.
+  - **Backend pendiente de `./mvnw verify`:** Maven Central continúa devolviendo `HTTP 429` en este entorno remoto; se realizó auditoría estática completa sobre los **480 archivos `.java`** (0 errores de sintaxis, firmas ni inyección de dependencias en todos los archivos nuevos y modificados). Ejecutar `.\mvnw.cmd clean verify` localmente o en CI.
+
+

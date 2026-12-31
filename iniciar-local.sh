@@ -2,13 +2,13 @@
 set -euo pipefail
 
 # ===========================================================================
-# Ideario — Arranque automatico local para macOS y Linux
+# Ideario: Arranque automatico local para macOS y Linux
 # ===========================================================================
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo ""
 echo "============================================================"
-echo "  Ideario — Banco de Proyectos del Caribe (Arranque local)"
+echo "  Ideario: Universidad del Magdalena (Arranque local)"
 echo "============================================================"
 echo ""
 
@@ -35,7 +35,7 @@ if [[ ! -f "$RAIZ/backend/.env" ]]; then
   cp "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
 fi
 
-echo "[2/4] Levantando PostgreSQL 16 y MinIO con Docker Compose..."
+echo "[2/4] Levantando PostgreSQL 16 con Docker Compose (adjuntos en disco local)..."
 (cd "$RAIZ/backend" && docker compose up -d)
 
 if [[ ! -d "$RAIZ/frontend/node_modules" ]]; then
@@ -70,7 +70,8 @@ echo ""
 echo "============================================================"
 echo "  Iniciando Frontend Angular en http://localhost:4200"
 echo "  Credenciales demo:"
-echo "  - Autora:         laura.meza@unimagdalena.edu.co / Demo.Ideario2026"
+echo "  - Estudiante:     laura.meza@unimagdalena.edu.co / Demo.Ideario2026"
+echo "  - Profesor tutor: marta.villalba@unimagdalena.edu.co / Demo.Ideario2026"
 echo "  - Administradora: adriana.castro@unimagdalena.edu.co / Adm1n.Ideario2026"
 echo "  Pulsa Ctrl+C para detener ambos servicios."
 echo "============================================================"

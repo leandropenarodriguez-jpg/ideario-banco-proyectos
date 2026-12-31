@@ -296,6 +296,83 @@
                   </button>
                 }
 
+                <section class="rubrica-docente" aria-label="Rúbrica académica de evaluación" style="width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; background: var(--surface-subtle, #f8fafc);">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                    <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.92rem; cursor: pointer;">
+                      <input
+                        type="checkbox"
+                        [ngModel]="usarRubrica()"
+                        (ngModelChange)="usarRubrica.set($event)"
+                      />
+                      <span>Evaluar con rúbrica de 4 criterios (1 a 5)</span>
+                    </label>
+                    @if (usarRubrica()) {
+                      <span class="tnum" style="font-weight: 700; color: var(--brand, #0f548c);">
+                        Promedio: {{ promedioRubrica() }} / 5.0
+                      </span>
+                    }
+                  </div>
+                  @if (usarRubrica()) {
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 16px;">
+                      <label style="display: grid; gap: 4px; font-size: 0.85rem;">
+                        <span style="display: flex; justify-content: space-between;">
+                          <span>1. Pertinencia comunitaria</span>
+                          <strong class="tnum">{{ rubricaPertinencia() }} / 5</strong>
+                        </span>
+                        <input
+                          type="range"
+                          min="1"
+                          max="5"
+                          [ngModel]="rubricaPertinencia()"
+                          (ngModelChange)="ajustarCriterio('pertinencia', +$event)"
+                        />
+                      </label>
+                      <label style="display: grid; gap: 4px; font-size: 0.85rem;">
+                        <span style="display: flex; justify-content: space-between;">
+                          <span>2. Claridad metodológica</span>
+                          <strong class="tnum">{{ rubricaMetodologia() }} / 5</strong>
+                        </span>
+                        <input
+                          type="range"
+                          min="1"
+                          max="5"
+                          [ngModel]="rubricaMetodologia()"
+                          (ngModelChange)="ajustarCriterio('metodologia', +$event)"
+                        />
+                      </label>
+                      <label style="display: grid; gap: 4px; font-size: 0.85rem;">
+                        <span style="display: flex; justify-content: space-between;">
+                          <span>3. Evidencia en territorio</span>
+                          <strong class="tnum">{{ rubricaEvidencia() }} / 5</strong>
+                        </span>
+                        <input
+                          type="range"
+                          min="1"
+                          max="5"
+                          [ngModel]="rubricaEvidencia()"
+                          (ngModelChange)="ajustarCriterio('evidencia', +$event)"
+                        />
+                      </label>
+                      <label style="display: grid; gap: 4px; font-size: 0.85rem;">
+                        <span style="display: flex; justify-content: space-between;">
+                          <span>4. Soportes documentales</span>
+                          <strong class="tnum">{{ rubricaDocumentacion() }} / 5</strong>
+                        </span>
+                        <input
+                          type="range"
+                          min="1"
+                          max="5"
+                          [ngModel]="rubricaDocumentacion()"
+                          (ngModelChange)="ajustarCriterio('documentacion', +$event)"
+                        />
+                      </label>
+                    </div>
+                    <p style="margin: 10px 0 0; font-size: 0.82rem; color: var(--ink-700, #334155);">
+                      {{ recomendacionRubrica() }} El desglose quedará registrado para el estudiante.
+                    </p>
+                  }
+                </section>
+
                 <div class="acciones-revision" role="group" aria-label="Decidir sobre el proyecto">
                   <button
                     type="button"

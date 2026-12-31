@@ -2,6 +2,7 @@ package com.ideario.banco.shared.storage;
 
 import com.ideario.banco.shared.config.StorageProperties;
 import java.io.InputStream;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -12,6 +13,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Component
+@ConditionalOnProperty(name = "app.storage.mode", havingValue = "s3", matchIfMissing = true)
 public class S3AlmacenamientoObjetos implements AlmacenamientoObjetos {
 
     private final S3Client s3Client;

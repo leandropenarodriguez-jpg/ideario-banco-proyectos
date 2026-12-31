@@ -112,6 +112,33 @@ export class Revision {
   protected readonly errorNota = signal('');
   protected readonly exitoNota = signal('');
 
+  protected readonly usarRubrica = signal(false);
+  protected readonly rubricaPertinencia = signal(4);
+  protected readonly rubricaMetodologia = signal(4);
+  protected readonly rubricaEvidencia = signal(4);
+  protected readonly rubricaDocumentacion = signal(4);
+  protected readonly promedioRubrica = computed(() => {
+    const suma =
+      this.rubricaPertinencia() +
+      this.rubricaMetodologia() +
+      this.rubricaEvidencia() +
+      this.rubricaDocumentacion();
+    return (suma / 4).toFixed(1);
+  });
+  protected readonly recomendacionRubrica = computed(() => {
+    const valores = [
+      this.rubricaPertinencia(),
+      this.rubricaMetodologia(),
+      this.rubricaEvidencia(),
+      this.rubricaDocumentacion(),
+    ];
+    const promedio = valores.reduce((a, b) => a + b, 0) / valores.length;
+    if (promedio >= 3.5 && Math.min(...valores) >= 3) {
+      return 'Cumple los criterios mínimos para aval docente.';
+    }
+    return 'Se recomienda devolver al estudiante para fortalecer los criterios por debajo de 3.';
+  });
+
   protected readonly paso = signal<1 | 2>(1);
 
   /**
@@ -332,6 +359,22 @@ export class Revision {
     void this.ejecutarDecision();
   }
 
+  protected ajustarCriterio(
+    criterio: 'pertinencia' | 'metodologia' | 'evidencia' | 'documentacion',
+    valor: number,
+  ): void {
+    const acotado = Math.min(5, Math.max(1, Math.round(valor)));
+    if (criterio === 'pertinencia') {
+      this.rubricaPertinencia.set(acotado);
+    } else if (criterio === 'metodologia') {
+      this.rubricaMetodologia.set(acotado);
+    } else if (criterio === 'evidencia') {
+      this.rubricaEvidencia.set(acotado);
+    } else {
+      this.rubricaDocumentacion.set(acotado);
+    }
+  }
+
   private async ejecutarDecision(): Promise<void> {
     const elegida = this.decision();
     if (!elegida) {
@@ -341,12 +384,27 @@ export class Revision {
     this.errorEnvio.set('');
     try {
       const revisionOds = elegida === 'rechazado' ? undefined : this.revisionOds()?.revision;
-      await this.validacion.decidir(
-        this.proyectoId(),
-        elegida,
-        this.observacion,
-        revisionOds ?? undefined,
-      );
+      if (this.usarRubrica()) {
+        await this.validacion.decidir(
+          this.proyectoId(),
+          elegida,
+          this.observacion,
+          revisionOds ?? undefined,
+          {
+            pertinencia: this.rubricaPertinencia(),
+            metodologia: this.rubricaMetodologia(),
+            evidencia: this.rubricaEvidencia(),
+            documentacion: this.rubricaDocumentacion(),
+          },
+        );
+      } else {
+        await this.validacion.decidir(
+          this.proyectoId(),
+          elegida,
+          this.observacion,
+          revisionOds ?? undefined,
+        );
+      }
       await this.volverALaBandeja();
     } catch (error) {
       this.errorEnvio.set(mensajeDeError(error));

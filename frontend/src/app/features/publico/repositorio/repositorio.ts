@@ -298,9 +298,14 @@ export class RepositorioPublico {
     return extension && extension.length <= 5 ? extension : 'DOC';
   }
 
+  protected elegirCategoria(id: string): void {
+    this.categoriaId = this.categoriaId === id ? '' : id;
+    void this.cargar();
+  }
+
   protected territorio(proyecto: ProyectoPublico): string {
-    const partes = [proyecto.municipio, proyecto.departamento].filter(Boolean);
-    return partes.length ? partes.join(', ') : 'Sin territorio indicado';
+    const partes = [proyecto.comunidad, proyecto.municipio, proyecto.departamento].filter(Boolean);
+    return partes.length ? partes.join(' · ') : 'Sin territorio indicado';
   }
 
   /**

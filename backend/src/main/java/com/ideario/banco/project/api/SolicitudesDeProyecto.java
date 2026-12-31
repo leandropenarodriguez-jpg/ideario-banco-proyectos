@@ -153,7 +153,18 @@ public final class SolicitudesDeProyecto {
              * Profesor tutor elegido por el estudiante para revisión. Nulo
              * conserva el tutor actual sin borrarlo.
              */
-            Long tutorId) {
+            Long tutorId,
+            @Size(max = 200, message = "La comunidad admite hasta 200 caracteres")
+            String comunidad,
+            @Size(max = 200, message = "El aliado comunitario admite hasta 200 caracteres")
+            String aliadoComunitario,
+            @Min(value = 0, message = "Los beneficiarios no pueden ser negativos")
+            @Max(value = 5000000, message = "El número de beneficiarios es demasiado alto")
+            Integer beneficiarios,
+            @Size(max = 20, message = "El periodo académico admite hasta 20 caracteres")
+            String periodoAcademico,
+            @Size(max = 2000, message = "Los coautores admiten hasta 2000 caracteres")
+            String coautores) {
 
         public List<UbicacionDeProyecto> comoUbicaciones() {
             return ubicaciones == null
@@ -167,7 +178,9 @@ public final class SolicitudesDeProyecto {
                     limpiar(resumen), limpiar(planteamientoProblema), limpiar(justificacion),
                     limpiar(objetivoGeneral), sinVacios(objetivosEspecificos), limpiar(metodologia),
                     limpiar(impacto), sinVacios(palabrasClave),
-                    ano == null ? null : ano.shortValue());
+                    ano == null ? null : ano.shortValue(),
+                    limpiar(comunidad), limpiar(aliadoComunitario), beneficiarios,
+                    limpiar(periodoAcademico), limpiar(coautores));
         }
 
         private static String limpiar(String valor) {

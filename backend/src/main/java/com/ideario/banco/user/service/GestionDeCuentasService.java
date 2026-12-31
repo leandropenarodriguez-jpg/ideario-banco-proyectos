@@ -7,6 +7,7 @@ import com.ideario.banco.user.domain.AccountAuditLogEntity;
 import com.ideario.banco.shared.error.StateConflictException;
 import com.ideario.banco.user.domain.AccountAuditLogEntity.Accion;
 import com.ideario.banco.user.domain.AccountStatus;
+import com.ideario.banco.user.domain.ProfileEntity;
 import com.ideario.banco.user.domain.RoleName;
 import com.ideario.banco.user.domain.SuspensionCuenta;
 import com.ideario.banco.user.domain.UserEntity;
@@ -14,10 +15,12 @@ import com.ideario.banco.user.domain.UserRoleEntity;
 import com.ideario.banco.user.repository.AccountAuditLogRepository;
 import com.ideario.banco.user.repository.DirectorioDeCuentasRepository;
 import com.ideario.banco.user.repository.FilaDeCuenta;
+import com.ideario.banco.user.repository.ProfileRepository;
 import com.ideario.banco.user.repository.RoleRepository;
 import com.ideario.banco.user.repository.UserRepository;
 import com.ideario.banco.user.repository.UserRoleRepository;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -43,6 +46,7 @@ public class GestionDeCuentasService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
+    private final ProfileRepository profileRepository;
     private final AccountAuditLogRepository auditoriaRepository;
     private final DirectorioDeCuentasRepository directorioRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
@@ -51,12 +55,14 @@ public class GestionDeCuentasService {
             UserRepository userRepository,
             RoleRepository roleRepository,
             UserRoleRepository userRoleRepository,
+            ProfileRepository profileRepository,
             AccountAuditLogRepository auditoriaRepository,
             DirectorioDeCuentasRepository directorioRepository,
             org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.userRoleRepository = userRoleRepository;
+        this.profileRepository = profileRepository;
         this.auditoriaRepository = auditoriaRepository;
         this.directorioRepository = directorioRepository;
         this.passwordEncoder = passwordEncoder;
@@ -166,6 +172,45 @@ public class GestionDeCuentasService {
                 aprobar ? Accion.CUENTA_APROBADA : Accion.CUENTA_RECHAZADA,
                 aprobar ? "Cuenta aprobada" : "Cuenta rechazada");
         return objetivo;
+    }
+
+    /**
+     * Registra y aprueba directamente a un docente oficial de la Universidad del
+     * Magdalena para que aparezca de inmediato en el selector de docentes a cargo.
+     */
+    @Transactional
+    public UserEntity registrarDocente(
+            Long actorId, String nombre, String correo, String password, String programa) {
+        exigirNivelSuperior(actorId);
+
+        String correoNormalizado = correo.strip();
+        if (userRepository.existsByEmailIgnoreCase(correoNormalizado)) {
+            throw new StateConflictException("Ya existe una cuenta registrada con ese correo");
+        }
+
+        UserEntity usuario = UserEntity.registrar(
+                correoNormalizado,
+                nombre.strip(),
+                passwordEncoder.encode(password),
+                RoleName.PROFESOR);
+        usuario.aprobarCuenta(actorId);
+        try {
+            usuario = userRepository.saveAndFlush(usuario);
+        } catch (DataIntegrityViolationException carrera) {
+            throw new StateConflictException("Ya existe una cuenta registrada con ese correo");
+        }
+
+        Long rolId = roleRepository.findByName(RoleName.PROFESOR)
+                .orElseThrow(() -> new IllegalStateException("Falta el rol PROFESOR"))
+                .getId();
+        userRoleRepository.save(UserRoleEntity.asignar(usuario.getId(), rolId));
+
+        ProfileEntity perfil = ProfileEntity.crearPara(usuario.getId());
+        perfil.actualizar(null, "Universidad del Magdalena", programa);
+        profileRepository.save(perfil);
+
+        registrar(actorId, usuario.getId(), Accion.CUENTA_APROBADA, "Alta directa de docente");
+        return usuario;
     }
 
     /**

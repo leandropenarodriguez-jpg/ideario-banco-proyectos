@@ -89,6 +89,38 @@
     </div>
   </section>
 
+  @if (categorias().length) {
+    <div
+      class="chips-categorias"
+      role="group"
+      aria-label="Filtrar rápido por categoría"
+      style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;"
+    >
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="!categoriaId"
+        [class.btn-secondary]="!!categoriaId"
+        [attr.aria-pressed]="!categoriaId"
+        (click)="elegirCategoria('')"
+      >
+        Todas las líneas
+      </button>
+      @for (categoria of categorias(); track categoria.id) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="categoriaId === categoria.id"
+          [class.btn-secondary]="categoriaId !== categoria.id"
+          [attr.aria-pressed]="categoriaId === categoria.id"
+          (click)="elegirCategoria(categoria.id)"
+        >
+          {{ categoria.nombre }}
+        </button>
+      }
+    </div>
+  }
+
   <section class="catalogo">
     <aside class="filtros card" aria-label="Filtros del repositorio">
       <header class="filtros-cabecera">

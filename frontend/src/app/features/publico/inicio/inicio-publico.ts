@@ -39,6 +39,7 @@ export class InicioPublico {
   protected texto = '';
   protected readonly estado = signal<EstadoInicio>('cargando');
   protected readonly proyectos = signal<ProyectoPublico[]>([]);
+  protected readonly totalPublicados = signal<number | null>(null);
 
   /** Accesos directos a búsquedas frecuentes del Caribe para evitar páginas en blanco. */
   protected readonly sugerencias = [
@@ -46,8 +47,8 @@ export class InicioPublico {
     'Energía',
     'Educación',
     'Magdalena',
-    'Atlántico',
-    'La Guajira',
+    'Santa Marta',
+    'Ciénaga',
   ] as const;
 
   protected readonly departamentosCaribe = [
@@ -70,6 +71,7 @@ export class InicioPublico {
     try {
       const resultado = await this.repositorio.listar({ orden: 'recientes' }, 0, 3);
       this.proyectos.set(resultado.proyectos);
+      this.totalPublicados.set(resultado.total);
       this.estado.set('datos');
     } catch {
       this.estado.set('error');

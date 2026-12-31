@@ -79,12 +79,12 @@ if not exist "%RAIZ%\backend\.env" (
     copy /y "%RAIZ%\backend\.env.example" "%RAIZ%\backend\.env" >nul
 )
 
-echo [2/4] Levantando PostgreSQL 16 y almacenamiento S3 con Docker Compose...
+echo [2/4] Levantando PostgreSQL 16 con Docker Compose ^(adjuntos en disco local^)...
 pushd "%RAIZ%\backend"
 docker compose up -d
 if errorlevel 1 (
     popd
-    echo [ERROR] Fallo docker compose up -d. Revisa que los puertos 5432, 9000 y 9001 esten libres.
+    echo [ERROR] Fallo docker compose up -d. Revisa que el puerto 5432 este libre.
     pause
     exit /b 1
 )

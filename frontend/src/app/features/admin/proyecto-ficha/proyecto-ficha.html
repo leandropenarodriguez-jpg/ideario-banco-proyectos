@@ -2,6 +2,43 @@
   <div class="ficha-rejilla">
     <!-- Es texto largo: el ancho de línea manda sobre el aprovechamiento -->
     <article class="columna-ficha">
+      @if (f.comunidad || f.aliadoComunitario || f.beneficiarios || f.periodoAcademico || f.coautores) {
+        <section class="bloque" aria-label="Contexto comunitario y equipo">
+          <h3>Contexto comunitario y equipo</h3>
+          <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 8px 0 0;">
+            @if (f.comunidad) {
+              <div>
+                <dt style="font-size: 0.76rem; color: var(--ink-500, #64748b);">Comunidad intervenida</dt>
+                <dd style="margin: 2px 0 0; font-weight: 600;">{{ f.comunidad }}</dd>
+              </div>
+            }
+            @if (f.aliadoComunitario) {
+              <div>
+                <dt style="font-size: 0.76rem; color: var(--ink-500, #64748b);">Aliado comunitario</dt>
+                <dd style="margin: 2px 0 0; font-weight: 600;">{{ f.aliadoComunitario }}</dd>
+              </div>
+            }
+            @if (f.beneficiarios !== null && f.beneficiarios !== undefined) {
+              <div>
+                <dt style="font-size: 0.76rem; color: var(--ink-500, #64748b);">Beneficiarios estimados</dt>
+                <dd style="margin: 2px 0 0; font-weight: 600;" class="tnum">{{ f.beneficiarios }} personas</dd>
+              </div>
+            }
+            @if (f.periodoAcademico) {
+              <div>
+                <dt style="font-size: 0.76rem; color: var(--ink-500, #64748b);">Periodo académico</dt>
+                <dd style="margin: 2px 0 0; font-weight: 600;" class="mono">{{ f.periodoAcademico }}</dd>
+              </div>
+            }
+            @if (f.coautores) {
+              <div>
+                <dt style="font-size: 0.76rem; color: var(--ink-500, #64748b);">Coautores</dt>
+                <dd style="margin: 2px 0 0; font-weight: 600;">{{ f.coautores }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
       @if (f.resumen) {
         <section class="bloque">
           <h3>Resumen</h3>

@@ -82,12 +82,101 @@
             @if (suspendidas()) {
               <p class="card-meta">{{ plural(suspendidas(), 'suspendida', 'suspendidas') }}</p>
             }
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              (click)="alternarAltaDocente()"
+            >
+              <app-icono nombre="mas" [tamano]="14" />
+              {{ mostrandoAltaDocente() ? 'Cerrar registro' : 'Registrar docente' }}
+            </button>
             <a class="enlace-auditoria" routerLink="/admin/auditoria/autorrevisiones">
               <app-icono nombre="documento" [tamano]="14" />
               Ver autorrevisiones
             </a>
           </div>
         </div>
+
+        @if (exitoDocente()) {
+          <p class="aviso-sistema aviso-sistema--exito" role="status" style="margin: 0 20px 14px;">
+            {{ exitoDocente() }}
+          </p>
+        }
+
+        @if (mostrandoAltaDocente()) {
+          <form
+            class="alta-docente"
+            (ngSubmit)="registrarDocente()"
+            style="margin: 0 20px 16px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle, #f8fafc); display: grid; gap: 12px;"
+          >
+            <div>
+              <h3 style="margin: 0; font-size: 0.96rem;">Alta directa de docente (Universidad del Magdalena)</h3>
+              <p style="margin: 4px 0 0; font-size: 0.84rem; color: var(--ink-700, #475569);">
+                La cuenta queda aprobada de inmediato y el docente aparecerá en el listado de /registro.
+              </p>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
+              <label class="campo" style="display: grid; gap: 4px; font-size: 0.84rem;">
+                <span>Nombre completo</span>
+                <input
+                  type="text"
+                  name="docenteNombre"
+                  required
+                  placeholder="Ej. Carlos Mendoza"
+                  [ngModel]="docenteNombre()"
+                  (ngModelChange)="docenteNombre.set($event)"
+                />
+              </label>
+              <label class="campo" style="display: grid; gap: 4px; font-size: 0.84rem;">
+                <span>Correo institucional</span>
+                <input
+                  type="email"
+                  name="docenteCorreo"
+                  required
+                  placeholder="carlos.mendoza@unimagdalena.edu.co"
+                  [ngModel]="docenteCorreo()"
+                  (ngModelChange)="docenteCorreo.set($event)"
+                />
+              </label>
+              <label class="campo" style="display: grid; gap: 4px; font-size: 0.84rem;">
+                <span>Facultad o programa (opcional)</span>
+                <input
+                  type="text"
+                  name="docentePrograma"
+                  placeholder="Ej. Ingeniería Ambiental"
+                  [ngModel]="docentePrograma()"
+                  (ngModelChange)="docentePrograma.set($event)"
+                />
+              </label>
+              <label class="campo" style="display: grid; gap: 4px; font-size: 0.84rem;">
+                <span>Contraseña inicial (mín. 10 caracteres)</span>
+                <input
+                  type="password"
+                  name="docentePassword"
+                  required
+                  minlength="10"
+                  placeholder="Contraseña inicial segura"
+                  [ngModel]="docentePassword()"
+                  (ngModelChange)="docentePassword.set($event)"
+                />
+              </label>
+            </div>
+            @if (errorDocente()) {
+              <p class="aviso-sistema aviso-sistema--error" role="alert" style="margin: 0;">
+                <app-icono nombre="alerta" [tamano]="14" />
+                {{ errorDocente() }}
+              </p>
+            }
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="alternarAltaDocente()">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="creandoDocente()">
+                {{ creandoDocente() ? 'Registrando…' : 'Guardar y habilitar docente' }}
+              </button>
+            </div>
+          </form>
+        }
 
         <div class="filtros">
           <label class="buscador">

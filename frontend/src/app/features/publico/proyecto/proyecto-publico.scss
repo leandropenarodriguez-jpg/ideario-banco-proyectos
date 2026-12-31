@@ -331,3 +331,95 @@
   font-weight: 700;
   line-height: 1;
 }
+
+.metadatos-comunidad {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.metadatos-comunidad > div {
+  background: var(--surface-subtle, #f8fafc);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2, 8px);
+  padding: 10px 12px;
+}
+
+.metadatos-comunidad dt {
+  font-size: 0.75rem;
+  color: var(--ink-500);
+  margin: 0;
+}
+
+.metadatos-comunidad dd {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-900);
+  margin: 3px 0 0;
+}
+
+.equipo-ficha {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--ink-700);
+}
+
+.equipo-ficha p {
+  margin: 0;
+}
+
+.cita-texto {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-700);
+  background: var(--surface-subtle, #f8fafc);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2, 8px);
+  padding: 10px;
+  margin: 0 0 10px;
+  word-break: break-word;
+}
+
+.cita-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.constancia-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-2, 8px);
+  border: 1px solid var(--brand, #0f548c);
+  background: var(--paper);
+  display: grid;
+  gap: 6px;
+}
+
+.constancia-titulo {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--brand, #0f548c);
+}
+
+.constancia-entidad,
+.constancia-codigo,
+.constancia-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-700);
+}
+
+@media print {
+  app-cabecera-publica,
+  .volver,
+  .cita-acciones,
+  .doc-acciones {
+    display: none !important;
+  }
+}

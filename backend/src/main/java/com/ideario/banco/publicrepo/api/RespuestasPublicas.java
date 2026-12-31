@@ -29,14 +29,18 @@ public final class RespuestasPublicas {
             Instant publicadoEl,
             Adjunto documentoPrincipal,
             /** Contribución ODS validada. Nunca la declarada sin revisar. */
-            java.util.List<Ods> ods) {
+            java.util.List<Ods> ods,
+            String comunidad,
+            Integer beneficiarios,
+            String periodoAcademico) {
 
         public static Fila de(ProyeccionPublica.Fila fila) {
             return new Fila(
                     fila.codigo(), fila.titulo(), fila.resumen(), fila.categoria(), fila.tipo(),
                     fila.departamento(), fila.municipio(), fila.autor(), fila.tipoDeAutor(),
                     fila.ano(), fila.publicadoEl(), Adjunto.de(fila.documentoPrincipal()),
-                    fila.ods().stream().map(Ods::de).toList());
+                    fila.ods().stream().map(Ods::de).toList(),
+                    fila.comunidad(), fila.beneficiarios(), fila.periodoAcademico());
         }
     }
 
@@ -87,7 +91,13 @@ public final class RespuestasPublicas {
             Short ano,
             Instant publicadoEl,
             List<Adjunto> adjuntos,
-            List<Ods> ods) {
+            List<Ods> ods,
+            String comunidad,
+            String aliadoComunitario,
+            Integer beneficiarios,
+            String periodoAcademico,
+            String coautores,
+            String tutorNombre) {
 
         public static Ficha de(ProyeccionPublica.Ficha ficha) {
             return new Ficha(
@@ -98,7 +108,9 @@ public final class RespuestasPublicas {
                     ficha.facultad(), ficha.autor(), ficha.tipoDeAutor(), ficha.ano(),
                     ficha.publicadoEl(),
                     ficha.adjuntos().stream().map(Adjunto::de).toList(),
-                    ficha.ods().stream().map(Ods::de).toList());
+                    ficha.ods().stream().map(Ods::de).toList(),
+                    ficha.comunidad(), ficha.aliadoComunitario(), ficha.beneficiarios(),
+                    ficha.periodoAcademico(), ficha.coautores(), ficha.tutorNombre());
         }
     }
 }

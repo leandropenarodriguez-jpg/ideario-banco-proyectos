@@ -81,4 +81,20 @@ export class CuentasService {
       this.http.post<ResolucionDeCuenta>(`${this.base}/${id}/aprobacion`, { aprobar }),
     );
   }
+
+  registrarDocente(datos: {
+    nombre: string;
+    correo: string;
+    password: string;
+    programa?: string;
+  }): Promise<CuentaDeDirectorio> {
+    return firstValueFrom(
+      this.http.post<CuentaDeDirectorio>(`${this.base}/docentes`, {
+        nombre: datos.nombre.trim(),
+        correo: datos.correo.trim(),
+        password: datos.password,
+        programa: datos.programa?.trim() || null,
+      }),
+    );
+  }
 }

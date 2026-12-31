@@ -55,7 +55,23 @@ public class ValidacionController {
         return EstadoDelProyectoResponse.de(id, validacionService.decidir(
                 id, UsuarioAutenticado.idActual(),
                 decisionDe(solicitud.decision()), solicitud.observacion(),
-                revisionDe(solicitud.revisionOds())));
+                revisionDe(solicitud.revisionOds()), rubricaDe(solicitud.rubrica())));
+    }
+
+    private static ValidacionService.RubricaDeEvaluacion rubricaDe(
+            SolicitudesDeValidacion.Rubrica rubrica) {
+        if (rubrica == null) {
+            return null;
+        }
+        return new ValidacionService.RubricaDeEvaluacion(
+                comoCorto(rubrica.pertinencia()),
+                comoCorto(rubrica.metodologia()),
+                comoCorto(rubrica.evidencia()),
+                comoCorto(rubrica.documentacion()));
+    }
+
+    private static Short comoCorto(Integer valor) {
+        return valor == null ? null : valor.shortValue();
     }
 
     /**

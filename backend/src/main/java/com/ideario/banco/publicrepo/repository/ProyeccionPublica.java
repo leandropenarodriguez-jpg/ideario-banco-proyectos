@@ -37,11 +37,15 @@ public final class ProyeccionPublica {
              * la consulta del listado: unirla allí multiplicaría cada proyecto
              * por sus objetivos y habría que volver a plegarlo.
              */
-            java.util.List<Ods> ods) {
+            java.util.List<Ods> ods,
+            String comunidad,
+            Integer beneficiarios,
+            String periodoAcademico) {
 
         public Fila conOds(java.util.List<Ods> objetivos) {
             return new Fila(codigo, titulo, resumen, categoria, tipo, departamento, municipio,
-                    autor, tipoDeAutor, ano, publicadoEl, documentoPrincipal, objetivos);
+                    autor, tipoDeAutor, ano, publicadoEl, documentoPrincipal, objetivos,
+                    comunidad, beneficiarios, periodoAcademico);
         }
     }
 
@@ -78,13 +82,21 @@ public final class ProyeccionPublica {
             Instant publicadoEl,
             List<Adjunto> adjuntos,
             /** Contribución ODS validada; se rellena aparte, igual que en el listado. */
-            List<Ods> ods) {
+            List<Ods> ods,
+            String comunidad,
+            String aliadoComunitario,
+            Integer beneficiarios,
+            String periodoAcademico,
+            String coautores,
+            String tutorNombre) {
 
         public Ficha conOds(List<Ods> objetivos) {
             return new Ficha(codigo, titulo, resumen, planteamientoProblema, justificacion,
                     objetivoGeneral, objetivosEspecificos, metodologia, impacto, palabrasClave,
                     categoria, tipo, departamento, municipio, universidad, facultad, autor,
-                    tipoDeAutor, ano, publicadoEl, adjuntos, objetivos);
+                    tipoDeAutor, ano, publicadoEl, adjuntos, objetivos,
+                    comunidad, aliadoComunitario, beneficiarios, periodoAcademico, coautores,
+                    tutorNombre);
         }
     }
 

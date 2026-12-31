@@ -167,32 +167,64 @@ public class ValidacionService {
      * movió ni por qué, que es justo lo que RN-008 impide, así que todo lo que
      * la compone comparte transacción.
      */
+    /** Rúbrica estructurada de cuatro criterios en escala 1 a 5. */
+    public record RubricaDeEvaluacion(
+            Short pertinencia,
+            Short metodologia,
+            Short evidencia,
+            Short documentacion) {
+
+        public boolean tieneCriterios() {
+            return pertinencia != null || metodologia != null
+                    || evidencia != null || documentacion != null;
+        }
+
+        public String resumenLegible() {
+            java.util.List<String> partes = new java.util.ArrayList<>();
+            int suma = 0;
+            int conteo = 0;
+            if (pertinencia != null) {
+                partes.add("Pertinencia " + pertinencia + "/5");
+                suma += pertinencia;
+                conteo++;
+            }
+            if (metodologia != null) {
+                partes.add("Metodología " + metodologia + "/5");
+                suma += metodologia;
+                conteo++;
+            }
+            if (evidencia != null) {
+                partes.add("Evidencia " + evidencia + "/5");
+                suma += evidencia;
+                conteo++;
+            }
+            if (documentacion != null) {
+                partes.add("Soportes " + documentacion + "/5");
+                suma += documentacion;
+                conteo++;
+            }
+            if (conteo == 0) {
+                return "";
+            }
+            String promedio = String.format(java.util.Locale.US, "%.1f", (double) suma / conteo);
+            return "Rúbrica docente (promedio " + promedio + "/5.0): " + String.join(" · ", partes);
+        }
+    }
+
     @Transactional
     public ProjectStatus decidir(
             Long proyectoId, Long actorId, ReviewDecision decision,
             String observacion, RevisionOdsSolicitada revisionOds) {
-        return aplicar(proyectoId, actorId, decision, observacion, null, revisionOds);
+        return aplicar(proyectoId, actorId, decision, observacion, null, revisionOds, null);
     }
 
-    /**
-     * Decisión tomada por el análisis (bloque 2.A, modo automático).
-     *
-     * <p>Pasa por el mismo camino que la humana —mismas transiciones, misma
-     * exigencia de explicación al devolver, mismos avisos al autor— y solo se
-     * distingue en que queda marcada. Un atajo aquí sería una vía por la que la
-     * máquina podría mover proyectos donde una persona no puede.
-     *
-     * <p>El parámetro es un <strong>booleano</strong> y no una
-     * {@link ReviewDecision} a propósito: así el rechazo automático no es una
-     * opción que haya que prohibir, sino una que no se puede expresar. Rechazar
-     * es terminal —solo un nivel superior lo deshace— y cerrarle la puerta a un
-     * proyecto por lo que dijo un modelo es la decisión de más peso del sistema.
-     * Devolver es reversible y pone a una persona de vuelta en el circuito.
-     *
-     * @param administradorId quien lanzó el análisis; la columna del revisor no
-     *                        admite nulos y esta es la persona que lo autorizó
-     * @param analisisId      de qué análisis salió, para poder revisarla
-     */
+    @Transactional
+    public ProjectStatus decidir(
+            Long proyectoId, Long actorId, ReviewDecision decision,
+            String observacion, RevisionOdsSolicitada revisionOds, RubricaDeEvaluacion rubrica) {
+        return aplicar(proyectoId, actorId, decision, observacion, null, revisionOds, rubrica);
+    }
+
     @Transactional
     public ProjectStatus decidirAutomaticamente(
             Long proyectoId, Long administradorId, Long analisisId,
@@ -201,7 +233,7 @@ public class ValidacionService {
         exigirAdministradorVigente(administradorId);
         return aplicar(proyectoId, administradorId,
                 aprueba ? ReviewDecision.APROBADO : ReviewDecision.DEVUELTO,
-                observacion, Objects.requireNonNull(analisisId, "analisisId"), null);
+                observacion, Objects.requireNonNull(analisisId, "analisisId"), null, null);
     }
 
     /**
@@ -212,7 +244,8 @@ public class ValidacionService {
      */
     private ProjectStatus aplicar(
             Long proyectoId, Long actorId, ReviewDecision decision,
-            String observacion, Long analisisId, RevisionOdsSolicitada revisionOds) {
+            String observacion, Long analisisId, RevisionOdsSolicitada revisionOds,
+            RubricaDeEvaluacion rubrica) {
 
         boolean automatica = analisisId != null;
         if (automatica) {
@@ -249,13 +282,23 @@ public class ValidacionService {
                 ? ProjectReviewEntity.registrarAutomatica(
                         proyectoId, actorId, decision, analisisId)
                 : ProjectReviewEntity.registrar(proyectoId, actorId, decision);
+        if (rubrica != null && rubrica.tieneCriterios()) {
+            revision.conRubrica(
+                    rubrica.pertinencia(), rubrica.metodologia(),
+                    rubrica.evidencia(), rubrica.documentacion());
+        }
         ProjectReviewEntity revisionGuardada = revisionRepository.save(
                 autorrevision ? revision.comoAutorrevision() : revision);
         validacionOds.registrarEnRevision(validacion, revisionGuardada.getId());
 
-        if (!texto.isEmpty()) {
+        String textoConRubrica = texto;
+        if (rubrica != null && rubrica.tieneCriterios()) {
+            String resumen = rubrica.resumenLegible();
+            textoConRubrica = texto.isEmpty() ? resumen : resumen + "\n" + texto;
+        }
+        if (!textoConRubrica.isEmpty()) {
             observacionRepository.save(
-                    ProjectObservationEntity.registrar(proyectoId, actorId, texto));
+                    ProjectObservationEntity.registrar(proyectoId, actorId, textoConRubrica));
             notificacionesDelUsuario.avisarAlAutor(
                     proyectoService.duenoDe(proyectoId).orElse(null),
                     TipoNotificacion.OBSERVACION_NUEVA, proyectoId);

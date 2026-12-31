@@ -21,10 +21,34 @@ public record FichaProyecto(
         String methodology,
         String impact,
         List<String> keywords,
-        Short year) {
+        Short year,
+        String communityName,
+        String communityAlly,
+        Integer beneficiariesCount,
+        String academicPeriod,
+        String coauthors) {
 
     public FichaProyecto {
         specificObjectives = specificObjectives == null ? List.of() : List.copyOf(specificObjectives);
         keywords = keywords == null ? List.of() : List.copyOf(keywords);
+    }
+
+    public FichaProyecto(
+            String title,
+            Long categoryId,
+            Long projectTypeId,
+            Long municipalityId,
+            String summary,
+            String problemStatement,
+            String justification,
+            String generalObjective,
+            List<String> specificObjectives,
+            String methodology,
+            String impact,
+            List<String> keywords,
+            Short year) {
+        this(title, categoryId, projectTypeId, municipalityId, summary, problemStatement,
+                justification, generalObjective, specificObjectives, methodology, impact,
+                keywords, year, null, null, null, null, null);
     }
 }

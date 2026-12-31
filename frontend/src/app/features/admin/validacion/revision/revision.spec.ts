@@ -244,4 +244,36 @@ describe('Revision', () => {
     await componente.ejecutarDecision();
     expect(volverALaBandeja).toHaveBeenCalledWith(['/autor/validacion']);
   });
+
+  it('calcula el promedio de la rúbrica de 4 criterios y la envía en la decisión cuando se activa', async () => {
+    const componente = TestBed.createComponent(Revision).componentInstance as unknown as {
+      usarRubrica: WritableSignal<boolean>;
+      ajustarCriterio(
+        criterio: 'pertinencia' | 'metodologia' | 'evidencia' | 'documentacion',
+        valor: number,
+      ): void;
+      promedioRubrica(): string;
+      decision: WritableSignal<DecisionProyecto | null>;
+      declaracionOds: WritableSignal<DeclaracionOdsProyecto | null>;
+      ejecutarDecision(): Promise<void>;
+    };
+
+    componente.usarRubrica.set(true);
+    componente.ajustarCriterio('pertinencia', 5);
+    componente.ajustarCriterio('metodologia', 4);
+    componente.ajustarCriterio('evidencia', 5);
+    componente.ajustarCriterio('documentacion', 4);
+    expect(componente.promedioRubrica()).toBe('4.5');
+
+    componente.decision.set('aprobado');
+    componente.declaracionOds.set(declaracionLegada());
+    await componente.ejecutarDecision();
+
+    expect(decidir).toHaveBeenCalledWith('42', 'aprobado', '', undefined, {
+      pertinencia: 5,
+      metodologia: 4,
+      evidencia: 5,
+      documentacion: 4,
+    });
+  });
 });

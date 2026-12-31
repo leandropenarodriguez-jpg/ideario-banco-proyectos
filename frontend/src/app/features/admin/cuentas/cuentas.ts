@@ -100,8 +100,57 @@ export class Cuentas {
 
   protected readonly motivoValido = computed(() => this.motivo().trim().length > 0);
 
+  protected readonly mostrandoAltaDocente = signal(false);
+  protected readonly docenteNombre = signal('');
+  protected readonly docenteCorreo = signal('');
+  protected readonly docentePrograma = signal('');
+  protected readonly docentePassword = signal('');
+  protected readonly creandoDocente = signal(false);
+  protected readonly errorDocente = signal('');
+  protected readonly exitoDocente = signal('');
+
   constructor() {
     void this.cargar();
+  }
+
+  protected alternarAltaDocente(): void {
+    this.mostrandoAltaDocente.update((v) => !v);
+    this.errorDocente.set('');
+    this.exitoDocente.set('');
+  }
+
+  protected async registrarDocente(): Promise<void> {
+    const nombre = this.docenteNombre().trim();
+    const correo = this.docenteCorreo().trim();
+    const password = this.docentePassword();
+    if (!nombre || !correo || password.length < 10 || this.creandoDocente()) {
+      this.errorDocente.set('Completa nombre, correo institucional y contraseña de al menos 10 caracteres.');
+      return;
+    }
+    this.creandoDocente.set(true);
+    this.errorDocente.set('');
+    this.exitoDocente.set('');
+    try {
+      await this.servicio.registrarDocente({
+        nombre,
+        correo,
+        password,
+        programa: this.docentePrograma().trim() || undefined,
+      });
+      this.docenteNombre.set('');
+      this.docenteCorreo.set('');
+      this.docentePrograma.set('');
+      this.docentePassword.set('');
+      this.mostrandoAltaDocente.set(false);
+      this.exitoDocente.set(
+        `Docente ${nombre} registrado y activo. Ya aparece en el selector de /registro.`,
+      );
+      await this.cargar();
+    } catch (error) {
+      this.errorDocente.set(mensajeDeError(error));
+    } finally {
+      this.creandoDocente.set(false);
+    }
   }
 
   protected async cargar(): Promise<void> {

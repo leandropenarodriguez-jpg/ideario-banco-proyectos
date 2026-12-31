@@ -47,6 +47,33 @@
     </div>
   </section>
 
+  <section class="indicadores-ecosistema" aria-label="Resumen del banco de proyectos" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 auto 36px; max-width: 1180px;">
+    <div style="background: var(--paper, #fff); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;">
+      <span style="display: block; font-size: 0.78rem; color: var(--ink-500, #64748b);">Proyectos publicados</span>
+      <strong class="tnum" style="display: block; font-size: 1.45rem; margin-top: 2px; color: var(--ink-900, #0f172a);">
+        {{ totalPublicados() ?? '…' }}
+      </strong>
+    </div>
+    <div style="background: var(--paper, #fff); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;">
+      <span style="display: block; font-size: 0.78rem; color: var(--ink-500, #64748b);">Institución</span>
+      <strong style="display: block; font-size: 1.05rem; margin-top: 6px; color: var(--ink-900, #0f172a);">
+        Universidad del Magdalena
+      </strong>
+    </div>
+    <div style="background: var(--paper, #fff); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;">
+      <span style="display: block; font-size: 0.78rem; color: var(--ink-500, #64748b);">Cobertura territorial</span>
+      <strong style="display: block; font-size: 1.05rem; margin-top: 6px; color: var(--ink-900, #0f172a);">
+        Comunidades del Caribe
+      </strong>
+    </div>
+    <div style="background: var(--paper, #fff); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;">
+      <span style="display: block; font-size: 0.78rem; color: var(--ink-500, #64748b);">Validación académica</span>
+      <strong style="display: block; font-size: 1.05rem; margin-top: 6px; color: var(--ink-900, #0f172a);">
+        Docentes tutores y repositorio
+      </strong>
+    </div>
+  </section>
+
   <section id="como-funciona" class="rutas" aria-labelledby="rutas-titulo">
     <div class="seccion-intro">
       <p class="eyebrow"><span aria-hidden="true"></span> Accesos principales</p>
@@ -74,8 +101,8 @@
         <div class="ruta-contenido">
           <strong>Explorar el mapa</strong>
           <span>
-            Ubica los municipios y comunidades del Caribe con proyectos activos y consulta las
-            contribuciones ODS validadas.
+            Ubica los municipios y comunidades del Caribe con proyectos activos y consulta sus
+            fichas y evidencias validadas.
           </span>
         </div>
       </a>
@@ -87,8 +114,8 @@
         <div class="ruta-contenido">
           <strong>Registrar una propuesta</strong>
           <span>
-            Diligencia la ficha del proyecto con su soporte documental, selecciona tu docente a
-            cargo y realiza seguimiento al proceso de revisión.
+            Diligencia la ficha del proyecto en tres pasos, selecciona tu docente a cargo y haz
+            seguimiento al proceso de revisión.
           </span>
         </div>
       </a>
@@ -104,20 +131,20 @@
       <li>
         <span class="ciclo-numero tnum">01</span>
         <div>
-          <h3>Registro estructurado</h3>
+          <h3>Registro ágil en 3 pasos</h3>
           <p>
-            Cada estudiante registra problema, objetivos, ubicación comunitaria y soportes
-            documentales en una ficha unificada.
+            Cada estudiante registra comunidad intervenida, problema, objetivos, coautores y
+            soportes documentales en una ficha estructurada.
           </p>
         </div>
       </li>
       <li>
         <span class="ciclo-numero tnum">02</span>
         <div>
-          <h3>Revisión docente</h3>
+          <h3>Revisión docente con rúbrica</h3>
           <p>
-            El docente a cargo revisa la ficha, registra observaciones de mejora y avala el proyecto
-            cuando cumple con los criterios académicos.
+            El docente a cargo evalúa pertinencia, metodología, evidencia y soportes, registra
+            observaciones de mejora y avala el proyecto.
           </p>
         </div>
       </li>
@@ -171,12 +198,23 @@
         <div class="proyectos-grid">
           @for (proyecto of proyectos(); track proyecto.codigo) {
             <a class="proyecto-card" [routerLink]="['/repositorio', proyecto.codigo]">
-              <div class="proyecto-card-top">
+              <div class="proyecto-card-top" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                 @if (proyecto.categoria) {
                   <span class="proyecto-categoria">{{ proyecto.categoria }}</span>
                 }
+                @if (proyecto.periodoAcademico) {
+                  <span class="mono" style="font-size: 0.74rem; color: var(--ink-500, #64748b);">{{ proyecto.periodoAcademico }}</span>
+                }
               </div>
               <h3>{{ proyecto.titulo }}</h3>
+              @if (proyecto.comunidad) {
+                <p style="font-size: 0.8rem; font-weight: 600; color: var(--brand, #0f548c); margin: 0;">
+                  {{ proyecto.comunidad }}
+                  @if (proyecto.beneficiarios) {
+                    · {{ proyecto.beneficiarios }} beneficiarios
+                  }
+                </p>
+              }
               @if (proyecto.resumen) {
                 <p>{{ proyecto.resumen }}</p>
               }

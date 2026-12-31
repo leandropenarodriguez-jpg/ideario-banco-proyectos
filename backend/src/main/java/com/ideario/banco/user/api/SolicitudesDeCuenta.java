@@ -2,6 +2,7 @@ package com.ideario.banco.user.api;
 
 import com.ideario.banco.user.domain.RoleName;
 import com.ideario.banco.user.domain.SuspensionCuenta;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -56,5 +57,21 @@ public final class SolicitudesDeCuenta {
 
             @NotBlank(message = "El motivo es obligatorio")
             @Size(max = 500, message = "El motivo admite hasta 500 caracteres") String motivo) {
+    }
+
+    /** Alta directa de un docente oficial de la Universidad del Magdalena. */
+    public record RegistroDeDocente(
+            @NotBlank(message = "El nombre del docente es obligatorio")
+            @Size(max = 255, message = "El nombre admite hasta 255 caracteres")
+            String nombre,
+            @NotBlank(message = "El correo institucional es obligatorio")
+            @Email(message = "El correo institucional no tiene un formato válido")
+            @Size(max = 255, message = "El correo admite hasta 255 caracteres")
+            String correo,
+            @NotBlank(message = "La contraseña inicial es obligatoria")
+            @Size(min = 10, max = 128, message = "La contraseña inicial debe tener al menos 10 caracteres")
+            String password,
+            @Size(max = 255, message = "El programa o facultad admite hasta 255 caracteres")
+            String programa) {
     }
 }

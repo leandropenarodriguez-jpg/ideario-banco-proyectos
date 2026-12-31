@@ -105,6 +105,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
             asignarGrupoALosProyectosSinGrupo();
             asignarTutoresALosProyectosDeEstudiantes();
             asegurarCoberturasTerritorialesDemo(municipiosPorCodigo);
+            enriquecerProyectosComunitariosDemo();
             asegurarOdsDeDemostracion();
             reanclarFechasAHoy();
             reanclarLaColaPendiente();
@@ -130,6 +131,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                 autoresId, administradorId, categoriasPorClave, tiposPorNombre,
                 municipiosPorCodigo, inicioDeVentana);
         asegurarCoberturasTerritorialesDemo(municipiosPorCodigo);
+        enriquecerProyectosComunitariosDemo();
         asignarGrupoALosProyectosSinGrupo();
         asignarTutoresALosProyectosDeEstudiantes();
         asegurarOdsDeDemostracion();
@@ -141,6 +143,48 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                         + "y la taxonomía de {} universidades.",
                 autoresId.size(), DatosDemo.PROYECTOS.size(),
                 DatosDeTaxonomiaDemo.UNIVERSIDADES.size());
+    }
+
+    /**
+     * Completa de forma idempotente los metadatos comunitarios y el periodo
+     * académico (V36) en proyectos demo que aún no los tengan definidos, sin
+     * sobrescribir valores editados por los usuarios.
+     */
+    private void enriquecerProyectosComunitariosDemo() {
+        jdbcTemplate.update("""
+                UPDATE projects proyecto
+                   SET community_name = COALESCE(
+                           proyecto.community_name,
+                           (SELECT COALESCE(loc.populated_center, loc.reservation)
+                              FROM project_locations loc
+                             WHERE loc.project_id = proyecto.id
+                               AND (loc.populated_center IS NOT NULL OR loc.reservation IS NOT NULL)
+                             ORDER BY loc.id
+                             LIMIT 1),
+                           (SELECT 'Comunidad de ' || mun.name
+                              FROM municipalities mun
+                             WHERE mun.id = proyecto.municipality_id)
+                       ),
+                       community_ally = COALESCE(
+                           proyecto.community_ally,
+                           (SELECT 'Junta de Acción Comunal de ' || mun.name
+                              FROM municipalities mun
+                             WHERE mun.id = proyecto.municipality_id)
+                       ),
+                       beneficiaries_count = COALESCE(
+                           proyecto.beneficiaries_count,
+                           80 + ((proyecto.id::int * 37) % 340)
+                       ),
+                       academic_period = COALESCE(
+                           proyecto.academic_period,
+                           COALESCE(proyecto.year::text, '2026') || '-I'
+                       ),
+                       updated_at = CURRENT_TIMESTAMP
+                 WHERE proyecto.community_name IS NULL
+                    OR proyecto.community_ally IS NULL
+                    OR proyecto.beneficiaries_count IS NULL
+                    OR proyecto.academic_period IS NULL
+                """);
     }
 
     private boolean yaSembrado() {
