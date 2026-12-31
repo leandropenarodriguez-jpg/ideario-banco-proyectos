@@ -416,6 +416,12 @@
             </label>
           </fieldset>
 
+          @if ((!puedeEnviar() || formulario.invalid) && faltantesRegistro().length) {
+            <p class="campo-ayuda" role="status" style="margin-bottom: 10px;">
+              Para activar el registro falta: <b>{{ faltantesRegistro().join(', ') }}</b>.
+            </p>
+          }
+
           <button
             type="submit"
             class="btn btn-primary btn-bloque"

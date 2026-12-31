@@ -261,7 +261,7 @@ describe('FormularioProyecto', () => {
    * La razón de guardar el paso en el servidor: se abre donde se dejó, y el
    * «donde» no sale de esta sesión ni de este navegador.
    */
-  it('abre el borrador normalizando un paso legado del servidor al bloque equivalente', async () => {
+  it('conserva el paso documentos y normaliza un paso legado del servidor al bloque equivalente', async () => {
     configurarFormulario({
       proyectoId: '42',
       detalle: { ...detalleVacio('42'), pasoGuardado: 'documentos' },
@@ -269,7 +269,7 @@ describe('FormularioProyecto', () => {
 
     const componente = await formularioListo();
 
-    expect(componente.pasoActual()).toBe('envio');
+    expect(componente.pasoActual()).toBe('documentos');
   });
 
   it('cambiar de paso lo guarda, y por el mismo camino que la ficha', async () => {
@@ -603,5 +603,69 @@ describe('FormularioProyecto', () => {
     });
 
     expect(proyectos.crear).toHaveBeenCalledWith('91', '9');
+  });
+
+  it('filtra objetivos específicos vacíos antes de enviar el PUT para evitar errores 400 al autoguardar', async () => {
+    const { proyectos } = configurarFormulario({ proyectoId: '42', detalle: detalleVacio('42') });
+    proyectos.guardarFicha.mockResolvedValue(detalleVacio('42'));
+    const fixture = TestBed.createComponent(FormularioProyecto);
+    const componente = fixture.componentInstance as unknown as FormularioProbable & {
+      agregarObjetivo(): void;
+      cambiarObjetivo(indice: number, valor: string): void;
+    };
+    await vi.waitFor(() => expect(componente.estado()).toBe('ok'));
+
+    componente.agregarObjetivo();
+    componente.agregarObjetivo();
+    componente.cambiarObjetivo(0, '  Medir calidad del agua en 4 puntos  ');
+    await expect(componente.guardarAhora()).resolves.toBe(true);
+
+    expect(proyectos.guardarFicha).toHaveBeenCalledTimes(1);
+    const fichaGuardada = proyectos.guardarFicha.mock.calls[0][1] as FichaEnviada;
+    expect(fichaGuardada.objetivosEspecificos).toEqual(['Medir calidad del agua en 4 puntos']);
+  });
+
+  it('muestra el apartado dedicado de carga del documento de la ficha en el paso 3 y la lista de verificación en el paso 4', async () => {
+    configurarFormulario({ proyectoId: '42', detalle: detalleVacio('42') });
+    const fixture = TestBed.createComponent(FormularioProyecto);
+    const componente = fixture.componentInstance as unknown as FormularioProbable;
+    await vi.waitFor(() => expect(componente.estado()).toBe('ok'));
+
+    componente.irAPaso('documentos');
+    fixture.detectChanges();
+    const textoPaso3 = fixture.nativeElement.textContent as string;
+    expect(textoPaso3).toContain('3. Documento de la ficha');
+    expect(textoPaso3).toContain('Cargar documento de la ficha');
+
+    componente.irAPaso('envio');
+    fixture.detectChanges();
+    const textoPaso4 = fixture.nativeElement.textContent as string;
+    expect(textoPaso4).toContain('4. Revisión y envío');
+    expect(textoPaso4).toContain('Lista de verificación para envío');
+    expect(textoPaso4).toContain('Documento principal de la ficha adjunto');
+  });
+
+  it('no navega ni borra el borrador escrito si el primer guardado falla tras crear el proyecto', async () => {
+    const { proyectos, borrador } = configurarFormulario();
+    proyectos.crear.mockResolvedValue(detalleVacio('88'));
+    proyectos.guardarFicha.mockRejectedValue(new Error('Fallo temporal'));
+    const componente = await formularioListo();
+    const escrita = fichaCompleta();
+    componente.ficha.set(escrita);
+
+    await componente.elegirGrupo({
+      id: '91',
+      nombre: 'Grupo 1',
+      codigo: 'G1',
+      periodo: '2026-1',
+      activa: true,
+      proyectos: 0,
+      ruta: 'UNIMAGDALENA › ING › PGI-401 › G1 · 2026-1',
+    });
+
+    const router = TestBed.inject(Router);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(borrador.descartar).not.toHaveBeenCalledWith('7', 'nuevo');
+    expect(componente.ficha()).toEqual(escrita);
   });
 });

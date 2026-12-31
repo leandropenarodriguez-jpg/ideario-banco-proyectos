@@ -141,4 +141,40 @@ describe('Registro', () => {
       }),
     );
   });
+
+  it('selecciona automáticamente el municipio al escribir su nombre exacto y reporta campos faltantes', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RegistroService, useValue: { registrar: vi.fn() } },
+        {
+          provide: TaxonomiaService,
+          useValue: {
+            obtenerMunicipios: () =>
+              Promise.resolve([
+                {
+                  id: '47001',
+                  nombre: 'Santa Marta',
+                  codigoDane: '47001',
+                  departamento: 'Magdalena',
+                  latitud: 11.24,
+                  longitud: -74.19,
+                },
+              ]),
+          },
+        },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: ActivatedRoute, useValue: {} },
+      ],
+    });
+    const componente = TestBed.createComponent(Registro).componentInstance as unknown as RegistroExpuesto & {
+      actualizarConsultaMunicipio(q: string): void;
+      faltantesRegistro(): string[];
+    };
+    await Promise.resolve();
+
+    expect(componente.faltantesRegistro()).toContain('municipio (selecciónalo de la lista)');
+    componente.actualizarConsultaMunicipio('santa marta');
+    expect(componente.municipioId).toBe('47001');
+    expect(componente.faltantesRegistro()).not.toContain('municipio (selecciónalo de la lista)');
+  });
 });

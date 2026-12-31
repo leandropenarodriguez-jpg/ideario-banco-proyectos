@@ -73,7 +73,7 @@
 .pasos {
   ol {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--sp-2);
     margin: 0;
     padding: 0;
@@ -248,10 +248,6 @@
   display: block;
 }
 
-.campo-corto {
-  max-width: 160px;
-}
-
 .campo-etiqueta {
   display: block;
   margin-bottom: 6px;
@@ -271,7 +267,7 @@
   margin: 0;
 }
 
-.campo input,
+.campo input:not([type='checkbox']),
 .campo select,
 .campo textarea,
 .lista-dinamica input,
@@ -300,7 +296,7 @@
   }
 }
 
-.campo input,
+.campo input:not([type='checkbox']),
 .campo select {
   height: 40px;
   padding-block: 0;
@@ -563,43 +559,75 @@
   box-shadow: var(--shadow-pop);
 }
 
-.modal-cabecera {
-  padding: var(--sp-4) var(--sp-4) 0;
+.modal-cabecera { padding: var(--sp-4) var(--sp-4) 0; h2 { font-size: var(--text-md); font-weight: 600; color: var(--ink-900); } }
+.modal-cuerpo { padding: var(--sp-3) var(--sp-4); font-size: var(--text-sm); line-height: 1.55; color: var(--ink-700); }
+.modal-nota { margin-top: var(--sp-2); font-size: var(--text-xs); color: var(--ink-500); }
+.modal-pie { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-4); }
 
-  h2 {
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--ink-900);
-  }
-}
-
-.modal-cuerpo {
+.selector-grupo-rapido,
+.checklist-envio {
   padding: var(--sp-3) var(--sp-4);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: var(--ink-700);
+  border-radius: var(--radius-2);
 }
 
-.modal-nota {
-  margin-top: var(--sp-2);
-  font-size: var(--text-xs);
-  color: var(--ink-500);
-}
-
-.modal-pie {
-  display: flex;
-  justify-content: flex-end;
+.selector-grupo-rapido {
+  display: grid;
   gap: var(--sp-2);
-  padding: 0 var(--sp-4) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  border: 1px solid #f0c36d;
+  background: #fffaf0;
 }
 
-// ----- Estrecho: los pasos se replantean, no se desbordan --------------------
-@media (max-width: 860px) {
-  .pasos ol {
-    grid-template-columns: 1fr;
-  }
+.selector-grupo-rapido__cabeza {
+  display: flex;
+  gap: var(--sp-2);
+  color: #8a5300;
+  font-size: var(--text-xs);
+}
 
-  .paso-nota {
-    white-space: normal;
-  }
+.zona-carga-ficha {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  padding: var(--sp-5) var(--sp-4);
+  border: 2px dashed var(--azul-300);
+  border-radius: var(--radius-2);
+  background: var(--azul-50);
+  text-align: center;
+}
+
+.zona-carga-ficha--arrastrando { border-color: var(--azul-600); background: var(--azul-100); }
+.zona-carga-ficha--deshabilitada { opacity: 0.72; border-color: var(--ink-200); background: var(--ink-50); }
+.zona-carga-ficha__texto { max-width: 520px; font-size: var(--text-xs); color: var(--ink-500); }
+.zona-carga-ficha__texto strong { display: block; font-size: var(--text-sm); color: var(--ink-900); }
+.adjunto-acciones { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+.checklist-envio {
+  border: var(--border);
+  background: var(--ink-50);
+}
+
+.checklist-envio__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  font-size: var(--text-sm);
+}
+
+.checklist-envio ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.checklist-envio li { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-sm); color: var(--ink-700); }
+.checklist-envio li.cumplido { color: var(--ink-500); }
+.checklist-estado { display: inline-flex; color: var(--ambar-700); }
+.cumplido .checklist-estado { color: var(--verde-700); }
+.checklist-texto { flex: 1; }
+.checklist-badge { padding: 2px 10px; border-radius: var(--radius-1); font-size: var(--text-xs); font-weight: 600; }
+.checklist-badge--ok { background: #e6f6ec; color: var(--verde-700); }
+.checklist-badge--pendiente { background: #fff3d6; color: var(--ambar-700); }
+
+@media (max-width: 860px) {
+  .pasos ol { grid-template-columns: 1fr; }
+  .paso-nota { white-space: normal; }
 }

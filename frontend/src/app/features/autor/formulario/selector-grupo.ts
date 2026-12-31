@@ -102,24 +102,31 @@ export class SelectorGrupo {
     }
   }
 
-  /** Si ya había grupo elegido, se reabre su rama para que el usuario se ubique. */
+  /** Si ya había grupo elegido, se reabre su rama; si solo existe una universidad, se preselecciona. */
   private reponerRuta(): void {
     const buscado = this.grupoSeleccionado();
-    if (!buscado) {
-      return;
-    }
-    for (const universidad of this.universidades()) {
-      for (const facultad of universidad.facultades) {
-        for (const asignatura of facultad.asignaturas) {
-          const grupo = asignatura.grupos.find((actual) => actual.id === buscado);
-          if (grupo) {
-            this.universidadSel.set(universidad.id);
-            this.facultadSel.set(facultad.id);
-            this.asignaturaSel.set(asignatura.id);
-            this.rutaResuelta.emit(this.rutaDe(universidad, facultad, asignatura, grupo));
-            return;
+    const listaUniversidades = this.universidades();
+    if (buscado) {
+      for (const universidad of listaUniversidades) {
+        for (const facultad of universidad.facultades) {
+          for (const asignatura of facultad.asignaturas) {
+            const grupo = asignatura.grupos.find((actual) => actual.id === buscado);
+            if (grupo) {
+              this.universidadSel.set(universidad.id);
+              this.facultadSel.set(facultad.id);
+              this.asignaturaSel.set(asignatura.id);
+              this.rutaResuelta.emit(this.rutaDe(universidad, facultad, asignatura, grupo));
+              return;
+            }
           }
         }
+      }
+    }
+    if (!this.universidadSel() && listaUniversidades.length === 1) {
+      const unica = listaUniversidades[0];
+      this.universidadSel.set(unica.id);
+      if (unica.facultades.length === 1) {
+        this.elegirFacultad(unica.facultades[0]);
       }
     }
   }
@@ -128,11 +135,14 @@ export class SelectorGrupo {
     this.universidadSel.set(universidad.id);
     this.facultadSel.set(null);
     this.asignaturaSel.set(null);
+    if (universidad.facultades.length === 1) {
+      this.elegirFacultad(universidad.facultades[0]);
+    }
   }
 
   protected elegirFacultad(facultad: FacultadTaxonomia): void {
     this.facultadSel.set(facultad.id);
-    this.asignaturaSel.set(null);
+    this.asignaturaSel.set(facultad.asignaturas.length === 1 ? facultad.asignaturas[0].id : null);
   }
 
   protected elegirAsignatura(asignatura: AsignaturaTaxonomia): void {

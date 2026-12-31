@@ -106,6 +106,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
             asignarTutoresALosProyectosDeEstudiantes();
             asegurarCoberturasTerritorialesDemo(municipiosPorCodigo);
             enriquecerProyectosComunitariosDemo();
+            asegurarBinariosDeAdjuntosDemo();
             asegurarOdsDeDemostracion();
             reanclarFechasAHoy();
             reanclarLaColaPendiente();
@@ -143,6 +144,62 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                         + "y la taxonomía de {} universidades.",
                 autoresId.size(), DatosDemo.PROYECTOS.size(),
                 DatosDeTaxonomiaDemo.UNIVERSIDADES.size());
+    }
+
+    /**
+     * Si una base de datos demo ya existía (por ejemplo creada cuando se usaba MinIO)
+     * y ahora arranca con almacenamiento en disco local, repone de forma idempotente
+     * los PDF de demostración que falten en el directorio local para que la vista
+     * previa y la descarga funcionen sin errores.
+     */
+    private void asegurarBinariosDeAdjuntosDemo() {
+        List<Object[]> faltantes = new ArrayList<>();
+        jdbcTemplate.query("""
+                SELECT adjunto.id,
+                       adjunto.stored_name,
+                       adjunto.original_name,
+                       adjunto.content_type,
+                       proyecto.title,
+                       proyecto.problem_statement,
+                       proyecto.methodology
+                  FROM attachments adjunto
+                  JOIN projects proyecto ON proyecto.id = adjunto.project_id
+                 WHERE adjunto.deleted_at IS NULL
+                   AND adjunto.content_type = 'application/pdf'
+                """, fila -> {
+            String clave = fila.getString("stored_name");
+            if (clave != null && !almacenamiento.existe(clave)) {
+                faltantes.add(new Object[] {
+                    fila.getLong("id"),
+                    clave,
+                    fila.getString("original_name"),
+                    fila.getString("title"),
+                    fila.getString("problem_statement"),
+                    fila.getString("methodology")
+                });
+            }
+        });
+
+        for (Object[] registro : faltantes) {
+            long adjuntoId = (Long) registro[0];
+            String clave = (String) registro[1];
+            String nombreOriginal = registro[2] != null ? (String) registro[2] : "documento-principal.pdf";
+            String titulo = registro[3] != null ? (String) registro[3] : "Proyecto Ideario Universidad del Magdalena";
+            String problema = registro[4] != null ? (String) registro[4] : "Documento de soporte institucional.";
+            String metodologia = registro[5] != null ? (String) registro[5] : "Intervención comunitaria aplicada.";
+
+            byte[] contenido = GeneradorDePdf.documento(titulo, List.of(
+                    "Documento de respaldo restaurado para " + nombreOriginal + ".",
+                    "Planteamiento del problema: " + problema,
+                    "Metodología: " + metodologia));
+            almacenamiento.guardar(clave, contenido, "application/pdf");
+            jdbcTemplate.update(
+                    "UPDATE attachments SET size = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (long) contenido.length, adjuntoId);
+        }
+        if (!faltantes.isEmpty()) {
+            LOGGER.info("Restaurados {} archivos PDF demo en el almacenamiento vigente.", faltantes.size());
+        }
     }
 
     /**

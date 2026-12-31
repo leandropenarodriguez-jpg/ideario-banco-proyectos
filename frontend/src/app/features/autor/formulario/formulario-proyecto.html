@@ -218,7 +218,7 @@
                   name="ano"
                   [disabled]="edicionBloqueada()"
                   [ngModel]="ficha().ano"
-                  (ngModelChange)="actualizar('ano', $event)"
+                  (ngModelChange)="actualizarNumero('ano', $event)"
                 />
               </label>
 
@@ -275,7 +275,7 @@
                   placeholder="Ej. 180"
                   [disabled]="edicionBloqueada()"
                   [ngModel]="ficha().beneficiarios ?? null"
-                  (ngModelChange)="actualizar('beneficiarios', $event === '' || $event === null ? null : +$event)"
+                  (ngModelChange)="actualizarNumero('beneficiarios', $event)"
                 />
               </label>
 
@@ -333,7 +333,8 @@
             <div class="campo">
               <span class="campo-etiqueta">Facultad, asignatura y grupo académico</span>
               <p class="campo-ayuda">
-                Selecciona tu grupo de la Universidad del Magdalena.
+                Selecciona tu grupo de la Universidad del Magdalena para crear el borrador en el
+                servidor y habilitar el guardado automático y la carga de documentos.
                 @if (soloLectura()) {
                   La procedencia queda bloqueada mientras el proyecto está en revisión.
                 } @else if (proyectoId()) {
@@ -523,9 +524,10 @@
               <input
                 #entradaPalabra
                 type="text"
-                placeholder="Escribe y pulsa Intro"
+                placeholder="Escribe una palabra y pulsa Intro o Añadir"
                 [disabled]="edicionBloqueada()"
                 (keydown.enter)="$event.preventDefault(); agregarPalabra(entradaPalabra)"
+                (blur)="agregarPalabra(entradaPalabra)"
               />
               <button
                 type="button"
@@ -553,79 +555,144 @@
         </div>
       </section>
 
-      <!-- ================= PASO 3 · Soportes y envío ================= -->
-      @if (pasoActual() === 'envio') {
+      <!-- ================= PASO 3 · Documento de la ficha ================= -->
+      @if (pasoActual() === 'documentos') {
         <section class="card paso-cuerpo">
-          <div class="card-head"><h2>3. Soportes y envío</h2></div>
+          <div class="card-head"><h2>3. Documento de la ficha</h2></div>
           <div class="cuerpo-paso">
             <div class="campo">
-              <span class="campo-etiqueta">Documentos y evidencias del proyecto</span>
+              <span class="campo-etiqueta">Documento principal de la ficha y anexos</span>
               <p class="campo-ayuda">
-                Formatos admitidos: <b>{{ tiposAdmitidos }}</b>. Hasta <b>{{ tamanoMaximoMb }} MB</b>
-                por archivo. Adjunta al menos el documento principal (y opcionalmente fotografías o
-                actas comunitarias). Marca solo los archivos que autorizas mostrar al público.
+                Adjunta aquí el documento de la ficha de tu proyecto (PDF o Word) y cualquier anexo,
+                presupuesto, presentación, acta comunitaria o fotografía de campo. Formatos admitidos:
+                <b>{{ tiposAdmitidos }}</b>. Tamaño máximo: <b>{{ tamanoMaximoMb }} MB</b> por archivo.
               </p>
 
               @if (!proyectoId()) {
-                <p class="aviso-lectura aviso-sistema aviso-sistema--atencion">
-                  <app-icono nombre="alerta" [tamano]="16" />
-                  Elige primero tu grupo académico en el paso 1 para crear el borrador y habilitar la
-                  carga de archivos.
-                </p>
-              } @else {
+                <div class="selector-grupo-rapido" role="region" aria-label="Activar borrador para cargar documentos">
+                  <div class="selector-grupo-rapido__cabeza">
+                    <app-icono nombre="alerta" [tamano]="16" />
+                    <div>
+                      <strong>Elige tu grupo académico para activar la carga de documentos</strong>
+                      <p>
+                        En cuanto selecciones tu grupo se creará el borrador y podrás subir el
+                        documento de la ficha aquí mismo sin perder lo que escribiste.
+                      </p>
+                    </div>
+                  </div>
+                  @if (opcionesGrupoRapido().length) {
+                    <label class="campo">
+                      <span class="campo-etiqueta">Grupo académico (Universidad del Magdalena)</span>
+                      <select
+                        name="grupoRapidoDocumentos"
+                        [disabled]="edicionBloqueada() || creandoProyecto()"
+                        [ngModel]="grupoId() ?? ''"
+                        (ngModelChange)="elegirGrupoRapido($event)"
+                      >
+                        <option value="" disabled>Selecciona tu facultad, asignatura y grupo…</option>
+                        @for (opcion of opcionesGrupoRapido(); track opcion.grupo.id) {
+                          <option [value]="opcion.grupo.id">{{ opcion.etiqueta }}</option>
+                        }
+                      </select>
+                    </label>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="irAPaso('identificacion')"
+                    >
+                      Ir al paso 1 a elegir grupo académico
+                    </button>
+                  }
+                  @if (errorGrupo()) {
+                    <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="16" />
+                      {{ errorGrupo() }}
+                    </p>
+                  }
+                </div>
+              }
+
+              <div
+                class="zona-carga-ficha"
+                [class.zona-carga-ficha--arrastrando]="arrastrandoArchivo()"
+                [class.zona-carga-ficha--deshabilitada]="!proyectoId() || edicionBloqueada() || subiendo()"
+                (dragover)="alArrastrarSobreZona($event)"
+                (dragleave)="alSalirDeZona()"
+                (drop)="alSoltarArchivo($event)"
+              >
+                <app-icono nombre="subir" [tamano]="24" />
+                <div class="zona-carga-ficha__texto">
+                  <strong>Carga el documento principal de la ficha</strong>
+                  <span>
+                    Arrastra tus archivos aquí o pulsa el botón para buscarlos en tu computador.
+                    Se exige al menos 1 documento antes de enviar a revisión.
+                  </span>
+                </div>
                 <label
-                  class="btn btn-secondary carga-selector"
-                  [class.inerte]="edicionBloqueada() || subiendo()"
+                  class="btn btn-primary carga-selector"
+                  [class.inerte]="!proyectoId() || edicionBloqueada() || subiendo()"
                 >
                   <app-icono nombre="subir" [tamano]="16" />
-                  {{ subiendo() ? 'Subiendo…' : 'Seleccionar archivo' }}
+                  {{ subiendo() ? 'Subiendo archivo…' : 'Cargar documento de la ficha' }}
                   <input
                     type="file"
+                    multiple
                     class="visually-hidden"
                     [attr.accept]="tiposAdmitidos"
-                    [disabled]="edicionBloqueada() || subiendo()"
+                    [disabled]="!proyectoId() || edicionBloqueada() || subiendo()"
                     (change)="alElegirArchivo($event)"
                   />
                 </label>
+              </div>
 
-                @if (subiendo()) {
-                  <div class="progreso">
-                    <div class="progreso-barra" aria-hidden="true">
-                      <span [style.width.%]="progresoSubida()"></span>
-                    </div>
-                    <span class="tnum">{{ progresoSubida() }} %</span>
+              @if (subiendo()) {
+                <div class="progreso">
+                  <div class="progreso-barra" aria-hidden="true">
+                    <span [style.width.%]="progresoSubida()"></span>
                   </div>
-                }
+                  <span class="tnum">{{ progresoSubida() }} %</span>
+                </div>
+              }
 
-                @if (errorAdjunto()) {
-                  <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
-                    <app-icono nombre="alerta" [tamano]="16" />
-                    {{ errorAdjunto() }}
-                  </p>
-                }
+              @if (errorAdjunto()) {
+                <p class="alerta aviso-sistema aviso-sistema--error" role="alert">
+                  <app-icono nombre="alerta" [tamano]="16" />
+                  {{ errorAdjunto() }}
+                </p>
+              }
 
-                @if (listaAdjuntos().length) {
-                  <ul class="adjuntos">
-                    @for (adjunto of listaAdjuntos(); track adjunto.id) {
-                      <li>
-                        <app-icono nombre="documento" [tamano]="16" />
-                        <span class="adjunto-cuerpo">
-                          <span class="adjunto-nombre">{{ adjunto.nombre }}</span>
-                          <span class="adjunto-sub tnum">{{ pesoLegible(adjunto.tamano) }}</span>
-                          <label class="adjunto-visibilidad">
-                            <input
-                              type="checkbox"
-                              [checked]="adjunto.publico"
-                              [disabled]="
-                                edicionBloqueada() || ajustandoVisibilidad() === adjunto.id
-                              "
-                              (change)="
-                                cambiarVisibilidadAdjunto(adjunto, $any($event.target).checked)
-                              "
-                            />
-                            <span>Visible en el repositorio público</span>
-                          </label>
-                        </span>
+              @if (listaAdjuntos().length) {
+                <ul class="adjuntos">
+                  @for (adjunto of listaAdjuntos(); track adjunto.id) {
+                    <li>
+                      <app-icono nombre="documento" [tamano]="16" />
+                      <span class="adjunto-cuerpo">
+                        <span class="adjunto-nombre">{{ adjunto.nombre }}</span>
+                        <span class="adjunto-sub tnum">{{ pesoLegible(adjunto.tamano) }}</span>
+                        <label class="adjunto-visibilidad">
+                          <input
+                            type="checkbox"
+                            [checked]="adjunto.publico"
+                            [disabled]="
+                              edicionBloqueada() || ajustandoVisibilidad() === adjunto.id
+                            "
+                            (change)="
+                              cambiarVisibilidadAdjunto(adjunto, $any($event.target).checked)
+                            "
+                          />
+                          <span>Visible en el repositorio público cuando se publique</span>
+                        </label>
+                      </span>
+                      <div class="adjunto-acciones">
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-sm"
+                          [disabled]="descargandoAdjunto() === adjunto.id"
+                          (click)="descargarAdjunto(adjunto)"
+                        >
+                          {{ descargandoAdjunto() === adjunto.id ? 'Descargando…' : 'Descargar' }}
+                        </button>
                         <button
                           type="button"
                           class="quitar"
@@ -635,14 +702,82 @@
                         >
                           <app-icono nombre="cerrar" [tamano]="14" />
                         </button>
-                      </li>
-                    }
-                  </ul>
-                } @else {
-                  <p class="campo-ayuda sin-adjuntos">Todavía no has adjuntado ningún documento.</p>
-                }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="campo-ayuda sin-adjuntos">
+                  Todavía no has cargado ningún documento. Recuerda adjuntar la ficha del proyecto
+                  antes de enviarlo a revisión.
+                </p>
               }
             </div>
+          </div>
+        </section>
+      }
+
+      <!-- ================= PASO 4 · Revisión y envío ================= -->
+      @if (pasoActual() === 'envio') {
+        <section class="card paso-cuerpo">
+          <div class="card-head"><h2>4. Revisión y envío</h2></div>
+          <div class="cuerpo-paso">
+            @if (!soloLectura()) {
+              <div class="checklist-envio" aria-label="Verificación de requisitos mínimos">
+                <div class="checklist-envio__cabeza">
+                  <strong>Lista de verificación para envío</strong>
+                  @if (requisitosPendientes().length === 0) {
+                    <span class="checklist-badge checklist-badge--ok">Todo listo para enviar</span>
+                  } @else {
+                    <span class="checklist-badge checklist-badge--pendiente">
+                      {{
+                        requisitosPendientes().length === 1
+                          ? 'Falta 1 requisito'
+                          : 'Faltan ' + requisitosPendientes().length + ' requisitos'
+                      }}
+                    </span>
+                  }
+                </div>
+                <ul>
+                  @for (req of requisitosEnvio(); track req.clave) {
+                    <li [class.cumplido]="req.completo">
+                      <span class="checklist-estado" aria-hidden="true">
+                        <app-icono [nombre]="req.completo ? 'check' : 'alerta'" [tamano]="14" />
+                      </span>
+                      <span class="checklist-texto">{{ req.etiqueta }}</span>
+                      @if (!req.completo && req.paso !== 'envio') {
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-sm"
+                          (click)="irAPaso(req.paso)"
+                        >
+                          Completar
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (!proyectoId() && !soloLectura() && opcionesGrupoRapido().length) {
+              <div class="selector-grupo-rapido">
+                <label class="campo">
+                  <span class="campo-etiqueta">Elige tu grupo académico para habilitar el envío</span>
+                  <select
+                    name="grupoRapidoEnvio"
+                    [disabled]="edicionBloqueada() || creandoProyecto()"
+                    [ngModel]="grupoId() ?? ''"
+                    (ngModelChange)="elegirGrupoRapido($event)"
+                  >
+                    <option value="" disabled>Selecciona tu facultad, asignatura y grupo…</option>
+                    @for (opcion of opcionesGrupoRapido(); track opcion.grupo.id) {
+                      <option [value]="opcion.grupo.id">{{ opcion.etiqueta }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            }
 
             <dl class="resumen">
               <div>
@@ -704,7 +839,7 @@
                 </dd>
               </div>
               <div>
-                <dt>Documentos</dt>
+                <dt>Documento y soportes</dt>
                 <dd>
                   {{
                     listaAdjuntos().length === 1
@@ -717,6 +852,16 @@
                       ? '1 visible en el repositorio'
                       : documentosPublicos() + ' visibles en el repositorio'
                   }}
+                  @if (!soloLectura()) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      style="margin-left: 8px;"
+                      (click)="irAPaso('documentos')"
+                    >
+                      Gestionar documentos
+                    </button>
+                  }
                 </dd>
               </div>
               <div>

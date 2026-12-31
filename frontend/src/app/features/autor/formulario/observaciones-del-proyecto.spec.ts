@@ -42,15 +42,26 @@ describe('ObservacionesDelProyecto', () => {
     });
   });
 
-  it('no consulta ni pinta el panel para un borrador', async () => {
+  it('oculta el panel en un borrador sin observaciones y lo muestra cuando el docente deja seguimiento', async () => {
+    observaciones.mockResolvedValueOnce([]);
     const fixture = TestBed.createComponent(ObservacionesDelProyecto);
     fixture.componentRef.setInput('proyectoId', '15');
     fixture.componentRef.setInput('estado', 'borrador');
     fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
 
-    expect(observaciones).not.toHaveBeenCalled();
+    expect(observaciones).toHaveBeenCalledWith('15');
     expect(fixture.nativeElement.querySelector('.panel-obs')).toBeNull();
+
+    observaciones.mockResolvedValueOnce([OBS_RECIENTE]);
+    fixture.componentRef.setInput('proyectoId', '16');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.panel-obs')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(OBS_RECIENTE.contenido);
   });
 
   it('en un proyecto devuelto destaca la última observación y permite desplegar anteriores', async () => {

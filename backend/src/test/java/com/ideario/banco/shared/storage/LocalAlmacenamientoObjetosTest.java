@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ideario.banco.shared.config.StorageProperties;
+import com.ideario.banco.shared.error.ResourceNotFoundException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -41,5 +42,15 @@ class LocalAlmacenamientoObjetosTest {
 
         assertThatThrownBy(() -> almacenamiento.guardar("../secreto.txt", new byte[] {1}, "text/plain"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void respondeNoEncontradoSiElArchivoNoExiste() {
+        StorageProperties props = new StorageProperties(
+                "local", tempDir.toString(), null, null, null, null, null, false);
+        LocalAlmacenamientoObjetos almacenamiento = new LocalAlmacenamientoObjetos(props);
+
+        assertThatThrownBy(() -> almacenamiento.abrir("inexistente.pdf"))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

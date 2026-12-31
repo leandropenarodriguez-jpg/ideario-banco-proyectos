@@ -37,7 +37,11 @@ public class AdjuntoService {
             "image/png", "png",
             "image/jpeg", "jpg",
             "application/msword", "doc",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx");
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx",
+            "application/vnd.ms-excel", "xls",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx",
+            "application/vnd.ms-powerpoint", "ppt",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx");
 
     private final AttachmentRepository attachmentRepository;
     private final ProyectoService proyectoService;
@@ -74,7 +78,7 @@ public class AdjuntoService {
         byte[] contenido = leer(archivo);
         String tipoReal = DetectorDeTipoReal.detectar(contenido).orElseThrow(
                 () -> new BusinessRuleViolationException(
-                        "El archivo no es de un tipo permitido. Se admiten PDF, DOC, DOCX, JPG y PNG"));
+                        "El archivo no es de un tipo permitido. Se admiten PDF, Word (DOC/DOCX), Excel (XLS/XLSX), PowerPoint (PPT/PPTX) e imágenes JPG/PNG"));
 
         String clave = UUID.randomUUID().toString();
         almacenamiento.guardar(clave, contenido, tipoReal);

@@ -34,7 +34,7 @@
         [attr.aria-pressed]="esBorradores()"
         (click)="cambiarBandeja('borradores')"
       >
-        Borradores
+        Borradores@if (cupo(); as c) { ({{ c.borradores }})}
       </button>
     </div>
   </app-barra-de-filtros>

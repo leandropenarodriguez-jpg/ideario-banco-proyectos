@@ -64,28 +64,32 @@ export class ObservacionesDelProyecto {
   protected readonly ultima = computed(() => this.ordenadas()[0] ?? null);
   protected readonly anteriores = computed(() => this.ordenadas().slice(1));
 
-  /** En borrador nuevo no hay observaciones; fuera de borrador siempre conviene consultar. */
-  protected readonly debeMostrarPanel = computed(
-    () =>
+  /** En borrador solo se muestra el panel si el docente ya dejó observaciones de acompañamiento. */
+  protected readonly debeMostrarPanel = computed(() => {
+    if (this.estado() === 'borrador') {
+      return this.observaciones().length > 0;
+    }
+    return (
       this.esDevuelto() ||
       this.esRechazado() ||
       this.cargando() ||
       this.error().length > 0 ||
       this.observaciones().length > 0 ||
-      this.estado() !== 'borrador',
-  );
+      this.estado() !== 'borrador'
+    );
+  });
 
   constructor() {
     effect(() => {
       const id = this.proyectoId();
-      const estado = this.estado();
+      this.estado();
       this.mostrarAnteriores.set(false);
       this.historialAbierto.set(false);
       this.historialCargadoPara = null;
       this.historial.set([]);
       this.errorHistorial.set('');
 
-      if (!id || estado === 'borrador') {
+      if (!id) {
         this.observaciones.set([]);
         this.error.set('');
         this.cargando.set(false);

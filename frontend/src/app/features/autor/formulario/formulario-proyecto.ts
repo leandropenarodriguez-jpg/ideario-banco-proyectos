@@ -167,8 +167,10 @@ export class FormularioProyecto {
 
   protected readonly subiendo = signal(false);
   protected readonly progresoSubida = signal(0);
+  protected readonly arrastrandoArchivo = signal(false);
   protected readonly errorAdjunto = signal('');
   protected readonly ajustandoVisibilidad = signal<string | null>(null);
+  protected readonly descargandoAdjunto = signal<string | null>(null);
 
   protected readonly faltantes = signal<FaltantesDePaso[]>([]);
   protected readonly enviando = signal(false);
@@ -221,6 +223,102 @@ export class FormularioProyecto {
   protected readonly palabras = computed(() => this.ficha().palabrasClave);
   protected readonly documentosPublicos = computed(
     () => this.listaAdjuntos().filter((adjunto) => adjunto.publico).length,
+  );
+
+  /** Lista plana de grupos activos para permitir crear el borrador en un clic desde cualquier paso. */
+  protected readonly opcionesGrupoRapido = computed(() => {
+    const arbol = this.arbolGrupos();
+    if (!arbol) {
+      return [] as Array<{ grupo: GrupoTaxonomia & { ruta: string }; etiqueta: string }>;
+    }
+    const lista: Array<{ grupo: GrupoTaxonomia & { ruta: string }; etiqueta: string }> = [];
+    for (const universidad of arbol.universidades) {
+      for (const facultad of universidad.facultades) {
+        for (const asignatura of facultad.asignaturas) {
+          for (const grupo of asignatura.grupos) {
+            const ruta = [
+              universidad.sigla,
+              facultad.codigo,
+              asignatura.codigo,
+              `${grupo.codigo} · ${grupo.periodo}`,
+            ]
+              .filter(Boolean)
+              .join(' › ');
+            lista.push({
+              grupo: { ...grupo, ruta },
+              etiqueta: `${facultad.nombre} · ${asignatura.nombre} · ${grupo.nombre} (${grupo.periodo})`,
+            });
+          }
+        }
+      }
+    }
+    return lista;
+  });
+
+  /** Verificación en vivo antes del envío, espejo de las reglas mínimas del backend. */
+  protected readonly requisitosEnvio = computed(() => {
+    const f = this.ficha();
+    const objetivosValidos = f.objetivosEspecificos.filter((o) => o.trim().length > 0).length;
+    const palabrasValidas = f.palabrasClave.filter((p) => p.trim().length > 0).length;
+    return [
+      {
+        clave: 'grupo',
+        etiqueta: 'Grupo académico seleccionado',
+        completo: Boolean(this.proyectoId() && this.grupoId()),
+        paso: 'identificacion' as ClavePaso,
+      },
+      {
+        clave: 'titulo',
+        etiqueta: 'Título del proyecto',
+        completo: Boolean(f.titulo?.trim()),
+        paso: 'identificacion' as ClavePaso,
+      },
+      {
+        clave: 'clasificacion',
+        etiqueta: 'Tipo y categoría del proyecto',
+        completo: Boolean(f.tipoId && f.categoriaId),
+        paso: 'identificacion' as ClavePaso,
+      },
+      {
+        clave: 'formulacion',
+        etiqueta: 'Resumen, planteamiento, objetivo general y metodología',
+        completo: Boolean(
+          f.resumen?.trim() &&
+            f.planteamientoProblema?.trim() &&
+            f.objetivoGeneral?.trim() &&
+            f.metodologia?.trim(),
+        ),
+        paso: 'formulacion' as ClavePaso,
+      },
+      {
+        clave: 'objetivos',
+        etiqueta: 'Al menos un objetivo específico',
+        completo: objetivosValidos > 0,
+        paso: 'formulacion' as ClavePaso,
+      },
+      {
+        clave: 'palabras',
+        etiqueta: 'Al menos una palabra clave',
+        completo: palabrasValidas > 0,
+        paso: 'formulacion' as ClavePaso,
+      },
+      {
+        clave: 'documento',
+        etiqueta: 'Documento principal de la ficha adjunto',
+        completo: this.listaAdjuntos().length > 0,
+        paso: 'documentos' as ClavePaso,
+      },
+      {
+        clave: 'autorizacion',
+        etiqueta: 'Autorización de publicación y tratamiento de datos',
+        completo: Boolean(f.autorizaPublicacion),
+        paso: 'envio' as ClavePaso,
+      },
+    ];
+  });
+
+  protected readonly requisitosPendientes = computed(() =>
+    this.requisitosEnvio().filter((item) => !item.completo),
   );
 
   constructor() {
@@ -440,6 +538,15 @@ export class FormularioProyecto {
     this.programarGuardado();
   }
 
+  protected actualizarNumero(campo: 'ano' | 'beneficiarios', valor: unknown): void {
+    if (valor === '' || valor === null || valor === undefined) {
+      this.actualizar(campo, null);
+      return;
+    }
+    const numero = Number(valor);
+    this.actualizar(campo, Number.isFinite(numero) ? Math.trunc(numero) : null);
+  }
+
   protected actualizarTutor(valor: string | null): void {
     if (this.edicionBloqueada()) {
       return;
@@ -452,7 +559,14 @@ export class FormularioProyecto {
   }
 
   protected agregarObjetivo(): void {
-    this.actualizar('objetivosEspecificos', [...this.objetivos(), '']);
+    if (this.edicionBloqueada()) {
+      return;
+    }
+    // Añade el renglón vacío en pantalla sin disparar un PUT con cadena en blanco.
+    this.ficha.update((actual) => ({
+      ...actual,
+      objetivosEspecificos: [...actual.objetivosEspecificos, ''],
+    }));
   }
 
   protected cambiarObjetivo(indice: number, valor: string): void {
@@ -485,6 +599,14 @@ export class FormularioProyecto {
     );
   }
 
+  protected async elegirGrupoRapido(grupoIdSeleccionado: string): Promise<void> {
+    const opcion = this.opcionesGrupoRapido().find((o) => o.grupo.id === grupoIdSeleccionado);
+    if (!opcion) {
+      return;
+    }
+    await this.elegirGrupo(opcion.grupo);
+  }
+
   protected async elegirGrupo(grupo: GrupoTaxonomia & { ruta: string }): Promise<void> {
     if (this.edicionBloqueada() || this.creandoProyecto()) {
       return;
@@ -511,17 +633,19 @@ export class FormularioProyecto {
         this.programarGuardado();
         const fichaGuardada = await this.guardarAhora();
         const autorId = this.sesion.usuario()?.id;
-        if (autorId) {
-          this.borradorLocal.descartar(autorId, 'nuevo');
-        }
-        if (!fichaGuardada) {
+        if (fichaGuardada) {
+          if (autorId) {
+            this.borradorLocal.descartar(autorId, 'nuevo');
+          }
+          void this.router.navigate(['/autor/proyectos', creado.id, 'editar'], {
+            replaceUrl: true,
+          });
+        } else {
+          this.actualizarBaseDeCopiaLocal(creado.id);
           this.errorGrupo.set(
-            'El proyecto se creó, pero la ficha todavía no pudo guardarse en el servidor.',
+            'El borrador se creó, pero los datos escritos todavía no se guardaron en el servidor. Pulsa «Reintentar guardado».',
           );
         }
-        void this.router.navigate(['/autor/proyectos', creado.id, 'editar'], {
-          replaceUrl: true,
-        });
       } catch (error) {
         this.errorGrupo.set(mensajeDeError(error));
         this.guardado.set('fallido');
@@ -542,6 +666,29 @@ export class FormularioProyecto {
   }
 
   // ----- Guardado automático ----------------------------------------------
+
+  private fichaParaGuardar(ficha: FichaEnviada): FichaEnviada {
+    const objetivosLimpios = ficha.objetivosEspecificos
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    const palabrasLimpias = ficha.palabrasClave
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    const cambioObjetivos =
+      objetivosLimpios.length !== ficha.objetivosEspecificos.length ||
+      objetivosLimpios.some((item, i) => item !== ficha.objetivosEspecificos[i]);
+    const cambioPalabras =
+      palabrasLimpias.length !== ficha.palabrasClave.length ||
+      palabrasLimpias.some((item, i) => item !== ficha.palabrasClave[i]);
+    if (!cambioObjetivos && !cambioPalabras) {
+      return ficha;
+    }
+    return {
+      ...ficha,
+      objetivosEspecificos: objetivosLimpios,
+      palabrasClave: palabrasLimpias,
+    };
+  }
 
   private programarGuardado(): void {
     this.revisionFicha += 1;
@@ -592,7 +739,7 @@ export class FormularioProyecto {
       this.guardado.set('guardando');
       const correcto = await this.persistirRevision(
         id,
-        this.ficha(),
+        this.fichaParaGuardar(this.ficha()),
         this.grupoId(),
         revision,
       );
@@ -701,38 +848,95 @@ export class FormularioProyecto {
 
   // ----- Documentos --------------------------------------------------------
 
-  protected async alElegirArchivo(evento: Event): Promise<void> {
-    const entrada = evento.target as HTMLInputElement;
-    const archivo = entrada.files?.[0];
-    entrada.value = '';
-    const id = this.proyectoId();
-    if (!archivo || !id || this.edicionBloqueada()) {
+  protected alArrastrarSobreZona(evento: DragEvent): void {
+    evento.preventDefault();
+    if (!this.edicionBloqueada() && this.proyectoId() && !this.subiendo()) {
+      this.arrastrandoArchivo.set(true);
+    }
+  }
+
+  protected alSalirDeZona(): void {
+    this.arrastrandoArchivo.set(false);
+  }
+
+  protected async alSoltarArchivo(evento: DragEvent): Promise<void> {
+    evento.preventDefault();
+    this.arrastrandoArchivo.set(false);
+    const archivos = Array.from(evento.dataTransfer?.files ?? []);
+    if (!archivos.length) {
       return;
     }
+    await this.subirListaDeArchivos(archivos);
+  }
 
-    this.errorAdjunto.set('');
-    if (archivo.size > TAMANO_MAXIMO_BYTES) {
+  protected async alElegirArchivo(evento: Event): Promise<void> {
+    const entrada = evento.target as HTMLInputElement;
+    const archivos = Array.from(entrada.files ?? []);
+    entrada.value = '';
+    if (!archivos.length) {
+      return;
+    }
+    await this.subirListaDeArchivos(archivos);
+  }
+
+  private async subirListaDeArchivos(archivos: File[]): Promise<void> {
+    const id = this.proyectoId();
+    if (!id || this.edicionBloqueada()) {
       this.errorAdjunto.set(
-        `«${archivo.name}» pesa más de ${this.tamanoMaximoMb} MB. Comprímelo o divídelo antes de subirlo.`,
+        'Primero selecciona tu grupo académico arriba para crear el borrador y poder subir documentos.',
       );
       return;
     }
 
-    this.subiendo.set(true);
-    this.progresoSubida.set(0);
-    this.adjuntos.subir(id, archivo).subscribe({
-      next: (progreso) => {
-        this.progresoSubida.set(progreso.porcentaje);
-        if (progreso.terminado) {
-          this.listaAdjuntos.update((actuales) => [...actuales, progreso.terminado!]);
-        }
-      },
-      error: (error: unknown) => {
-        this.errorAdjunto.set(mensajeDeError(error));
-        this.subiendo.set(false);
-      },
-      complete: () => this.subiendo.set(false),
+    this.errorAdjunto.set('');
+    for (const archivo of archivos) {
+      if (archivo.size > TAMANO_MAXIMO_BYTES) {
+        this.errorAdjunto.set(
+          `«${archivo.name}» pesa más de ${this.tamanoMaximoMb} MB. Comprímelo o divídelo antes de subirlo.`,
+        );
+        continue;
+      }
+      const subido = await this.subirArchivoIndividual(id, archivo);
+      if (!subido) {
+        break;
+      }
+    }
+  }
+
+  private subirArchivoIndividual(id: string, archivo: File): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.subiendo.set(true);
+      this.progresoSubida.set(0);
+      this.adjuntos.subir(id, archivo).subscribe({
+        next: (progreso) => {
+          this.progresoSubida.set(progreso.porcentaje);
+          if (progreso.terminado) {
+            this.listaAdjuntos.update((actuales) => [...actuales, progreso.terminado!]);
+          }
+        },
+        error: (error: unknown) => {
+          this.errorAdjunto.set(mensajeDeError(error));
+          this.subiendo.set(false);
+          resolve(false);
+        },
+        complete: () => {
+          this.subiendo.set(false);
+          resolve(true);
+        },
+      });
     });
+  }
+
+  protected async descargarAdjunto(adjunto: AdjuntoProyecto): Promise<void> {
+    this.errorAdjunto.set('');
+    this.descargandoAdjunto.set(adjunto.id);
+    try {
+      await this.adjuntos.descargar(adjunto);
+    } catch (error) {
+      this.errorAdjunto.set(mensajeDeError(error));
+    } finally {
+      this.descargandoAdjunto.set(null);
+    }
   }
 
   protected async quitarAdjunto(adjunto: AdjuntoProyecto): Promise<void> {
@@ -928,6 +1132,10 @@ export class FormularioProyecto {
   }
 
   protected volverAlPanel(): void {
+    if (this.proyectoId() && this.estadoProyecto() === 'borrador') {
+      void this.router.navigate(['/autor/panel'], { queryParams: { bandeja: 'borradores' } });
+      return;
+    }
     void this.router.navigate(['/autor/panel']);
   }
 

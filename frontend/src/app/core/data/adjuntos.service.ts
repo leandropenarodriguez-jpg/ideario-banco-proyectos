@@ -6,7 +6,18 @@ import { environment } from '../../../environments/environment';
 import { AdjuntoProyecto } from '../models/modelos';
 
 /** Formatos y tope que el backend acepta; se muestran ANTES de intentar subir. */
-export const TIPOS_ADMITIDOS = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'] as const;
+export const TIPOS_ADMITIDOS = [
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.jpg',
+  '.jpeg',
+  '.png',
+] as const;
 export const TAMANO_MAXIMO_BYTES = 20 * 1024 * 1024;
 
 /** Progreso de una subida en curso, para poder pintarlo. */

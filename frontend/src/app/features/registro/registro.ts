@@ -98,6 +98,34 @@ export class Registro {
       !this.enviando(),
   );
 
+  protected faltantesRegistro(): string[] {
+    const faltan: string[] = [];
+    if (!this.nombre.trim()) {
+      faltan.push('nombre completo');
+    }
+    if (!this.correo.trim()) {
+      faltan.push('correo institucional');
+    }
+    if (this.fuerza().nivel !== 'fuerte') {
+      faltan.push('contraseña con los 4 requisitos');
+    } else if (this.contrasena() !== this.confirmacion()) {
+      faltan.push('confirmar la misma contraseña');
+    }
+    if (!this.programa.trim()) {
+      faltan.push('programa académico');
+    }
+    if (this.requiereDocente() && !this.tutorId().trim()) {
+      faltan.push('docente a cargo');
+    }
+    if (!this.municipioId) {
+      faltan.push('municipio (selecciónalo de la lista)');
+    }
+    if (!this.aceptaTerminos() || !this.autorizaTratamiento()) {
+      faltan.push('aceptar términos y autorización de datos');
+    }
+    return faltan;
+  }
+
   constructor() {
     void this.cargarMunicipios();
     void this.cargarTutores();
@@ -148,9 +176,17 @@ export class Registro {
 
   protected actualizarConsultaMunicipio(consulta: string): void {
     this.consultaMunicipio.set(consulta);
-    const seleccionado = this.municipios().find((municipio) => municipio.id === this.municipioId);
-    if (seleccionado?.nombre !== consulta) {
-      this.municipioId = '';
+    const limpio = consulta.trim().toLocaleLowerCase('es-CO');
+    const exacto = limpio
+      ? this.municipios().find((m) => m.nombre.trim().toLocaleLowerCase('es-CO') === limpio)
+      : undefined;
+    if (exacto) {
+      this.municipioId = exacto.id;
+    } else {
+      const seleccionado = this.municipios().find((municipio) => municipio.id === this.municipioId);
+      if (seleccionado?.nombre !== consulta) {
+        this.municipioId = '';
+      }
     }
     this.listaMunicipiosAbierta.set(true);
     this.indiceMunicipioActivo.set(this.municipiosFiltrados().length > 0 ? 0 : -1);

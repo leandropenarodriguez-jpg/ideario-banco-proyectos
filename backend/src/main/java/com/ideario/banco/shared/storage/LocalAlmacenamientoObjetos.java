@@ -1,6 +1,7 @@
 package com.ideario.banco.shared.storage;
 
 import com.ideario.banco.shared.config.StorageProperties;
+import com.ideario.banco.shared.error.ResourceNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -64,6 +65,9 @@ public class LocalAlmacenamientoObjetos implements AlmacenamientoObjetos {
     @Override
     public InputStream abrir(String clave) {
         Path destino = resolver(clave);
+        if (!Files.isRegularFile(destino)) {
+            throw new ResourceNotFoundException("El archivo solicitado no está disponible en el almacenamiento");
+        }
         try {
             return Files.newInputStream(destino);
         } catch (IOException error) {

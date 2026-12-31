@@ -30,22 +30,31 @@ export const PASOS: DefinicionPaso[] = [
     nota: 'Planteamiento, metodología y coautores',
   },
   {
-    clave: 'envio',
+    clave: 'documentos',
     numero: 3,
-    titulo: 'Soportes y envío',
-    nota: 'Documentos, resumen y envío',
+    titulo: 'Documento de la ficha',
+    nota: 'Carga del documento principal y soportes',
+  },
+  {
+    clave: 'envio',
+    numero: 4,
+    titulo: 'Revisión y envío',
+    nota: 'Verificación, autorización y envío',
   },
 ];
 
 /**
- * Convierte claves legadas del formulario anterior (`ubicacion`, `punto`,
- * `documentos`) a su bloque equivalente del formulario actual en tres pasos.
+ * Convierte claves legadas del formulario anterior (`ubicacion`, `punto`)
+ * a su bloque equivalente del formulario actual en cuatro pasos.
  */
 export function normalizarPaso(paso: PasoDeBorrador | null | undefined): ClavePaso {
   if (paso === 'formulacion') {
     return 'formulacion';
   }
-  if (paso === 'documentos' || paso === 'envio') {
+  if (paso === 'documentos') {
+    return 'documentos';
+  }
+  if (paso === 'envio') {
     return 'envio';
   }
   return 'identificacion';
@@ -75,7 +84,7 @@ const PASO_POR_CAMPO: Record<string, ClavePaso> = {
   odsPrincipal: 'formulacion',
   contribucionesOds: 'formulacion',
   palabrasClave: 'formulacion',
-  documentoPrincipal: 'envio',
+  documentoPrincipal: 'documentos',
   autorPrincipal: 'envio',
   autorizaPublicacion: 'envio',
 };
@@ -89,7 +98,7 @@ export function pasoDelCampo(campo: string): ClavePaso {
 
 export function tituloDelPaso(clave: ClavePaso): string {
   const normalizado = normalizarPaso(clave);
-  return PASOS.find((paso) => paso.clave === normalizado)?.titulo ?? 'Soportes y envío';
+  return PASOS.find((paso) => paso.clave === normalizado)?.titulo ?? 'Revisión y envío';
 }
 
 /** Faltantes agrupados por paso, para listarlos como los verá el usuario. */
