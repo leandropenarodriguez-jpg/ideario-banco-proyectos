@@ -103,7 +103,8 @@ public class DatosDemoDeOdsService {
     }
 
     private static short odsPrincipal(String titulo, String categoria) {
-        String normalizado = Normalizer.normalize(titulo, Normalizer.Form.NFD)
+        String tituloSeguro = titulo == null ? "" : titulo;
+        String normalizado = Normalizer.normalize(tituloSeguro, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
         if (contiene(normalizado, "agua", "desaliniz", "riego")) {
             return 6;
@@ -126,7 +127,7 @@ public class DatosDemoDeOdsService {
         if (contiene(normalizado, "bosque", "germoplasma", "ave", "frutal")) {
             return 15;
         }
-        return switch (categoria) {
+        return switch (categoria == null ? "" : categoria) {
             case "agro" -> 2;
             case "ambiente" -> 13;
             case "edu" -> 4;
@@ -138,7 +139,7 @@ public class DatosDemoDeOdsService {
     }
 
     private static short odsSecundario(String categoria) {
-        return switch (categoria) {
+        return switch (categoria == null ? "" : categoria) {
             case "agro" -> 12;
             case "ambiente" -> 15;
             case "edu", "salud" -> 10;
@@ -176,6 +177,7 @@ public class DatosDemoDeOdsService {
             case 17 -> "articula capacidades y alianzas para ejecutar la iniciativa";
             default -> "documenta una contribución verificable a la Agenda 2030";
         };
-        return "Declaración humana de demostración: «" + titulo + "» " + aporte + ".";
+        String tituloVisible = (titulo == null || titulo.isBlank()) ? "Proyecto en borrador" : titulo;
+        return "Declaración humana de demostración: «" + tituloVisible + "» " + aporte + ".";
     }
 }

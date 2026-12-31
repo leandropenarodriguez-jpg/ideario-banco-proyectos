@@ -168,7 +168,7 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                    AND adjunto.content_type = 'application/pdf'
                 """, fila -> {
             String clave = fila.getString("stored_name");
-            if (clave != null && !almacenamiento.existe(clave)) {
+            if (clave != null && !clave.isBlank() && !almacenamiento.existe(clave)) {
                 faltantes.add(new Object[] {
                     fila.getLong("id"),
                     clave,
@@ -716,6 +716,8 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                     ORDER BY revision.reviewed_at DESC, revision.id DESC
                     LIMIT 1
                 ) aprobacion ON proyecto.status IN ('aprobado', 'publicado')
+                WHERE proyecto.title IS NOT NULL
+                  AND btrim(proyecto.title) <> ''
                 ORDER BY proyecto.id
                 """, (fila, numero) -> new ProyectoParaOds(
                 fila.getLong("id"),
@@ -1114,8 +1116,11 @@ public class SembradorDeDatosDemo implements ApplicationRunner {
                 WHERE proyecto.group_id IS NULL
                 """, fila -> {
             long proyectoId = fila.getLong("id");
-            String facultad = unimag.facultadPorCategoria().getOrDefault(
-                    fila.getString("slug"), unimag.facultades().getFirst().codigo());
+            String slugCategoria = fila.getString("slug");
+            String facultadPorDefecto = unimag.facultades().getFirst().codigo();
+            String facultad = slugCategoria == null
+                    ? facultadPorDefecto
+                    : unimag.facultadPorCategoria().getOrDefault(slugCategoria, facultadPorDefecto);
             List<Long> candidatos = gruposPorFacultad.get(facultad);
             if (candidatos == null || candidatos.isEmpty()) {
                 return;
