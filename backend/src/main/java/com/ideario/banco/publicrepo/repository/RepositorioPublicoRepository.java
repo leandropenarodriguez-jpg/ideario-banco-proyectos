@@ -199,7 +199,7 @@ public class RepositorioPublicoRepository {
                        proyecto.beneficiaries_count,
                        proyecto.academic_period,
                        proyecto.coauthors,
-                       tutor.name AS tutor_nombre
+                       tutor.full_name AS tutor_nombre
                 """ + ORIGEN + VISIBLE + " AND proyecto.code = ?";
 
         return jdbcTemplate.query(consulta, (fila, numero) -> new ProyeccionPublica.Ficha(
